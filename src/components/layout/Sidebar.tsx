@@ -802,54 +802,6 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               </div>
             )}
 
-            {featureFlags.controlAdm && hasPermission("control_pagos") && !isLogistica && (
-              <div className="mt-2">
-                <button
-                  type="button"
-                  onClick={() => setAdministrationOpen(!administrationOpen)}
-                  className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-gray-300 transition hover:bg-gray-900 hover:text-white"
-                >
-                  <div className="flex items-center gap-3">
-                    <Landmark size={20} />
-                    <span className="font-medium uppercase">Control ADM</span>
-                  </div>
-
-                  <ChevronDown
-                    size={18}
-                    className={`transition-transform ${
-                      administrationOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {administrationOpen && (
-                  <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-gray-800 pl-2">
-                    <Link
-                      to="/administracion/control-pagos/facturas-clientes"
-                      onClick={closeMobile}
-                      className={subItemClass(
-                        "/administracion/control-pagos/facturas-clientes"
-                      )}
-                    >
-                      <Receipt size={18} />
-                      Pago Facturas Clientes
-                    </Link>
-
-                    <Link
-                      to="/administracion/control-pagos/pagos-proveedores"
-                      onClick={closeMobile}
-                      className={subItemClass(
-                        "/administracion/control-pagos/pagos-proveedores"
-                      )}
-                    >
-                      <HandCoins size={18} />
-                      Pagos Proveedores
-                    </Link>
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* USUARIOS */}
             {hasPermission("usuarios") && !isLogistica && (
               <Link
