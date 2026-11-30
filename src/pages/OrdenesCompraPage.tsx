@@ -1601,18 +1601,6 @@ export default function OrdenesCompraPage() {
       return;
     }
 
-    const itemSobrepasado = items.find(
-      (item) => item.cantidad_recibida > item.cantidad_pendiente,
-    );
-    if (itemSobrepasado) {
-      showToast({
-        title: "Cantidad mayor a la pendiente",
-        description: `${itemSobrepasado.descripcion} solo tiene ${itemSobrepasado.cantidad_pendiente} unidad(es) pendiente(s) por registrar.`,
-        type: "warning",
-      });
-      return;
-    }
-
     try {
       setSaving(true);
       const response = await createOcRecibida({
@@ -4271,7 +4259,11 @@ function RecibidaDraftTable({
   setRows: React.Dispatch<React.SetStateAction<RecibidaDraftItem[]>>;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-slate-800">
+    <div>
+      <p className="mb-3 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
+        Puedes registrar la cantidad real indicada en la OC, aunque sea mayor a la cantidad cotizada.
+      </p>
+      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-slate-800">
       <table className="w-full min-w-[720px] text-sm">
         <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300">
           <tr>
@@ -4318,7 +4310,6 @@ function RecibidaDraftTable({
                 <input
                   type="number"
                   min={0}
-                  max={item.cantidad_pendiente}
                   value={item.cantidad_recibida}
                   onChange={(event) =>
                     setRows((current) =>
@@ -4326,10 +4317,7 @@ function RecibidaDraftTable({
                         rowIndex === index
                           ? {
                               ...row,
-                              cantidad_recibida: Math.min(
-                                Math.max(0, Number(event.target.value)),
-                                row.cantidad_pendiente,
-                              ),
+                              cantidad_recibida: Math.max(0, Number(event.target.value)),
                             }
                           : row,
                       ),
@@ -4348,6 +4336,7 @@ function RecibidaDraftTable({
           )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
