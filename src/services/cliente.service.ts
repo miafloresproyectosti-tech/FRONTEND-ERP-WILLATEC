@@ -9,6 +9,7 @@ export interface Cliente {
   correo: string | null;
   telefono: string | null;
   estado: "activo" | "inactivo";
+  forma_pago?: "AL CONTADO" | "CRÉDITO 15 DÍAS" | "CRÉDITO 30 DÍAS" | string | null;
   tipo_cliente_id: number;
   moneda_id: number;
 }
@@ -20,6 +21,7 @@ export interface ClientePayload {
   correo?: string | null;
   telefono?: string | null;
   estado?: "activo" | "inactivo";
+  forma_pago?: "AL CONTADO" | "CRÉDITO 15 DÍAS" | "CRÉDITO 30 DÍAS" | string;
   tipo_cliente_id?: number;
   moneda_id?: number;
 }
@@ -30,6 +32,7 @@ export interface GetClientesParams {
   perPage?: number;
   estado?: "activo" | "inactivo";
   tipoClienteId?: number;
+  formaPago?: string;
 }
 
 const ACTIVE_CLIENTES_CACHE_KEY = "clientes:activos:all";
@@ -58,6 +61,7 @@ export const getClientes = async (
       per_page: params.perPage ?? 10,
       estado: params.estado,
       tipo_cliente_id: params.tipoClienteId,
+      forma_pago: params.formaPago,
     },
   });
 

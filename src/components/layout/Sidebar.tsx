@@ -70,7 +70,8 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
       hasPermission("proveedores") ||
       hasPermission("woocommerce"));
   const useGroupedNavigation = user?.role === "SUPERADMIN" || user?.role === "ADMIN";
-  const showRoleSpecificNavigation = false;
+  const isLogistica = user?.role === "LOGISTICA";
+  const showRoleSpecificNavigation = isLogistica;
 
   const isActive = (path: string) => location.pathname === path;
   const closeMobile = () => {
@@ -264,14 +265,14 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
           {/* MENU */}
           <nav className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pr-1">
             {/* DASHBOARD */}
-            {hasPermission("dashboard") && (
+            {hasPermission("dashboard") && !isLogistica && (
               <Link to="/dashboard" onClick={closeMobile} className={itemClass("/dashboard")}>
                 <Home size={20} />
                 <span className="font-medium">Dashboard</span>
               </Link>
             )}
 
-            {hasPermission("licitaciones") && (
+            {hasPermission("licitaciones") && !isLogistica && (
               <Link
                 to="/seguimiento-licitaciones"
                 onClick={closeMobile}
@@ -284,7 +285,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
             )}
 
             {/* ✅ SUPERADMIN Y ADMIN */}
-            {showCommercialGroup && useGroupedNavigation && (
+            {showCommercialGroup && useGroupedNavigation && !isLogistica && (
               // CARPETA COMERCIAL
               <div className="mt-2">
                 <button
@@ -385,7 +386,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
             )}
 
             {/* NAVEGACION DIRECTA PARA ROLES OPERATIVOS */}
-            {showCommercialGroup && !useGroupedNavigation && (
+            {showCommercialGroup && !useGroupedNavigation && !isLogistica && (
               <>
                 {hasPermission("productos") && (
                   <Link to="/productos" onClick={closeMobile} className={itemClass("/productos")}>
@@ -504,6 +505,16 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
                   <ClipboardList size={20} />
                   <span className="font-medium">KARDEX</span>
                   <NotificationBadge count={notificationCount("inventario")} />
+                </Link>
+
+                <Link
+                  to="/ordenes-compra"
+                  onClick={closeMobile}
+                  className={itemClass("/ordenes-compra")}
+                >
+                  <ShoppingCart size={20} />
+                  <span className="font-medium">Ordenes de Compra</span>
+                  <NotificationBadge count={notificationCount("ordenes")} />
                 </Link>
 
                 <Link
@@ -674,7 +685,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               </div>
             )}
 
-            {hasPermission("servicios") && useGroupedNavigation && (
+            {hasPermission("servicios") && useGroupedNavigation && !isLogistica && (
               <div className="mt-2">
                 <button
                   type="button"
@@ -723,7 +734,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               </div>
             )}
 
-            {hasPermission("servicios") && !useGroupedNavigation && (
+            {hasPermission("servicios") && !useGroupedNavigation && !isLogistica && (
               <>
                 <Link to="/servicios/licencias" onClick={closeMobile} className={itemClass("/servicios/licencias")}>
                   <KeyRound size={20} />
@@ -738,7 +749,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               </>
             )}
 
-            {featureFlags.soporteTi && hasPermission("soporte_ti") && (
+            {featureFlags.soporteTi && hasPermission("soporte_ti") && !isLogistica && (
               <div className="mt-2">
                 <button
                   type="button"
@@ -791,8 +802,56 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               </div>
             )}
 
+            {featureFlags.controlAdm && hasPermission("control_pagos") && !isLogistica && (
+              <div className="mt-2">
+                <button
+                  type="button"
+                  onClick={() => setAdministrationOpen(!administrationOpen)}
+                  className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-gray-300 transition hover:bg-gray-900 hover:text-white"
+                >
+                  <div className="flex items-center gap-3">
+                    <Landmark size={20} />
+                    <span className="font-medium uppercase">Control ADM</span>
+                  </div>
+
+                  <ChevronDown
+                    size={18}
+                    className={`transition-transform ${
+                      administrationOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {administrationOpen && (
+                  <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-gray-800 pl-2">
+                    <Link
+                      to="/administracion/control-pagos/facturas-clientes"
+                      onClick={closeMobile}
+                      className={subItemClass(
+                        "/administracion/control-pagos/facturas-clientes"
+                      )}
+                    >
+                      <Receipt size={18} />
+                      Pago Facturas Clientes
+                    </Link>
+
+                    <Link
+                      to="/administracion/control-pagos/pagos-proveedores"
+                      onClick={closeMobile}
+                      className={subItemClass(
+                        "/administracion/control-pagos/pagos-proveedores"
+                      )}
+                    >
+                      <HandCoins size={18} />
+                      Pagos Proveedores
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* USUARIOS */}
-            {hasPermission("usuarios") && (
+            {hasPermission("usuarios") && !isLogistica && (
               <Link
                 to="/usuarios"
                 onClick={closeMobile}
@@ -805,7 +864,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
             )}
 
             {/* AUDITORIA */}
-            {hasPermission("auditoria") && (
+            {hasPermission("auditoria") && !isLogistica && (
               <Link
                 to="/auditoria"
                 onClick={closeMobile}
@@ -817,7 +876,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               </Link>
             )}
 
-            {hasPermission("inventario") && (
+            {hasPermission("inventario") && !isLogistica && (
               <Link
                 to="/inventario/movimientos"
                 onClick={closeMobile}

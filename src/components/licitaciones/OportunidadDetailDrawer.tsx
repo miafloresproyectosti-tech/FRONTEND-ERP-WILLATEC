@@ -1,5 +1,6 @@
 import {
   CheckCircle2,
+  Eye,
   ExternalLink,
   FileDown,
   FileText,
@@ -19,6 +20,7 @@ import { useState, type ClipboardEvent } from "react";
 
 import {
   FORMAS_PAGO,
+  MOTIVOS_CIERRE_ENCARGADO,
   OPORTUNIDAD_ESTADOS,
   OPORTUNIDAD_TIPOS,
 } from "../../constants/licitaciones";
@@ -49,6 +51,9 @@ interface Props {
   onReleaseOpportunity?: () => void;
   onFinalizeOpportunity?: (estado: OportunidadEstado) => void;
   finalizingOpportunity?: boolean;
+  canCloseOpportunity?: boolean;
+  onCloseOpportunity?: (reason: string) => void;
+  closingOpportunity?: boolean;
   canDownloadQuotePdf?: boolean;
   downloadingQuoteId?: string | number | null;
   onDownloadQuotePdf?: (cotizacionId: string | number) => void;
@@ -83,6 +88,9 @@ export function OportunidadDetailDrawer({
   onReleaseOpportunity,
   onFinalizeOpportunity,
   finalizingOpportunity = false,
+  canCloseOpportunity = false,
+  onCloseOpportunity,
+  closingOpportunity = false,
   canDownloadQuotePdf = false,
   downloadingQuoteId = null,
   onDownloadQuotePdf,
@@ -115,6 +123,11 @@ export function OportunidadDetailDrawer({
   const [presentationFile, setPresentationFile] = useState<File | null>(null);
   const [presentationError, setPresentationError] = useState("");
   const [viewsModalOpen, setViewsModalOpen] = useState(false);
+  const [linkedQuotesExpanded, setLinkedQuotesExpanded] = useState(false);
+  const [closeModalOpen, setCloseModalOpen] = useState(false);
+  const [closeReasonPreset, setCloseReasonPreset] = useState("");
+  const [closeReason, setCloseReason] = useState("");
+  const [closeError, setCloseError] = useState("");
 
   if (!opportunity) return null;
 
@@ -132,7 +145,7 @@ export function OportunidadDetailDrawer({
     opportunity.cotizaciones.find((item) => item.cotizacionId)?.cotizacionId ||
     "";
   const canShowQuoteDecision =
-    canManageOpportunity && !locked && !hasLinkedQuote;
+    canManageOpportunity && !locked && (opportunity.tipo === "privado" || !hasLinkedQuote);
   const presentationLabel =
     opportunity.tipo === "licitacion"
       ? "Marcar como subido"
@@ -416,7 +429,7 @@ export function OportunidadDetailDrawer({
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
-                {opportunity.estado === "en_atencion" && onMarkQuoteDone && (
+                {(opportunity.tipo === "privado" || opportunity.estado === "en_atencion") && onMarkQuoteDone && (
                   <button
                     type="button"
                     onClick={onMarkQuoteDone}
@@ -426,14 +439,16 @@ export function OportunidadDetailDrawer({
                     Vincular Cotizacion
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={onGenerateQuote}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
-                >
-                  <FileText size={18} />
-                  Generar Cotizacion
-                </button>
+                {!hasLinkedQuote && (
+                  <button
+                    type="button"
+                    onClick={onGenerateQuote}
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700"
+                  >
+                    <FileText size={18} />
+                    Generar Cotizacion
+                  </button>
+                )}
                 {onReleaseOpportunity && (
                   <button
                     type="button"
@@ -463,6 +478,20 @@ export function OportunidadDetailDrawer({
                 )}
               </div>
             </div>
+          )}
+
+          {canCloseOpportunity && !locked && onCloseOpportunity && (
+            <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900/40">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="font-semibold text-slate-900 dark:text-white">Cierre administrativo</h3>
+                  <p className="mt-1 text-sm text-slate-500">Usa esta opción para cerrar una oportunidad por un motivo de gestión.</p>
+                </div>
+                <button type="button" onClick={() => { setCloseError(""); setCloseModalOpen(true); }} className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
+                  Cerrar oportunidad
+                </button>
+              </div>
+            </section>
           )}
 
           {canMarkProposalPresented &&
@@ -799,11 +828,29 @@ export function OportunidadDetailDrawer({
 
           {opportunity.cotizaciones.length > 0 && (
             <section className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-              <h3 className="mb-3 font-bold text-slate-900 dark:text-white">
-                Cotizaciones creadas
-              </h3>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-bold text-slate-900 dark:text-white">
+                  Cotizaciones enlazadas ({opportunity.cotizaciones.length})
+                </h3>
+                {opportunity.cotizaciones.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setLinkedQuotesExpanded((current) => !current)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                  >
+                    <Eye size={15} />
+                    {linkedQuotesExpanded ? "Ocultar cotizaciones" : "Ver cotizaciones enlazadas"}
+                  </button>
+                )}
+              </div>
+              {(opportunity.cotizaciones.length === 1 || linkedQuotesExpanded) && (
               <div className="space-y-2">
-                {opportunity.cotizaciones.map((item) => (
+                {opportunity.cotizaciones.map((item) => {
+                  const isDraftOnExpiredOpportunity =
+                    opportunity.estado === "vencida" &&
+                    String(item.estado || "").toLowerCase().includes("borrador");
+
+                  return (
                   <div
                     key={item.id}
                     className="flex flex-col gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm dark:bg-slate-900 sm:flex-row sm:items-center sm:justify-between"
@@ -878,18 +925,22 @@ export function OportunidadDetailDrawer({
                           onClick={() => onUnlinkQuote(item.id)}
                           disabled={unlinkingQuoteId === item.id}
                           className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
-                          title="Desvincular cotizacion"
+                          title={isDraftOnExpiredOpportunity ? "Liberar cotizacion para reutilizar" : "Desvincular cotizacion"}
                         >
                           <Unlink size={15} />
                           {unlinkingQuoteId === item.id
                             ? "Quitando..."
-                            : "Desvincular"}
+                            : isDraftOnExpiredOpportunity
+                              ? "Liberar para reutilizar"
+                              : "Desvincular"}
                         </button>
                       )}
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
+              )}
             </section>
           )}
         </div>
@@ -1074,6 +1125,38 @@ export function OportunidadDetailDrawer({
                   Todavia no hay vistas registradas para esta oportunidad.
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {closeModalOpen && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-950">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Cerrar oportunidad</h3>
+                <p className="mt-1 text-sm text-slate-500">La oportunidad quedará como cerrada y no se marcará como “No se realizará”.</p>
+              </div>
+              <button type="button" onClick={() => setCloseModalOpen(false)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100" title="Cerrar"><X size={18} /></button>
+            </div>
+            <label className="mt-4 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Motivo del cierre
+              <select value={closeReasonPreset} onChange={(event) => { setCloseReasonPreset(event.target.value); if (event.target.value) setCloseReason(event.target.value); }} className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none dark:border-slate-700 dark:bg-slate-900">
+                <option value="">Seleccionar motivo frecuente...</option>
+                {MOTIVOS_CIERRE_ENCARGADO.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
+              </select>
+            </label>
+            <label className="mt-3 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Detalle
+              <textarea value={closeReason} onChange={(event) => setCloseReason(event.target.value)} rows={3} placeholder="Escribe una explicación adicional..." className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm outline-none dark:border-slate-700 dark:bg-slate-900" />
+            </label>
+            {closeError && <p className="mt-2 text-sm font-semibold text-red-600">{closeError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setCloseModalOpen(false)} disabled={closingOpportunity} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Cancelar</button>
+              <button type="button" onClick={() => { const value = closeReason.trim(); if (!value) { setCloseError("Selecciona o escribe el motivo del cierre."); return; } onCloseOpportunity?.(value); setCloseModalOpen(false); }} disabled={closingOpportunity} className="inline-flex items-center gap-2 rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60">
+                {closingOpportunity && <Loader2 className="h-4 w-4 animate-spin" />} Confirmar cierre
+              </button>
             </div>
           </div>
         </div>

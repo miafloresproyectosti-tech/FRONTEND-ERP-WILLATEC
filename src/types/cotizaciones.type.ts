@@ -85,9 +85,11 @@ export type CotizacionItem ={
     imagen: string;
     imagen_url?: string | null;
     imagen_path?: string | null;
+    imagen_eliminada?: boolean;
     margen: number;
     nota?: string;
     marca?: string;
+    modelo?: string;
     codigo?: string;
     unidad_medida?: string;
     disponibilidad?: string;
@@ -189,9 +191,11 @@ export interface ItemForm {
     imagen: string;
     imagen_url?: string | null;
     imagen_path?: string | null;
+    imagen_eliminada?: boolean;
     margen: number;
     nota?: string;
     marca?: string;
+    modelo?: string;
     codigo?: string;
     unidad_medida?: string;
     disponibilidad?: string;
@@ -238,6 +242,7 @@ export interface Cliente {
     correo: string | null;
     telefono: string | null;
     estado: "activo" | "inactivo";
+    forma_pago?: string | null;
     tipo_cliente_id: number;
     moneda_id: number;
 }

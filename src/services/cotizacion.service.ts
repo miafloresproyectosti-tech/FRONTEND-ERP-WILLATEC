@@ -14,9 +14,11 @@ export interface CotizacionItem {
   imagen: string;
   imagen_url?: string | null;
   imagen_path?: string | null;
+  imagen_eliminada?: boolean;
   margen: number;
   nota?: string;
   marca?: string;
+  modelo?: string;
   codigo?: string;
   unidad_medida?: string;
   disponibilidad?: string;
@@ -116,6 +118,7 @@ export interface ItemFormState {
   margen: number;
   nota: string;
   marca: string;
+  modelo: string;
   codigo: string;
   unidad_medida: string;
   garantia_meses: number;
@@ -379,6 +382,7 @@ export interface CreateItemData {
   proveedores?: CotizacionItemProveedor[];
   imagen?: string | null;
   imagen_path?: string | null;
+  imagen_eliminada?: boolean;
   aplica_costos_adicionales?: boolean;
   destino_entrega?: string | null;
   importacion_calculo?: ImportacionCalculo | null;
@@ -524,11 +528,13 @@ function prepareCotizacionData(data: any): any {
         ...item,
         producto_externo_id: item.tipo === "externo" ? item.producto_externo_id : undefined,
         aplica_costos_adicionales: toBackendBoolean(item.aplica_costos_adicionales, true),
-        imagen: normalizeStorageImagePath(imageSource),
+        imagen: item.imagen_eliminada ? null : normalizeStorageImagePath(imageSource),
         imagen_path:
-          typeof imagePathSource === "string" && imagePathSource.startsWith("data:")
-            ? item.imagen_path || null
-            : normalizeStorageImagePath(imagePathSource),
+          item.imagen_eliminada
+            ? null
+            : typeof imagePathSource === "string" && imagePathSource.startsWith("data:")
+              ? item.imagen_path || null
+              : normalizeStorageImagePath(imagePathSource),
       };
     }),
   };
@@ -912,6 +918,19 @@ export async function deleteCotizacion(id: number): Promise<void> {
     clearCotizacionesReadCache();
   } catch (error) {
     console.error("Error al eliminar cotización:", error);
+    throw error;
+  }
+}
+
+export async function duplicarCotizacion(id: number, oportunidadId: string | number): Promise<Cotizacion> {
+  try {
+    const response = await api.post(`/cotizaciones/${id}/duplicar`, {
+      oportunidad_id: Number(oportunidadId),
+    });
+    clearCotizacionesReadCache();
+    return response.data?.cotizacion || response.data?.data || response.data;
+  } catch (error) {
+    console.error("Error al duplicar cotizacion:", error);
     throw error;
   }
 }
@@ -1310,6 +1329,35 @@ export async function exportarCotizacionPdf(
     };
   } catch (error) {
     console.error("Error al exportar PDF:", error);
+    throw error;
+  }
+}
+
+export async function exportarVersionCotizacionPdf(
+  cotizacionId: number,
+  versionId: number,
+  options: { desdeOportunidad?: boolean } = {}
+): Promise<CotizacionPdfExport> {
+  try {
+    const response = await api.get(
+      `/cotizaciones/${cotizacionId}/versiones/${versionId}/exportar-pdf`,
+      {
+        responseType: "blob",
+        params: {
+          desde_oportunidad: options.desdeOportunidad ? 1 : undefined,
+        },
+      },
+    );
+
+    return {
+      blob: response.data,
+      filename:
+        getFilenameFromContentDisposition(response.headers["content-disposition"]) ||
+        decodeHeaderFilename(response.headers["x-suggested-filename"]) ||
+        null,
+    };
+  } catch (error) {
+    console.error("Error al exportar version de cotizacion:", error);
     throw error;
   }
 }

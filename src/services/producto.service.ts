@@ -78,6 +78,15 @@ export interface ProductoSerie {
     fecha_salida?: string | null;
     oc_recibida_id?: number | string | null;
     cotizacion_item_id?: number | string | null;
+    oc_recibida?: {
+        id?: number;
+        numero?: string | null;
+    } | null;
+    cotizacion_item?: {
+        id?: number;
+        descripcion?: string | null;
+        codigo?: string | null;
+    } | null;
 }
 
 export interface CotizacionItem {
@@ -86,6 +95,7 @@ export interface CotizacionItem {
     descripcion: string;
     cantidad: number;
     marca: string;
+    modelo?: string;
     codigo: string;
     unidad_medida: string;
     costo_base: number;
@@ -155,6 +165,7 @@ export interface ProductoExterno {
     descripcion: string;
     nota?: string | null;
     marca?: string | null;
+    modelo?: string | null;
     codigo?: string | null;
     unidad_medida?: string | null;
     proveedor?: string | null;
@@ -328,6 +339,7 @@ export interface ProductoExternoHistorialItem {
         numero?: string | null;
         titulo?: string | null;
         fecha?: string | null;
+        created_at?: string | null;
         cliente_nombre?: string | null;
         estado?: string | null;
         moneda?: string | null;
@@ -468,6 +480,7 @@ function normalizeProductoExterno(item: ProductoExterno): CotizacionItem {
         descripcion: item.descripcion || "",
         cantidad: 1,
         marca: item.marca || "",
+        modelo: item.modelo || "",
         codigo: item.codigo || "",
         unidad_medida: item.unidad_medida || "UND",
         costo_base: costoBase,

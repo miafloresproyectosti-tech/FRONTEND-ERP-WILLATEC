@@ -1,6 +1,7 @@
 import React from "react";
 import type {
   ImportacionCalculoTipo,
+  ImportacionCalculo,
   ItemForm,
 } from "../../../types/cotizaciones.type";
 import {
@@ -11,6 +12,7 @@ import {
   Eye,
   History,
   Italic,
+  List,
   Loader2,
   Plus,
   Trash2,
@@ -37,6 +39,25 @@ const getImportCalculationType = (
   if (amount < 200) return "under200";
   if (amount < 2000) return "from201to1999";
   return "from2000up";
+};
+
+const isImportCalculationType = (
+  value: unknown,
+): value is ImportacionCalculoTipo =>
+  value === "under200" || value === "from201to1999" || value === "from2000up";
+
+const parseImportCalculation = (
+  value: ImportacionCalculo | string | null | undefined,
+): ImportacionCalculo | null => {
+  if (!value) return null;
+  if (typeof value === "object") return value;
+
+  try {
+    const parsed = JSON.parse(value) as ImportacionCalculo;
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
 };
 
 interface Props {
@@ -97,6 +118,7 @@ export function ItemFormModal({
     React.useState<ProductoExternoHistorialResponse | null>(null);
   const [loadedHistoryKey, setLoadedHistoryKey] = React.useState("");
   const noteTextareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const [noteBullet, setNoteBullet] = React.useState("*");
   const [importCalcType, setImportCalcType] = React.useState<
     "under200" | "from201to1999" | "from2000up"
   >("under200");
@@ -106,9 +128,26 @@ export function ItemFormModal({
     pesoTotal: "",
   });
   const [applyMarginToAll, setApplyMarginToAll] = React.useState<Record<number, boolean>>({});
+  const [costBaseInput, setCostBaseInput] = React.useState("");
+  const [costBaseFocused, setCostBaseFocused] = React.useState(false);
+  const [providerPriceInputs, setProviderPriceInputs] = React.useState<Record<number, string>>({});
 
   React.useEffect(() => {
     if (open) setApplyMarginToAll({});
+  }, [open, editingItem?.id]);
+
+  React.useEffect(() => {
+    if (!open || costBaseFocused) return;
+    setCostBaseInput(formatEditableAmount(itemForm.costo_base));
+  }, [open, editingItem?.id, itemForm.costo_base, costBaseFocused]);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const nextPrices: Record<number, string> = {};
+    (itemForm.proveedores || []).forEach((proveedor, index) => {
+      nextPrices[index] = formatEditableAmount(proveedor.precio);
+    });
+    setProviderPriceInputs(nextPrices);
   }, [open, editingItem?.id]);
 
   React.useEffect(() => {
@@ -133,7 +172,7 @@ export function ItemFormModal({
 
   if (!open) return null;
 
-  const importCalc = itemForm.importacion_calculo ?? null;
+  const importCalc = parseImportCalculation(itemForm.importacion_calculo);
   const hasImportCalc = Boolean(importCalc);
   const showImportCalcControls = itemForm.disponibilidad_tipo === "importacion";
   const isImportCalcReadOnly = readOnly && hasImportCalc;
@@ -185,7 +224,7 @@ export function ItemFormModal({
   const handleImageFile = async (file: File) => {
     // Preview local inmediato
     readImageFile(file, (dataUrl) => {
-      setItemForm((prev) => ({ ...prev, imagen: dataUrl }));
+        setItemForm((prev) => ({ ...prev, imagen: dataUrl, imagen_eliminada: false }));
     });
 
     // Subir al servidor en segundo plano
@@ -196,7 +235,7 @@ export function ItemFormModal({
         headers: { "Content-Type": "multipart/form-data" },
       });
       // Reemplazar base64 con la URL del servidor
-      setItemForm((prev) => ({ ...prev, imagen: res.data.url }));
+      setItemForm((prev) => ({ ...prev, imagen: res.data.url, imagen_eliminada: false }));
     } catch (error) {
       console.error("Error al subir imagen", error);
       // Si falla, se queda con el base64 como fallback
@@ -229,6 +268,46 @@ export function ItemFormModal({
     "w-full px-2.5 py-1.5 text-xs border border-gray-200 rounded-lg focus:ring-1 focus:ring-blue-400 outline-none bg-white";
   const calcNumber = (value: string | number | null | undefined) =>
     Number(value || 0);
+  const formatEditableAmount = (value: string | number | null | undefined) => {
+    if (value === null || value === undefined || value === "") return "";
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) return "";
+    return numericValue.toLocaleString("en-US", {
+      useGrouping: true,
+      maximumFractionDigits: 2,
+    });
+  };
+  const formatEditableInput = (value: string) => {
+    const normalized = value.replace(/,/g, "").replace(/[^0-9.]/g, "");
+    const firstDotIndex = normalized.indexOf(".");
+    const hasDecimalPoint = firstDotIndex >= 0;
+    const whole = hasDecimalPoint ? normalized.slice(0, firstDotIndex) : normalized;
+    const decimal = hasDecimalPoint
+      ? normalized.slice(firstDotIndex + 1).replace(/\./g, "").slice(0, 2)
+      : "";
+    const formattedWhole = whole ? Number(whole).toLocaleString("en-US") : "0";
+    return `${formattedWhole}${hasDecimalPoint ? `.${decimal}` : ""}`;
+  };
+  const parseEditableAmount = (value: string) => {
+    const normalized = value.replace(/,/g, "").replace(/[^0-9.]/g, "");
+    const [whole, ...decimalParts] = normalized.split(".");
+    const decimal = decimalParts.join("").slice(0, 2);
+    const parsed = Number(decimalParts.length ? `${whole}.${decimal}` : whole);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+  const handleCostBaseInputChange = (value: string) => {
+    const formatted = formatEditableInput(value);
+    setCostBaseInput(formatted);
+    setItemForm({
+      ...itemForm,
+      costo_base: parseEditableAmount(formatted),
+    });
+  };
+  const handleProviderPriceInputChange = (index: number, value: string) => {
+    const formatted = formatEditableInput(value);
+    setProviderPriceInputs((current) => ({ ...current, [index]: formatted }));
+    updateProveedor(index, "precio", value.trim() ? parseEditableAmount(formatted) : null);
+  };
   const calcConfig = {
     under200: {
       label: "IMPORTACIÓN MENOS DE $200",
@@ -248,7 +327,7 @@ export function ItemFormModal({
       agenteAduanero: 300,
       impuestoRate: 0.25,
     },
-  }[importCalcType];
+  }[isImportCalculationType(importCalcType) ? importCalcType : "under200"];
   const importCalcValues = (() => {
     const precioProducto = calcNumber(importCalcForm.precioProducto);
     const unidades = Math.max(0, calcNumber(importCalcForm.unidades));
@@ -295,6 +374,17 @@ export function ItemFormModal({
       timeZone: "America/Lima",
     });
   };
+  const formatDateTime = (value?: string | null) => {
+    if (!value) return "Sin hora";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Sin hora";
+
+    return date.toLocaleString("es-PE", {
+      dateStyle: "short",
+      timeStyle: "short",
+      timeZone: "America/Lima",
+    });
+  };
   const formatHistoryMoney = (
     value: number | string | null | undefined,
     fallbackSymbol = simboloMoneda,
@@ -338,7 +428,13 @@ export function ItemFormModal({
   };
   const handleOpenImportCalculation = () => {
     if (importCalc) {
-      setImportCalcType(importCalc.tipo as ImportacionCalculoTipo);
+      const savedType = isImportCalculationType(importCalc.tipo)
+        ? importCalc.tipo
+        : getImportCalculationType(
+            importCalc.precio_producto ?? itemForm.costo_base,
+            importCalc.unidades ?? itemForm.cantidad,
+          );
+      setImportCalcType(savedType);
       setImportCalcForm({
         precioProducto: String(importCalc.precio_producto ?? ""),
         unidades: String(importCalc.unidades ?? itemForm.cantidad ?? 1),
@@ -690,6 +786,31 @@ export function ItemFormModal({
     }, 0);
   };
 
+  const applyNoteBullet = () => {
+    if (readOnly) return;
+
+    const textarea = noteTextareaRef.current;
+    const currentValue = itemForm.nota || "";
+    const selectionStart = textarea?.selectionStart ?? currentValue.length;
+    const selectionEnd = textarea?.selectionEnd ?? currentValue.length;
+    const lineStart = currentValue.lastIndexOf("\n", Math.max(0, selectionStart - 1)) + 1;
+    const nextBreak = currentValue.indexOf("\n", selectionEnd);
+    const lineEnd = nextBreak === -1 ? currentValue.length : nextBreak;
+    const selectedLines = currentValue.slice(lineStart, lineEnd);
+    const nextLines = selectedLines
+      .split("\n")
+      .map((line) => line.trim() ? `${noteBullet} ${line.replace(/^\s*(?:[*\-•›+]\s+)?/, "")}` : line)
+      .join("\n");
+    const nextValue = `${currentValue.slice(0, lineStart)}${nextLines}${currentValue.slice(lineEnd)}`;
+
+    setItemForm({ ...itemForm, nota: nextValue });
+
+    window.setTimeout(() => {
+      textarea?.focus();
+      textarea?.setSelectionRange(lineStart, lineStart + nextLines.length);
+    }, 0);
+  };
+
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
       <div className="bg-white rounded-xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
@@ -775,6 +896,7 @@ export function ItemFormModal({
                             <span className="block text-[10px] text-gray-500 truncate">
                               {[
                                 suggestion.marca,
+                                suggestion.modelo && `Modelo: ${suggestion.modelo}`,
                                 suggestion.codigo,
                                 suggestion.proveedor,
                               ]
@@ -842,6 +964,9 @@ export function ItemFormModal({
                             setItemForm({
                               ...itemForm,
                               imagen: "",
+                              imagen_url: null,
+                              imagen_path: null,
+                              imagen_eliminada: true,
                             });
                           }}
                           className="text-xs text-red-600 hover:underline w-full"
@@ -891,6 +1016,26 @@ export function ItemFormModal({
                       >
                         <Underline className="h-4 w-4" />
                       </button>
+                      <select
+                        value={noteBullet}
+                        onChange={(event) => setNoteBullet(event.target.value)}
+                        className="ml-1 h-8 rounded-md border border-gray-200 bg-white px-2 text-xs text-gray-700 outline-none focus:border-blue-500"
+                        title="Seleccionar viñeta"
+                      >
+                        <option value="*">* Viñeta</option>
+                        <option value="-">- Guion</option>
+                        <option value="•">• Punto</option>
+                        <option value="›">› Flecha</option>
+                        <option value="+">+ Más</option>
+                      </select>
+                      <button
+                        type="button"
+                        onClick={applyNoteBullet}
+                        className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-gray-600 hover:bg-white hover:text-gray-900"
+                        title="Aplicar viñeta a la línea actual o seleccionada"
+                      >
+                        <List className="h-4 w-4" /> Aplicar
+                      </button>
                       <span className="ml-2 text-[10px] text-gray-400">
                         Selecciona texto y aplica formato
                       </span>
@@ -919,7 +1064,7 @@ export function ItemFormModal({
                   )}
                 </div>,
               )}
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
                 {field(
                   "Marca",
                   <input
@@ -931,6 +1076,19 @@ export function ItemFormModal({
                       setItemForm({ ...itemForm, marca: e.target.value })
                     }
                     placeholder="Dell"
+                  />,
+                )}
+                {field(
+                  "Modelo",
+                  <input
+                    className={inp}
+                    type="text"
+                    value={itemForm.modelo || ""}
+                    disabled={readOnly}
+                    onChange={(e) =>
+                      setItemForm({ ...itemForm, modelo: e.target.value })
+                    }
+                    placeholder="Ej. H390"
                   />,
                 )}
                 {field(
@@ -1247,17 +1405,19 @@ export function ItemFormModal({
                 <div className="flex gap-1">
                   <input
                     className={`${inp} flex-1`}
-                    type="number"
+                    type="text"
                     disabled={readOnly}
-                    value={itemForm.costo_base?.toString() ?? ""}
-                    onChange={(e) =>
-                      setItemForm({
-                        ...itemForm,
-                        costo_base: e.target.value
-                          ? parseFloat(e.target.value)
-                          : 0,
-                      })
-                    }
+                    value={costBaseFocused ? costBaseInput : formatEditableAmount(itemForm.costo_base)}
+                    onFocus={() => {
+                      setCostBaseFocused(true);
+                      setCostBaseInput(formatEditableAmount(itemForm.costo_base));
+                    }}
+                    onBlur={() => {
+                      setCostBaseFocused(false);
+                      setCostBaseInput(formatEditableAmount(itemForm.costo_base));
+                    }}
+                    onChange={(e) => handleCostBaseInputChange(e.target.value)}
+                    inputMode="decimal"
                   />
                   {showImportCalcControls && (
                     <button
@@ -1298,7 +1458,7 @@ export function ItemFormModal({
                     setItemForm({
                       ...itemForm,
                       disponibilidad_tipo: e.target.value as any,
-                      disponibilidad_dias: e.target.value === "stock" ? 4 : 25,
+                      disponibilidad_dias: e.target.value === "stock" ? 3 : 25,
                     })
                   }
                 >
@@ -1415,19 +1575,19 @@ export function ItemFormModal({
                           `Precio (${monedaId === 1 ? "S/." : "$"})`,
                           <input
                             className={inp}
-                            type="number"
-                            step="0.01"
+                            type="text"
                             disabled={readOnly}
-                            value={proveedor.precio?.toString() ?? ""}
-                            onChange={(e) =>
-                              updateProveedor(
-                                index,
-                                "precio",
-                                e.target.value
-                                  ? parseFloat(e.target.value)
-                                  : null,
-                              )
-                            }
+                            value={providerPriceInputs[index] || formatEditableAmount(proveedor.precio)}
+                            onFocus={() => setProviderPriceInputs((current) => ({
+                              ...current,
+                              [index]: formatEditableAmount(proveedor.precio),
+                            }))}
+                            onBlur={() => setProviderPriceInputs((current) => ({
+                              ...current,
+                              [index]: formatEditableAmount(proveedor.precio),
+                            }))}
+                            onChange={(e) => handleProviderPriceInputChange(index, e.target.value)}
+                            inputMode="decimal"
                           />,
                         )}
                         {field(
@@ -1789,8 +1949,10 @@ export function ItemFormModal({
                             </p>
                             <p className="mt-0.5 text-xs text-gray-500">
                               Cot. {row.cotizacion?.numero || "-"} ·{" "}
-                              {formatDate(
-                                row.cotizacion?.fecha || row.created_at,
+                              {formatDateTime(
+                                row.cotizacion?.created_at ||
+                                  row.created_at ||
+                                  row.cotizacion?.fecha,
                               )}{" "}
                               · {row.cotizacion?.estado || "Sin estado"}
                             </p>

@@ -29,6 +29,7 @@ import {
   MOTIVOS_PERDIDA,
   MOTIVOS_VENCIMIENTO,
   OPORTUNIDAD_ESTADOS,
+  MOTIVOS_CIERRE_ENCARGADO,
   OPORTUNIDAD_TIPOS,
 } from "../constants/licitaciones";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -39,6 +40,7 @@ import {
   deleteArchivoOportunidad,
   deleteCotizacionRelacionada,
   deleteOportunidad,
+  getOportunidadArchivo,
   getOportunidad,
   getOportunidades,
   getLicitacionEjecutivos,
@@ -61,6 +63,7 @@ import type {
   OportunidadFilters,
   OportunidadFormData,
   OportunidadFiltroEstado,
+  OportunidadTipo,
   OportunidadSortKey,
   SortDirection,
 } from "../types/licitaciones";
@@ -98,6 +101,7 @@ const MIS_OPORTUNIDADES_ACTIVE_RANK: Record<OportunidadEstado, number> = {
   perdida: 4,
   no_se_realizara: 4,
   vencida: 4,
+  cerrada: 4,
 };
 
 const LICITACIONES_STATE_PRIORITY: Record<OportunidadEstado, number> = {
@@ -109,6 +113,14 @@ const LICITACIONES_STATE_PRIORITY: Record<OportunidadEstado, number> = {
   perdida: 1,
   no_se_realizara: 1,
   vencida: 1,
+  cerrada: 1,
+};
+
+const SUPERADMIN_ACTIVE_STATE_PRIORITY: Record<string, number> = {
+  en_atencion: 0,
+  cotizacion_pendiente: 1,
+  modificacion_cotizacion: 2,
+  por_subir: 3,
 };
 
 const SORT_LABELS: Record<OportunidadSortKey, string> = {
@@ -148,13 +160,16 @@ const getOpportunityFilterStatus = (opportunity: Oportunidad): OportunidadFiltro
     return "modificacion_cotizacion";
   }
 
-  if (opportunity.cotizaciones.some((quote) =>
+  const hasQuotes = opportunity.cotizaciones.length > 0;
+  const allQuotesApproved = hasQuotes && opportunity.cotizaciones.every((quote) =>
     String(quote.estado || "")
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .includes("aprob"),
-  )) {
+  );
+
+  if (allQuotesApproved) {
     return "por_subir";
   }
 
@@ -178,7 +193,9 @@ const OPPORTUNITY_EXECUTIVE_ROLES = new Set(["VENTAS", "SUPERADMIN"]);
 
 const SUPERADMIN_BANDEJAS = [
   { key: "disponibles", label: "Oportunidades Disponibles" },
+  { key: "mis", label: "Asignadas a mí" },
   { key: "en_atencion", label: "Oportunidades en Atencion" },
+  { key: "atendidas", label: "Oportunidades Atendidas" },
   { key: "finalizadas", label: "Oportunidades Finalizadas" },
 ] as const;
 
@@ -233,6 +250,7 @@ export default function SeguimientoLicitaciones() {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [viewMode, setViewMode] = useState<"table" | "cards">("table");
   const [modalOpen, setModalOpen] = useState(false);
+  const [newOpportunityType, setNewOpportunityType] = useState<OportunidadTipo>("privado");
   const [editing, setEditing] = useState<Oportunidad | null>(null);
   const [editingLoadingId, setEditingLoadingId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -268,6 +286,9 @@ export default function SeguimientoLicitaciones() {
   const [releasingQuote, setReleasingQuote] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
   const loadRequestRef = useRef(0);
+  const visibleLoadRequestRef = useRef<number | null>(null);
+  const dataRequestInFlightRef = useRef(false);
+  const lastExpirationAlertsRunRef = useRef(0);
   const showToastRef = useRef(showToast);
 
   useEffect(() => {
@@ -282,25 +303,45 @@ export default function SeguimientoLicitaciones() {
   const canCreateOpportunity = hasPermission("licitaciones.crear");
   const canOpenCotizaciones = hasPermission("cotizaciones");
   const [activeBandeja, setActiveBandeja] = useState<string>(
-    currentRole === "VENTAS" ? "disponibles" : currentRole === "SUPERADMIN" ? "disponibles" : "todas"
+    currentRole === "VENTAS" ? "disponibles" : currentRole === "SUPERADMIN" ? "mis" : "todas"
   );
 
   const loadData = useCallback(async (options?: { silent?: boolean }) => {
+    if (options?.silent && dataRequestInFlightRef.current) return;
+
     const requestId = loadRequestRef.current + 1;
     loadRequestRef.current = requestId;
-    if (!options?.silent) setLoading(true);
+    const isVisibleLoad = !options?.silent;
+    dataRequestInFlightRef.current = true;
 
-    // Mantiene el flujo de alertas, pero no bloquea la primera pintura de oportunidades.
-    void procesarAlertasVencimientoOportunidades().then(() => {
-      window.dispatchEvent(new Event(NOTIFICATIONS_UPDATED_EVENT));
-    }).catch((error) => {
-      console.warn("No se pudieron procesar alertas de vencimiento de oportunidades:", error);
-    });
+    // Una recarga silenciosa no debe tomar el control del indicador de carga
+    // inicial ni impedir que este se cierre cuando su respuesta ya llego.
+    if (isVisibleLoad) {
+      visibleLoadRequestRef.current = requestId;
+      setLoading(true);
+    }
+
+    // Mantiene el flujo de alertas sin ejecutarlo en cada refresco del listado.
+    // Las recargas silenciosas pueden ocurrir varias veces por foco o intervalo.
+    const now = Date.now();
+    if (now - lastExpirationAlertsRunRef.current >= 60_000) {
+      lastExpirationAlertsRunRef.current = now;
+      void procesarAlertasVencimientoOportunidades().then(() => {
+        window.dispatchEvent(new Event(NOTIFICATIONS_UPDATED_EVENT));
+      }).catch((error) => {
+        console.warn("No se pudieron procesar alertas de vencimiento de oportunidades:", error);
+      });
+    }
 
     try {
       const items = await getOportunidades();
 
-      if (requestId !== loadRequestRef.current) return;
+      if (requestId !== loadRequestRef.current) {
+        // Si una recarga silenciosa se adelanto, no descartes la respuesta
+        // inicial cuando la vista aun no tiene datos para mostrar.
+        setOpportunities((current) => (current.length === 0 ? items : current));
+        return;
+      }
       setOpportunities(items);
       setEjecutivos((current) => {
         const merged = new Map<number, EjecutivoAsignado>();
@@ -322,8 +363,10 @@ export default function SeguimientoLicitaciones() {
         type: "warning",
       });
     } finally {
-      if (requestId === loadRequestRef.current) {
-        if (!options?.silent) setLoading(false);
+      dataRequestInFlightRef.current = false;
+      if (isVisibleLoad && visibleLoadRequestRef.current === requestId) {
+        setLoading(false);
+        visibleLoadRequestRef.current = null;
       }
     }
   }, [user?.email, user?.id, userName]);
@@ -371,7 +414,7 @@ export default function SeguimientoLicitaciones() {
   useEffect(() => {
     const intervalId = window.setInterval(() => {
       void loadData({ silent: true });
-    }, 15000);
+    }, 60000);
 
     const refreshOnFocus = () => {
       if (document.visibilityState === "visible") void loadData({ silent: true });
@@ -408,8 +451,10 @@ export default function SeguimientoLicitaciones() {
   }, [user?.email, user?.id, userName]);
 
   const isAttentionOpportunity = useCallback((item: Oportunidad) => (
-    item.estado === "en_atencion" || item.estado === "atendido" || item.estado === "cotizacion_generada"
+    item.estado === "en_atencion" || item.estado === "cotizacion_generada"
   ), []);
+
+  const isAttendedOpportunity = useCallback((item: Oportunidad) => item.estado === "atendido", []);
 
   const salesExecutiveIds = useMemo(
     () => new Set(ejecutivos.map((ejecutivo) => Number(ejecutivo.id)).filter(Boolean)),
@@ -421,13 +466,14 @@ export default function SeguimientoLicitaciones() {
 
     const executiveId = Number(item.asignadoA ?? item.ejecutivo?.id ?? 0);
     if (!executiveId || executiveId === Number(user.id)) return false;
-    if (!isAttentionOpportunity(item)) return false;
 
+    // Esta bandeja muestra toda la cartera de otros ejecutivos,
+    // independientemente del estado actual de la oportunidad.
     // Ventas no consulta el modulo Usuarios; si el catalogo de ejecutivos
     // no esta disponible, una oportunidad asignada a otro usuario se considera
-    // atendida por ventas y no se oculta de esta bandeja.
+    // parte de la cartera compartida y no se oculta.
     return salesExecutiveIds.size <= 1 || salesExecutiveIds.has(executiveId);
-  }, [isAttentionOpportunity, salesExecutiveIds, user?.id]);
+  }, [salesExecutiveIds, user?.id]);
 
   const scopedOpportunities = useMemo(() => {
     if (isSalesRole) {
@@ -438,7 +484,9 @@ export default function SeguimientoLicitaciones() {
 
     if (currentRole === "SUPERADMIN") {
       if (activeBandeja === "disponibles") return opportunities.filter(isAvailableOpportunity);
+      if (activeBandeja === "mis") return opportunities.filter(isMyOpportunity);
       if (activeBandeja === "en_atencion") return opportunities.filter(isAttentionOpportunity);
+      if (activeBandeja === "atendidas") return opportunities.filter(isAttendedOpportunity);
       if (activeBandeja === "finalizadas") return opportunities.filter((item) => isClosedOpportunity(item.estado));
       return opportunities;
     }
@@ -453,7 +501,7 @@ export default function SeguimientoLicitaciones() {
 
       return hasNoExecutive || executiveId === user?.id;
     });
-  }, [activeBandeja, currentRole, isAssignedToOtherSalesExecutive, isAttentionOpportunity, isAvailableOpportunity, isLicitacionesRole, isManager, isMyOpportunity, isSalesRole, opportunities, user?.id]);
+  }, [activeBandeja, currentRole, isAssignedToOtherSalesExecutive, isAttentionOpportunity, isAttendedOpportunity, isAvailableOpportunity, isLicitacionesRole, isManager, isMyOpportunity, isSalesRole, opportunities, user?.id]);
 
   const isUrgentOpportunity = (item: Oportunidad): boolean => {
   if (isClosedOpportunity(item.estado) || item.estado === "atendido") return false;
@@ -504,6 +552,16 @@ export default function SeguimientoLicitaciones() {
           return new Date(b.creadoEn).getTime() - new Date(a.creadoEn).getTime();
         }
 
+        if (currentRole === "SUPERADMIN" && ["mis", "en_atencion"].includes(activeBandeja)) {
+          const stateA = a.estado === "cotizacion_generada" ? getOpportunityFilterStatus(a) : a.estado;
+          const stateB = b.estado === "cotizacion_generada" ? getOpportunityFilterStatus(b) : b.estado;
+          const stateDiff = (SUPERADMIN_ACTIVE_STATE_PRIORITY[stateA] ?? 9) - (SUPERADMIN_ACTIVE_STATE_PRIORITY[stateB] ?? 9);
+          if (stateDiff !== 0) return stateDiff;
+
+          const dueDiff = new Date(a.vigencia).getTime() - new Date(b.vigencia).getTime();
+          if (dueDiff !== 0) return dueDiff;
+        }
+
         if (isSalesRole && ["mis", "creadas"].includes(activeBandeja)) {
           const rankDiff = MIS_OPORTUNIDADES_ACTIVE_RANK[a.estado] - MIS_OPORTUNIDADES_ACTIVE_RANK[b.estado];
           if (rankDiff !== 0) return rankDiff;
@@ -542,7 +600,7 @@ export default function SeguimientoLicitaciones() {
     let cancelled = false;
     setSelectedLoading(true);
 
-    void getOportunidad(selectedId)
+    void getOportunidad(selectedId, { includeFileData: false })
       .then((detail) => {
         if (cancelled) return;
         setSelectedDetail(detail);
@@ -575,6 +633,20 @@ export default function SeguimientoLicitaciones() {
       cancelled = true;
     };
   }, [selectedId]);
+
+  useEffect(() => {
+    const action = searchParams.get("accion");
+    if (action !== "nueva" || !canCreateOpportunity) return;
+
+    const tipo = searchParams.get("tipo") === "wherex" ? "wherex" : "privado";
+    setNewOpportunityType(tipo);
+    setEditing(null);
+    setModalOpen(true);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("accion");
+    nextParams.delete("tipo");
+    setSearchParams(nextParams, { replace: true });
+  }, [canCreateOpportunity, searchParams, setSearchParams]);
 
   useEffect(() => {
     const oportunidadId = searchParams.get("oportunidad_id");
@@ -705,6 +777,8 @@ export default function SeguimientoLicitaciones() {
   const handleSave = async (data: OportunidadFormData) => {
     const now = new Date().toISOString();
     const previous = editing;
+    const continueToCotizacion = !previous && searchParams.get("continuar") === "cotizacion";
+    const shouldAssignToCurrentUser = continueToCotizacion && Boolean(user?.id);
     const hasEstadoChange = previous && previous.estado !== data.estado;
     const estado = previous ? data.estado : "sin_atender";
     const clean = (value?: string | null) => (value || "").trim();
@@ -724,13 +798,15 @@ export default function SeguimientoLicitaciones() {
       empresa: clean(data.empresa),
       requerimiento: clean(data.requerimiento),
       vigencia: data.vigencia,
-      ejecutivo: previous?.ejecutivo || { id: 0, nombre: "Sin ejecutivo" },
-      asignadoA: previous?.asignadoA ?? null,
-      asignadoEn: previous?.asignadoEn ?? null,
-      asignadoPor: previous?.asignadoPor ?? null,
+      ejecutivo: previous?.ejecutivo || (shouldAssignToCurrentUser
+        ? { id: user!.id, nombre: userName, email: user!.email }
+        : { id: 0, nombre: "Sin ejecutivo" }),
+      asignadoA: previous?.asignadoA ?? (shouldAssignToCurrentUser ? user!.id : null),
+      asignadoEn: previous?.asignadoEn ?? (shouldAssignToCurrentUser ? now : null),
+      asignadoPor: previous?.asignadoPor ?? (shouldAssignToCurrentUser ? userName : null),
       esNueva: previous?.esNueva ?? true,
       categoria: data.categoria,
-      estado,
+      estado: shouldAssignToCurrentUser ? "en_atencion" : estado,
       observacion: clean(data.observacion),
       creadoEn: previous?.creadoEn || now,
       creadoPorId: previous?.creadoPorId ?? user?.id ?? null,
@@ -742,7 +818,9 @@ export default function SeguimientoLicitaciones() {
       carpetaServidor: data.tipo === "licitacion" ? clean(data.carpetaServidor) : undefined,
       tdr: data.tdr,
       formaPago: data.tipo !== "licitacion" && data.formaPago ? data.formaPago : undefined,
-      destinoEntrega: data.tipo === "privado" ? clean(data.destinoEntrega) : undefined,
+      destinoEntrega: ["privado", "licitacion"].includes(data.tipo)
+        ? clean(data.destinoEntrega)
+        : undefined,
       wherexId: data.tipo === "wherex" ? clean(data.wherexId) : undefined,
       wherexUrl: data.tipo === "wherex" ? clean(data.wherexUrl) : undefined,
       comentariosGenerales: data.tipo === "wherex" ? clean(data.comentariosGenerales) : undefined,
@@ -765,19 +843,54 @@ export default function SeguimientoLicitaciones() {
           id: createId("hist"),
           fecha: now,
           usuario: userName,
-          tipo: previous ? "estado" : "creacion",
-          descripcion: previous ? "Oportunidad actualizada." : "Oportunidad creada y publicada en disponibles.",
+          tipo: previous ? "estado" : shouldAssignToCurrentUser ? "responsable" : "creacion",
+          descripcion: previous
+            ? "Oportunidad actualizada."
+            : shouldAssignToCurrentUser
+              ? `Oportunidad creada y asignada a ${userName}.`
+              : "Oportunidad creada y publicada en disponibles.",
         },
         ...(previous?.historial || []),
       ],
     };
 
     try {
-      const updated = await saveOportunidad(next);
+      const hydrateFile = async (file?: OportunidadArchivo) => {
+        if (!file?.id || file.dataUrl) return file;
+        return getOportunidadArchivo(file.id);
+      };
+      const hydratedTdr = await hydrateFile(next.tdr);
+      const hydratedArchivos = await Promise.all(next.archivos.map((file) => hydrateFile(file)));
+      const updated = await saveOportunidad({
+        ...next,
+        tdr: hydratedTdr,
+        archivos: hydratedArchivos.filter((file): file is OportunidadArchivo => Boolean(file)),
+      });
       setModalOpen(false);
       setEditing(null);
       syncSelectedOpportunity(updated);
       void refreshSelectedOpportunity(updated.id, updated);
+      if (continueToCotizacion) {
+        const params = new URLSearchParams({
+          oportunidad_id: updated.id,
+          oportunidad_tipo: updated.tipo,
+          oportunidad_empresa: updated.empresa,
+          oportunidad_requerimiento: updated.requerimiento,
+          oportunidad_vigencia: updated.vigencia,
+          oportunidad_categoria: updated.categoria || "",
+          oportunidad_forma_pago: updated.formaPago || "",
+          oportunidad_destino_entrega: updated.destinoEntrega || "",
+          oportunidad_observacion: updated.observacion || "",
+          oportunidad_comentarios: updated.comentariosGenerales || "",
+          oportunidad_wherex_id: updated.wherexId || "",
+          oportunidad_wherex_url: updated.wherexUrl || "",
+        });
+        const nextParams = new URLSearchParams(searchParams);
+        nextParams.delete("continuar");
+        setSearchParams(nextParams, { replace: true });
+        navigate(`/cotizaciones/new?${params.toString()}`);
+        return;
+      }
       showToast({ title: "Oportunidad guardada", description: "El seguimiento fue actualizado.", type: "success" });
     } catch (error) {
       const response = error as { response?: { data?: { message?: string } }; message?: string };
@@ -858,6 +971,40 @@ export default function SeguimientoLicitaciones() {
     }
   };
 
+  const closeOpportunityByManager = async (item: Oportunidad, reason: string) => {
+    if (changingEstadoId || isClosedOpportunity(item.estado)) return;
+    setChangingEstadoId(item.id);
+    try {
+      const now = new Date().toISOString();
+      const updated = await saveOportunidad({
+        ...item,
+        estado: "cerrada",
+        motivoCierre: reason,
+        comentarioCierre: reason,
+        modificadoEn: now,
+        modificadoPor: userName,
+        historial: [
+          {
+            id: createId("hist"),
+            fecha: now,
+            usuario: userName,
+            tipo: "cierre",
+            descripcion: `Oportunidad cerrada por encargado. Motivo: ${reason}.`,
+          },
+          ...item.historial,
+        ],
+      });
+      syncSelectedOpportunity(updated);
+      void refreshSelectedOpportunity(item.id, updated);
+      showToast({ title: "Oportunidad cerrada", description: "El cierre administrativo quedó registrado.", type: "success" });
+    } catch (error) {
+      const response = error as { response?: { data?: { message?: string } }; message?: string };
+      showToast({ title: "No se pudo cerrar", description: response.response?.data?.message || response.message || "Intenta nuevamente.", type: "error" });
+    } finally {
+      setChangingEstadoId(null);
+    }
+  };
+
   const submitLoss = async () => {
     if (!lossTarget) return;
     const trimmedReason = lossReason.trim();
@@ -920,7 +1067,7 @@ export default function SeguimientoLicitaciones() {
     const hasQuote = Boolean(item.cotizacionId || item.cotizacionNumero || item.cotizaciones.length > 0);
 
     return (
-      hasPermission("licitaciones.eliminar") &&
+      hasPermission("licitaciones") &&
       isOpportunityCreator(item) &&
       item.estado === "sin_atender" &&
       isAvailableOpportunity(item) &&
@@ -957,7 +1104,9 @@ export default function SeguimientoLicitaciones() {
 
     setEditingLoadingId(item.id);
     try {
-      const detail = selectedDetail?.id === item.id ? selectedDetail : await getOportunidad(item.id);
+      const detail = selectedDetail?.id === item.id
+        ? selectedDetail
+        : await getOportunidad(item.id, { includeFileData: false });
       setOpportunities((current) =>
         current.map((opportunity) => (opportunity.id === detail.id ? { ...opportunity, ...detail } : opportunity)),
       );
@@ -1073,13 +1222,25 @@ export default function SeguimientoLicitaciones() {
     if (!selected || unlinkingQuoteId) return;
     const quote = selected.cotizaciones.find((item) => item.id === relacionId);
     if (!quote) return;
-    if (!window.confirm(`Desvincular la cotizacion ${quote.numero}?`)) return;
+    const estadoCotizacion = normalizeText(quote.estado || "");
+    const puedeLiberarBorradorVencido = selected.estado === "vencida" && estadoCotizacion.includes("borrador");
+    const mensaje = puedeLiberarBorradorVencido
+      ? `La cotizacion ${quote.numero} esta en borrador y la oportunidad vencio. Se liberara para reutilizarla. Continuar?`
+      : `Desvincular la cotizacion ${quote.numero}?`;
+
+    if (!window.confirm(mensaje)) return;
 
     setUnlinkingQuoteId(relacionId);
     try {
       const detail = await deleteCotizacionRelacionada(selected.id, relacionId);
       syncSelectedOpportunity(detail);
-      showToast({ title: "Cotizacion desvinculada", description: "La oportunidad quedo actualizada.", type: "success" });
+      showToast({
+        title: "Cotizacion desvinculada",
+        description: puedeLiberarBorradorVencido
+          ? "La cotizacion quedo disponible para reutilizarse."
+          : "La oportunidad quedo actualizada.",
+        type: "success",
+      });
       await loadData();
     } catch (error) {
       const response = error as { response?: { data?: { message?: string } }; message?: string };
@@ -1283,8 +1444,10 @@ export default function SeguimientoLicitaciones() {
 
   const canManageOpportunityQuote = (item: Oportunidad) => {
     if (!user?.id || !hasPermission("cotizaciones.crear")) return false;
-    if (item.estado !== "en_atencion") return false;
-    if (item.cotizacionId || item.cotizacionNumero || item.cotizaciones.length > 0) return false;
+    if (isClosedOpportunity(item.estado)) return false;
+    if (item.tipo === "privado" && !["en_atencion", "cotizacion_generada"].includes(item.estado)) return false;
+    if (item.tipo !== "privado" && item.estado !== "en_atencion") return false;
+    if (item.tipo !== "privado" && (item.cotizacionId || item.cotizacionNumero || item.cotizaciones.length > 0)) return false;
 
     return Number(item.asignadoA ?? item.ejecutivo?.id ?? 0) === Number(user.id);
   };
@@ -1294,7 +1457,19 @@ export default function SeguimientoLicitaciones() {
     if (!["cotizacion_generada", "vencida"].includes(item.estado)) return false;
 
     if (item.tipo === "licitacion") {
-      return currentRole === "LICITACIONES" || isOpportunityCreator(item);
+      return hasPermission("licitaciones.marcar_atendida") || currentRole === "LICITACIONES" || isOpportunityCreator(item);
+    }
+
+    if (item.tipo === "privado") {
+      const allQuotesApproved = item.cotizaciones.length > 0 && item.cotizaciones.every((quote) =>
+        String(quote.estado || "")
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .includes("aprob"),
+      );
+
+      if (!allQuotesApproved) return false;
     }
 
     if (currentRole === "VENTAS" && isOpportunityCreator(item)) return true;
@@ -1476,6 +1651,7 @@ export default function SeguimientoLicitaciones() {
     if (key === "mis") return opportunities.filter(isMyOpportunity).length;
     if (key === "creadas") return opportunities.filter(isAssignedToOtherSalesExecutive).length;
     if (key === "en_atencion") return opportunities.filter(isAttentionOpportunity).length;
+    if (key === "atendidas") return opportunities.filter(isAttendedOpportunity).length;
     if (key === "finalizadas") return opportunities.filter((item) => isClosedOpportunity(item.estado)).length;
     return opportunities.length;
   };
@@ -2021,6 +2197,7 @@ export default function SeguimientoLicitaciones() {
       <OportunidadFormModal
         open={modalOpen}
         opportunity={editing}
+        initialTipo={newOpportunityType}
         userName={userName}
         onClose={() => { setModalOpen(false); setEditing(null); }}
         onSubmit={handleSave}
@@ -2041,6 +2218,11 @@ export default function SeguimientoLicitaciones() {
           if (selected) void changeEstado(selected, estado);
         }}
         finalizingOpportunity={Boolean(selected && changingEstadoId === selected.id)}
+        canCloseOpportunity={Boolean(selected && (isLicitacionesRole || currentRole === "SUPERADMIN") && hasPermission("licitaciones.editar") && selected.tipo === "licitacion")}
+        closingOpportunity={Boolean(selected && changingEstadoId === selected.id)}
+        onCloseOpportunity={(reason) => {
+          if (selected) void closeOpportunityByManager(selected, reason);
+        }}
         canMarkProposalPresented={Boolean(selected && canMarkProposalPresented(selected))}
         presentingProposal={Boolean(selected && presentingProposalId === selected.id)}
         onMarkProposalPresented={(file) => void handleMarkProposalPresented(file)}
@@ -2068,11 +2250,21 @@ export default function SeguimientoLicitaciones() {
         unlinkingQuoteId={unlinkingQuoteId}
         canUnlinkQuote={(relacionId) => {
           const quote = selected?.cotizaciones.find((item) => item.id === relacionId);
+          const quoteEstado = normalizeText(quote?.estado || "");
+          const isDraftOnExpiredOpportunity = Boolean(
+            selected?.estado === "vencida" && quoteEstado.includes("borrador")
+          );
+          const isAssignedExecutive = Boolean(
+            selected && Number(selected.asignadoA ?? selected.ejecutivo?.id ?? 0) === Number(user?.id)
+          );
+
           return Boolean(
             quote &&
               hasPermission("licitaciones.cotizaciones") &&
               ["vinculada", "generada"].includes(quote.origen || "vinculada") &&
-              (currentRole === "SUPERADMIN" || isCreatedByCurrentUser(quote.creadoPor, quote.creadoPorId))
+              (currentRole === "SUPERADMIN" ||
+                isCreatedByCurrentUser(quote.creadoPor, quote.creadoPorId) ||
+                (isDraftOnExpiredOpportunity && isAssignedExecutive))
           );
         }}
         onUnlinkQuote={(relacionId) => void handleUnlinkQuote(relacionId)}

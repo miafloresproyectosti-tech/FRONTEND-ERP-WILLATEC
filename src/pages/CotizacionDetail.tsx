@@ -44,6 +44,7 @@ import {
   reorderCotizacionItems,
   // deleteItem,
   exportarCotizacionPdf,
+  exportarVersionCotizacionPdf,
   descargarPdfCotizacion,
   type Cotizacion,
   type CotizacionItem,
@@ -82,6 +83,7 @@ import {
   Clock3,
   MessageSquareText,
   RotateCcw,
+  Copy,
 } from 'lucide-react';
 
 const ESTADO_COTIZACION_APROBADA_ID = 4;
@@ -280,6 +282,7 @@ export function CotizacionDetail() {
   const isEditing = !isModificationMode && id !== 'new' && id !== undefined;
   const currentCotizacionId = id && !isModificationMode ? parseInt(id) : null;
   const [exportandoPdf, setExportandoPdf] = useState(false);
+  const [exportandoVersionId, setExportandoVersionId] = useState<number | null>(null);
 
   // ====== STATE MANAGEMENT ======
   const [loading, setLoading] = useState(isEditing || isModificationMode);
@@ -354,7 +357,7 @@ export function CotizacionDetail() {
   const [tipoCambioDolarASoles, setTipoCambioDolarASoles] = useState<number>(3.5);
   const [modoDistribucion, setModoDistribucion] = useState<'POR_ITEM' | 'POR_CANTIDAD'>('POR_ITEM');
   const [titulo, setTitulo] = useState('');
-  const [formaPago, setFormaPago] = useState('AL CONTADO');
+  const [formaPago, setFormaPago] = useState('CRÉDITO 30 DÍAS');
   const [adelanto, setAdelanto] = useState(false);
   const [adelantoPorcentaje, setAdelantoPorcentaje] = useState('');
   const [cuotaMensual, setCuotaMensual] = useState(false);
@@ -363,12 +366,86 @@ export function CotizacionDetail() {
   const [entregaDestino, setEntregaDestino] = useState('');
   const [entregaMultidestino, setEntregaMultidestino] = useState(false);
   const [clienteContacto, setClienteContacto] = useState('');
+  const opportunityDefaultsAppliedRef = useRef(false);
   const selectedPlantilla = plantillas.find((plantilla) => Number(plantilla.id) === Number(plantillaId));
   const isAlquilerPlantilla = isPlantillaAlquiler(selectedPlantilla);
   const plantillaMonedaId = detectPlantillaMonedaId(selectedPlantilla);
   const currentMonedaId = plantillaMonedaId ?? monedaId;
   const currentIncludeIgv = plantillaIncluyeIgv(plantillaId, selectedPlantilla);
   const simboloMoneda = currentMonedaId === 2 ? '$' : 'S/';
+
+  // Las cotizaciones nuevas pueden partir de una oportunidad y recibir una
+  // configuracion inicial segun su canal. El usuario conserva la posibilidad
+  // de cambiar estos valores antes de guardar.
+  useEffect(() => {
+    if (
+      !isNewCotizacion ||
+      !hasOpportunityContext ||
+      opportunityDefaultsAppliedRef.current
+    ) {
+      return;
+    }
+
+    const tipo = (opportunityContext.tipo || linkedOpportunity?.tipo || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
+    const defaults = tipo === 'licitacion'
+      ? {
+          validez: 30,
+          plantilla: 'WILLATEC SOLES-ESTADO',
+          modo: 'POR_CANTIDAD' as const,
+          plataforma: 'licitacion',
+        }
+      : tipo === 'wherex'
+        ? {
+            validez: 10,
+            plantilla: 'WILLATEC SOLES',
+            modo: 'POR_ITEM' as const,
+            plataforma: 'wherex',
+          }
+        : tipo === 'privado'
+          ? {
+              validez: 10,
+              plantilla: 'WILLATEC DOLARES',
+              modo: 'POR_ITEM' as const,
+              plataforma: 'correo',
+            }
+          : null;
+
+    if (!defaults) return;
+
+    const normalizeCatalogName = (value: string) => value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .trim();
+
+    const plantilla = plantillas.find((item) =>
+      normalizeCatalogName(item.nombre) === normalizeCatalogName(defaults.plantilla)
+    );
+    const plataforma = plataformas.find((item) =>
+      normalizeCatalogName(item.nombre).includes(defaults.plataforma.toUpperCase())
+    );
+
+    // Esperamos ambos catálogos para no marcar como aplicado antes de poder
+    // resolver los IDs de plantilla y plataforma del ambiente actual.
+    if (!plantilla || !plataforma) return;
+
+    setValidezDias(defaults.validez);
+    setPlantillaId(Number(plantilla.id));
+    setModoDistribucion(defaults.modo);
+    setPlataformaId(Number(plataforma.id));
+    opportunityDefaultsAppliedRef.current = true;
+  }, [
+    hasOpportunityContext,
+    isNewCotizacion,
+    linkedOpportunity?.tipo,
+    opportunityContext.tipo,
+    plantillas,
+    plataformas,
+  ]);
 
   useEffect(() => {
     if (!hasOpportunityContext || isEditing || isModificationMode || titulo.trim()) return;
@@ -857,7 +934,7 @@ export function CotizacionDetail() {
     setMonedaId(Number(source.moneda_id ?? baseCotizacion?.moneda_id ?? 1));
     setModoDistribucion(source.modo_distribucion || baseCotizacion?.modo_distribucion || 'POR_ITEM');
     setTitulo(source.titulo ?? baseCotizacion?.titulo ?? '');
-    setFormaPago(source.forma_pago ?? baseCotizacion?.forma_pago ?? 'AL CONTADO');
+    setFormaPago(source.forma_pago ?? baseCotizacion?.forma_pago ?? 'CRÉDITO 30 DÍAS');
     const porcentajeAdelanto = source.adelanto_porcentaje ?? baseCotizacion?.adelanto_porcentaje ?? null;
     setAdelanto(Boolean(source.adelanto ?? baseCotizacion?.adelanto ?? false));
     setAdelantoPorcentaje(porcentajeAdelanto ? String(porcentajeAdelanto) : '');
@@ -968,6 +1045,7 @@ export function CotizacionDetail() {
       margen,
       nota: source.nota || '',
       marca: source.marca || '',
+      modelo: source.modelo || '',
       codigo: source.codigo || '',
       unidad_medida: source.unidad_medida || 'UND',
       garantia_meses: Number(source.garantia_meses || 12),
@@ -989,6 +1067,7 @@ export function CotizacionDetail() {
       imagen: image,
       imagen_url: source.imagen_url || image || null,
       imagen_path: source.imagen_path || image || null,
+      imagen_eliminada: false,
     };
   };
 
@@ -1016,11 +1095,12 @@ export function CotizacionDetail() {
     margen: 20,
     nota: '',
     marca: '',
+    modelo: '',
     codigo: '',
     unidad_medida: 'UND',
     garantia_meses: 12,
     disponibilidad_tipo: 'stock' as 'stock' | 'importacion',
-    disponibilidad_dias: 4,
+    disponibilidad_dias: 3,
     proveedor: '',
     link_proveedor: '',
     proveedores: [{ nombre: '', link: '', precio: null, notas: '' }],
@@ -1379,7 +1459,7 @@ export function CotizacionDetail() {
       setMonedaId(Number(data.moneda_id || 1));
       setModoDistribucion(data.modo_distribucion);
       setTitulo(data.titulo);
-      setFormaPago(data.forma_pago || 'AL CONTADO');
+      setFormaPago(data.forma_pago || 'CRÉDITO 30 DÍAS');
       setAdelanto(Boolean(data.adelanto));
       setAdelantoPorcentaje(data.adelanto_porcentaje ? String(data.adelanto_porcentaje) : '');
       setCuotaMensual(Boolean(data.cuota_mensual));
@@ -2156,6 +2236,11 @@ export function CotizacionDetail() {
       costos_adicionales: costos,
     };
 
+    // Toda cotización nueva debe conservar el vínculo con su oportunidad.
+    if (!isEditing && !isModificationMode && hasOpportunityContext) {
+      payload.oportunidad_id = Number(opportunityContext.id);
+    }
+
     // Incluir delegado_id solo si el usuario es SUPERADMIN
     if (user?.role === 'SUPERADMIN' && delegadoId) {
       payload.delegado_id = delegadoId;
@@ -2195,6 +2280,16 @@ export function CotizacionDetail() {
   const handleSaveCotizacion = async () => {
     if (isCotizacionReadOnly) return;
     if (saving) return;
+
+    if (!isEditing && !isModificationMode && !hasOpportunityContext) {
+      showToast({
+        title: 'Oportunidad obligatoria',
+        description: 'Selecciona o registra una oportunidad antes de crear la cotización.',
+        type: 'warning',
+        duration: 5000,
+      } as any);
+      return;
+    }
 
     if (!clienteId || !plantillaId) {
       showToast({
@@ -2372,6 +2467,7 @@ export function CotizacionDetail() {
       nota: itemForm.nota,
 
       marca: itemForm.marca,
+      modelo: itemForm.modelo,
 
       codigo: itemForm.codigo,
 
@@ -2460,6 +2556,7 @@ export function CotizacionDetail() {
             margen: Number(itemForm.margen),
             nota: itemForm.nota,
             marca: itemForm.marca,
+            modelo: itemForm.modelo,
             codigo: itemForm.codigo,
             unidad_medida: itemForm.unidad_medida ?? 'UND',
             disponibilidad_tipo: itemForm.disponibilidad_tipo,
@@ -2476,6 +2573,7 @@ export function CotizacionDetail() {
             imagen: itemForm.imagen || "",
             imagen_url: itemForm.imagen_url,
             imagen_path: itemForm.imagen_path,
+            imagen_eliminada: itemForm.imagen_eliminada ?? false,
             importacion_calculo: itemForm.importacion_calculo ?? null,
           }
           : item
@@ -2608,7 +2706,7 @@ export function CotizacionDetail() {
     if (!user?.role) return false;
     if (isModificationMode) return false;
 
-    return currentEstadoCotizacionId === 4;
+    return [4, 6].includes(currentEstadoCotizacionId);
   };
 
   const handleAddCosto = async () => {
@@ -2756,11 +2854,12 @@ export function CotizacionDetail() {
       margen: 20,
       nota: '',
       marca: '',
+      modelo: '',
       codigo: '',
       unidad_medida: 'UND',
       garantia_meses: 12,
       disponibilidad_tipo: 'stock',
-      disponibilidad_dias: 4,
+      disponibilidad_dias: 3,
       proveedor: '',
       link_proveedor: '',
       proveedores: [{ nombre: '', link: '', precio: null, notas: '' }],
@@ -2810,7 +2909,8 @@ export function CotizacionDetail() {
       margen: 0,
       nota: '',
       marca: producto.marca || '',
-      codigo: producto.modelo || producto.codigo || producto.sku || '',
+      modelo: producto.modelo || '',
+      codigo: producto.codigo || producto.sku || '',
       unidad_medida: producto.unidad_medida || 'UND',
       garantia_meses: producto.garantia_meses || 12,
       disponibilidad_tipo: producto.disponibilidad_tipo || 'stock',
@@ -2864,6 +2964,7 @@ export function CotizacionDetail() {
       descripcion: suggestion.descripcion || prev.descripcion,
       nota: suggestion.nota || '',
       marca: suggestion.marca || '',
+      modelo: suggestion.modelo || '',
       codigo: suggestion.codigo || '',
       costo_base: costoBase,
       margen: 0,
@@ -2956,6 +3057,48 @@ export function CotizacionDetail() {
     }
   };
 
+  const handleExportarVersionPdf = async (version: CotizacionVersion) => {
+    if (!puedeExportar() || !cotizacion?.id) return;
+
+    setExportandoVersionId(version.id);
+
+    try {
+      const { blob, filename } = await exportarVersionCotizacionPdf(
+        cotizacion.id,
+        version.id,
+      );
+
+      const descargado = await descargarPdfCotizacion(
+        filename || `cotizacion-${cotizacion.numero}-${version.numero_version}.pdf`,
+        blob,
+      );
+
+      if (descargado) {
+        showToast({
+          title: "Versión exportada correctamente",
+          description: `Se generó el PDF de ${version.numero_version}.`,
+          type: "success",
+          duration: 3000,
+        } as any);
+      }
+    } catch (error: any) {
+      showToast({
+        title: "Error al exportar versión",
+        description: error?.response?.data?.message || "No se pudo generar el PDF de esta versión.",
+        type: "error",
+        duration: 4000,
+      } as any);
+    } finally {
+      setExportandoVersionId(null);
+    }
+  };
+
+  const handleDuplicarCotizacion = async () => {
+    if (!currentCotizacionId) return;
+
+    guardedNavigate(`/cotizaciones?duplicar=${currentCotizacionId}`);
+  };
+
   // ====== HELPERS ======
 
   const nombreUsuario = (() => {
@@ -3004,11 +3147,12 @@ export function CotizacionDetail() {
       margen: 20,
       nota: '',
       marca: '',
+      modelo: '',
       codigo: '',
       unidad_medida: 'UND',
       garantia_meses: 12,
       disponibilidad_tipo: 'stock',
-      disponibilidad_dias: 4,
+      disponibilidad_dias: 3,
       precio_venta: 0,
       costo_unitario: 0,
       costo_total: 0,
@@ -3371,8 +3515,19 @@ export function CotizacionDetail() {
 
             {isEditing ? 'Editar Cotización' : 'Nueva Cotización'}
           </h1>
-            <p className="mt-1 text-sm font-semibold text-gray-600">
-              Numero de cotizacion: <span className="text-gray-900">{cotizacionNumeroDisplay}</span>
+            <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-gray-600">
+              <span>
+                Numero de cotizacion: <span className="text-gray-900">{cotizacionNumeroDisplay}</span>
+              </span>
+              {cotizacion?.created_at && (
+                <span className="text-xs font-medium text-gray-500">
+                  · Creada: {new Date(cotizacion.created_at).toLocaleString("es-PE", {
+                    dateStyle: "short",
+                    timeStyle: "short",
+                    timeZone: "America/Lima",
+                  })}
+                </span>
+              )}
             </p>
           </div>
         </div>
@@ -3507,12 +3662,18 @@ export function CotizacionDetail() {
               <div className="rounded-xl bg-white/80 px-3 py-2">
                 <span className="flex items-center gap-1.5 text-xs font-bold uppercase text-slate-500">
                   <Building2 className="h-3.5 w-3.5" />
-                  Entrega / pago
+                  Forma de pago
                 </span>
                 <p className="mt-1 font-semibold text-slate-800">
-                  {[OPORTUNIDAD_FORMA_PAGO_LABELS[opportunitySummary.formaPago] || '', opportunitySummary.destinoEntrega].filter(Boolean).join(' - ') || 'No definido'}
+                  {OPORTUNIDAD_FORMA_PAGO_LABELS[opportunitySummary.formaPago] || 'No definido'}
                 </p>
               </div>
+              {opportunitySummary.destinoEntrega && (
+                <div className="rounded-xl bg-white/80 px-3 py-2">
+                  <span className="text-xs font-bold uppercase text-slate-500">Lugar de entrega</span>
+                  <p className="mt-1 font-semibold text-slate-800">{opportunitySummary.destinoEntrega}</p>
+                </div>
+              )}
               {(opportunitySummary.garantia || opportunitySummary.plazo) && (
                 <div className="rounded-xl bg-white/80 px-3 py-2">
                   <span className="text-xs font-bold uppercase text-slate-500">Garantia / plazo</span>
@@ -3539,7 +3700,7 @@ export function CotizacionDetail() {
           </div>
           {(opportunitySummary.observacion || opportunitySummary.comentarios) && (
             <div className="mt-3 rounded-xl border border-blue-100 bg-white/80 px-3 py-2 text-sm text-slate-700">
-              <span className="font-bold text-slate-900">Notas de oportunidad: </span>
+              <span className="font-bold text-slate-900">Observaciones: </span>
               {[opportunitySummary.observacion, opportunitySummary.comentarios].filter(Boolean).join(' | ')}
             </div>
           )}
@@ -3923,6 +4084,20 @@ export function CotizacionDetail() {
                     Ver versión
                   </button>
 
+                  <button
+                    type="button"
+                    onClick={() => void handleExportarVersionPdf(version)}
+                    disabled={exportandoVersionId !== null || !puedeExportar()}
+                    className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {exportandoVersionId === version.id ? (
+                      <Loader2 className="mr-1 inline h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="mr-1 inline h-4 w-4" />
+                    )}
+                    {exportandoVersionId === version.id ? "Exportando..." : "Exportar PDF"}
+                  </button>
+
                   {Number(version.version_number) > 1 && (
                     <button
                       type="button"
@@ -4222,6 +4397,17 @@ export function CotizacionDetail() {
               >
                 <DollarSign className="w-5 h-5" /> Costos Adicionales
               </button>
+
+              {canCreateCotizacion && currentCotizacionId && (
+                <button
+                  onClick={handleDuplicarCotizacion}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-slate-700 text-white rounded-lg hover:bg-slate-800 disabled:opacity-60 disabled:cursor-not-allowed"
+                  title="Crear una nueva cotizacion independiente a partir de esta"
+                >
+                  <Copy className="w-5 h-5" />
+                  Duplicar cotizacion
+                </button>
+              )}
 
               {puedeExportar() && (
                 <button

@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useRef,
   useState,
   type ClipboardEvent,
   type DragEvent,
@@ -45,6 +46,7 @@ import {
 interface Props {
   open: boolean;
   opportunity?: Oportunidad | null;
+  initialTipo?: OportunidadTipo;
   userName: string;
   onClose: () => void;
   onSubmit: (data: OportunidadFormData) => void | Promise<void>;
@@ -108,6 +110,7 @@ const tipoCardConfig: Record<
 export function OportunidadFormModal({
   open,
   opportunity,
+  initialTipo,
   userName,
   onClose,
   onSubmit,
@@ -118,14 +121,27 @@ export function OportunidadFormModal({
   const [showTdrPreview, setShowTdrPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [validationSummary, setValidationSummary] = useState("");
+  const wasOpen = useRef(false);
+  const loadedOpportunityId = useRef<string | null>(null);
 
   const title = opportunity ? "Editar oportunidad" : "Nueva oportunidad";
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpen.current = false;
+      loadedOpportunityId.current = null;
+      return;
+    }
+
+    const opportunityId = opportunity?.id || null;
+    const shouldInitialize = !wasOpen.current || loadedOpportunityId.current !== opportunityId;
+    if (!shouldInitialize) return;
+
+    wasOpen.current = true;
+    loadedOpportunityId.current = opportunityId;
 
     if (!opportunity) {
-      setForm(emptyForm());
+      setForm({ ...emptyForm(), tipo: initialTipo || "licitacion" });
       setErrors({});
       setShowTdrPreview(false);
       setSubmitting(false);
@@ -157,14 +173,14 @@ export function OportunidadFormModal({
     setShowTdrPreview(false);
     setSubmitting(false);
     setValidationSummary("");
-  }, [open, opportunity]);
+  }, [initialTipo, open, opportunity]);
 
   const selectedTipo = form.tipo;
   const showMainAttachment = true;
   const attachmentLabels =
     selectedTipo === "privado"
       ? {
-          field: "Guia / solicitud del cliente",
+          field: "Guia / solicitud del cliente (opcional)",
           loaded:
             "Documento cargado. Puedes previsualizarlo, descargarlo, reemplazarlo o pegar otra captura.",
           upload: "Subir, arrastrar o pegar guia/documento",
@@ -263,11 +279,28 @@ export function OportunidadFormModal({
   const submit = async () => {
     if (submitting) return;
 
-    const normalized = {
+    const normalized: OportunidadFormData = {
       ...form,
+      empresa: String(form.empresa ?? "").trim(),
+      requerimiento: String(form.requerimiento ?? "").trim(),
+      categoria: String(form.categoria ?? "").trim(),
+      vigencia: String(form.vigencia ?? "").trim(),
+      garantia: String(form.garantia ?? "").trim(),
+      plazo: String(form.plazo ?? "").trim(),
+      carpetaServidor: String(form.carpetaServidor ?? "").trim(),
+      observacion: String(form.observacion ?? "").trim(),
+      destinoEntrega: String(form.destinoEntrega ?? "").trim(),
+      wherexId: String(form.wherexId ?? "").trim(),
+      wherexUrl: String(form.wherexUrl ?? "").trim(),
+      comentariosGenerales: String(form.comentariosGenerales ?? "").trim(),
+      cotizacionId: String(form.cotizacionId ?? "").trim(),
+      cotizacionNumero: String(form.cotizacionNumero ?? "").trim(),
     };
     const validation = validateOportunidad(normalized, {
-      requireTdr: !opportunity,
+      requireTdr: !opportunity && normalized.tipo === "licitacion",
+      requireFutureVigencia:
+        !opportunity ||
+        normalized.vigencia !== toDatetimeLocalValue(new Date(opportunity.vigencia)),
     });
     setErrors(validation);
     const validationMessages = Object.values(validation).filter(Boolean);
@@ -290,6 +323,39 @@ export function OportunidadFormModal({
   const setVigenciaAt = (date: Date, hours: number, minutes = 0) => {
     date.setHours(hours, minutes, 0, 0);
     update("vigencia", toDatetimeLocalValue(date));
+  };
+
+  const vigenciaDate = form.vigencia.slice(0, 10);
+  const vigenciaTime = form.vigencia.slice(11, 16);
+  const updateVigenciaPart = (part: "date" | "time", value: string) => {
+    const nextDate = part === "date" ? value : vigenciaDate;
+    const nextTime = part === "time" ? value : vigenciaTime;
+    if (nextDate && nextTime) update("vigencia", `${nextDate}T${nextTime}`);
+  };
+
+  const quickVigenciaValue = (kind: "hoy" | "manana" | "dos-dias") => {
+    const date = new Date();
+
+    if (kind === "manana") {
+      date.setDate(date.getDate() + 1);
+      date.setHours(10, 0, 0, 0);
+    } else if (kind === "dos-dias") {
+      const businessDate = addBusinessDays(date, 2);
+      businessDate.setHours(18, 0, 0, 0);
+      return toDatetimeLocalValue(businessDate);
+    } else {
+      date.setHours(17, 0, 0, 0);
+    }
+
+    return toDatetimeLocalValue(date);
+  };
+
+  const quickVigenciaClass = (kind: "hoy" | "manana" | "dos-dias") => {
+    const active = form.vigencia === quickVigenciaValue(kind);
+
+    return active
+      ? "border-blue-600 bg-blue-600 text-white shadow-sm ring-2 ring-blue-200 dark:ring-blue-900"
+      : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-900";
   };
 
   if (!open) return null;
@@ -386,18 +452,25 @@ export function OportunidadFormModal({
 
             <Field label="Fecha y hora de vigencia" error={errors.vigencia}>
               <div className="space-y-2">
-                <input
-                  type="datetime-local"
-                  className={inputClass("vigencia")}
-                  value={form.vigencia}
-                  onChange={(event) => update("vigencia", event.target.value)}
-                />
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <label className="text-xs font-semibold text-slate-500">
+                    Fecha
+                    <input type="date" className={`mt-1 ${inputClass("vigencia")}`} value={vigenciaDate} onChange={(event) => updateVigenciaPart("date", event.target.value)} />
+                  </label>
+                  <label className="text-xs font-semibold text-slate-500">
+                    Hora
+                    <input type="time" className={`mt-1 ${inputClass("vigencia")}`} value={vigenciaTime} onChange={(event) => updateVigenciaPart("time", event.target.value)} />
+                  </label>
+                </div>
+                <div className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+                  Vigencia seleccionada: <strong>{form.vigencia ? new Date(form.vigencia).toLocaleString("es-PE", { dateStyle: "full", timeStyle: "short" }) : "Sin definir"}</strong>
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => setVigenciaAt(new Date(), 17)}
-                    className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900"
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${quickVigenciaClass("hoy")}`}
                   >
                     Hoy 5:00 PM
                   </button>
@@ -409,7 +482,7 @@ export function OportunidadFormModal({
                       tomorrow.setDate(tomorrow.getDate() + 1);
                       setVigenciaAt(tomorrow, 10);
                     }}
-                    className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900"
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${quickVigenciaClass("manana")}`}
                   >
                     Mañana 10:00 AM
                   </button>
@@ -419,7 +492,7 @@ export function OportunidadFormModal({
                     onClick={() =>
                       setVigenciaAt(addBusinessDays(new Date(), 2), 18)
                     }
-                    className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-900"
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${quickVigenciaClass("dos-dias")}`}
                   >
                     +2 días 6:00 PM
                   </button>
@@ -633,7 +706,7 @@ export function OportunidadFormModal({
               </Field>
             )}
 
-            {selectedTipo === "privado" && (
+            {(selectedTipo === "privado" || selectedTipo === "licitacion") && (
               <Field label="Destino de entrega">
                 <input
                   className={inputClass("destinoEntrega")}

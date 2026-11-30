@@ -17,6 +17,11 @@ export interface OcPagination<T> {
   total?: number;
   from?: number;
   to?: number;
+  summary?: {
+    total?: number;
+    documentos_pendientes?: number;
+    atendidas?: number;
+  };
 }
 
 export interface OcPreviewItem {
@@ -226,6 +231,7 @@ export interface OcEmitida {
   proveedor_correo?: string | null;
   fecha_emision?: string;
   observaciones?: string | null;
+  mostrar_referencia_cotizacion?: boolean;
   moneda?: string | null;
   factura_path?: string | null;
   factura_uploaded_by?: number | string | null;
@@ -274,6 +280,7 @@ export interface CreateOcEmitidaPayload {
   moneda?: string;
   fecha_emision: string;
   observaciones?: string;
+  mostrar_referencia_cotizacion?: boolean;
   items: Array<{
     cotizacion_item_id: number;
     cantidad: number;
@@ -311,6 +318,7 @@ export interface OcListParams {
   search?: string;
   estado?: string;
   proveedor?: string;
+  userId?: number | string;
   perPage?: number;
 }
 
@@ -330,6 +338,7 @@ const normalizeList = <T>(payload: any): OcPagination<T> => {
     total: source?.total ?? rows.length,
     from: source?.from ?? (rows.length ? 1 : 0),
     to: source?.to ?? rows.length,
+    summary: source?.summary,
   };
 };
 
@@ -500,6 +509,7 @@ export async function getOcRecibidas(params: OcListParams = {}) {
       page: params.page,
       search: params.search || undefined,
       estado: params.estado && params.estado !== "todos" ? params.estado : undefined,
+      user_id: params.userId || undefined,
       per_page: params.perPage,
     },
   });
@@ -509,6 +519,16 @@ export async function getOcRecibidas(params: OcListParams = {}) {
 
 export async function getOcRecibida(id: number | string) {
   const response = await api.get(`/oc-recibidas/${id}`);
+  return (response.data?.oc_recibida ?? response.data?.data ?? response.data) as OcRecibida;
+}
+
+export async function updateOcRecibidaFecha(
+  id: number | string,
+  fechaRecepcion: string,
+) {
+  const response = await api.patch(`/oc-recibidas/${id}/fecha-recepcion`, {
+    fecha_recepcion: fechaRecepcion,
+  });
   return (response.data?.oc_recibida ?? response.data?.data ?? response.data) as OcRecibida;
 }
 
@@ -653,6 +673,7 @@ export async function getOcEmitidas(params: OcListParams = {}) {
       page: params.page,
       search: params.search || undefined,
       proveedor: params.proveedor || undefined,
+      user_id: params.userId || undefined,
       estado: params.estado && params.estado !== "todos" ? params.estado : undefined,
       per_page: params.perPage,
     },

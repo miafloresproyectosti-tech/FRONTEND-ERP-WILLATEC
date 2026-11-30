@@ -49,6 +49,7 @@ import {
   getOcRecibidaPreview,
   getOcRecibidas,
   generarRequerimientoCompraDesdeOc,
+  updateOcRecibidaFecha,
   updateOcRecibidaItems,
   updateOcEmitida,
   uploadOcEmitidaDocumentos,
@@ -67,7 +68,13 @@ import {
   type Producto,
 } from "../services/producto.service";
 import { useAuth } from "../AuthContext";
-import { getCotizacion } from "../services/cotizacion.service";
+import {
+  getCotizacion,
+  getCotizacionEjecutivos,
+  getCotizacionesPaginated,
+  type Cotizacion,
+  type CotizacionEjecutivo,
+} from "../services/cotizacion.service";
 import {
   createProveedor,
   getProveedores,
@@ -385,9 +392,9 @@ const getPreviewCotizacionLabel = (
   fallbackId: number | string,
 ) =>
   preview.cotizacion?.numero ||
-  (preview.cotizacion?.id
-    ? `Cotizacion #${preview.cotizacion.id}`
-    : `Cotizacion #${fallbackId}`);
+  (preview.cotizacion?.id || fallbackId
+    ? "Cotizacion seleccionada"
+    : "Cotizacion");
 
 const getOcItemsCount = (oc: OcRecibida | OcEmitida) => {
   const raw =
@@ -653,8 +660,22 @@ export default function OrdenesCompraPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [estadoFilter, setEstadoFilter] = useState("todos");
   const [proveedorFilter, setProveedorFilter] = useState("");
+  const [ejecutivoFilter, setEjecutivoFilter] = useState("todos");
+  const [ejecutivoOptions, setEjecutivoOptions] = useState<CotizacionEjecutivo[]>(
+    [],
+  );
   const [emitidas, setEmitidas] = useState<OcEmitida[]>([]);
   const [recibidas, setRecibidas] = useState<OcRecibida[]>([]);
+  const [emitidasSummary, setEmitidasSummary] = useState({
+    total: 0,
+    documentosPendientes: 0,
+    atendidas: 0,
+  });
+  const [recibidasSummary, setRecibidasSummary] = useState({
+    total: 0,
+    documentosPendientes: 0,
+    atendidas: 0,
+  });
   const [emitidasPagination, setEmitidasPagination] =
     useState<PaginationState>(emptyPagination);
   const [recibidasPagination, setRecibidasPagination] =
@@ -671,10 +692,15 @@ export default function OrdenesCompraPage() {
   const [saving, setSaving] = useState(false);
   const [editingEmitidaId, setEditingEmitidaId] = useState<number | null>(null);
   const [cotizacionId, setCotizacionId] = useState("");
+  const [cotizacionSearch, setCotizacionSearch] = useState("");
+  const [cotizacionPickerOpen, setCotizacionPickerOpen] = useState(false);
+  const [cotizacionOptions, setCotizacionOptions] = useState<Cotizacion[]>([]);
+  const [cotizacionesLoading, setCotizacionesLoading] = useState(false);
   const [proveedor, setProveedor] = useState("");
   const [monedaOc, setMonedaOc] = useState("PEN");
   const [fecha, setFecha] = useState(today);
   const [observaciones, setObservaciones] = useState("");
+  const [mostrarReferenciaCotizacion, setMostrarReferenciaCotizacion] = useState(true);
   const [recibidaItems, setRecibidaItems] = useState<RecibidaDraftItem[]>([]);
   const [emitidaItems, setEmitidaItems] = useState<EmitidaDraftItem[]>([]);
   const [ordenCompraCliente, setOrdenCompraCliente] = useState<File | null>(
@@ -722,6 +748,7 @@ export default function OrdenesCompraPage() {
   const [generatingRequirementId, setGeneratingRequirementId] = useState<number | null>(null);
 
   const debouncedCotizacionId = useDebouncedValue(cotizacionId, 600);
+  const debouncedCotizacionSearch = useDebouncedValue(cotizacionSearch, 350);
   const debouncedProductSearch = useDebouncedValue(productSearch, 400);
 
   const currentPagination =
@@ -1091,10 +1118,16 @@ export default function OrdenesCompraPage() {
           search: searchTerm,
           estado: estadoFilter,
           proveedor: proveedorFilter,
+          userId: ejecutivoFilter === "todos" ? undefined : ejecutivoFilter,
           perPage,
         });
         if (requestId !== emitidasRequestRef.current) return;
         setEmitidas(response.data);
+        setEmitidasSummary({
+          total: response.summary?.total ?? response.total ?? 0,
+          documentosPendientes: response.summary?.documentos_pendientes ?? 0,
+          atendidas: response.summary?.atendidas ?? 0,
+        });
         setEmitidasPagination({
           page: response.current_page || page,
           totalPages: response.last_page || 1,
@@ -1120,6 +1153,7 @@ export default function OrdenesCompraPage() {
       estadoFilter,
       perPage,
       proveedorFilter,
+      ejecutivoFilter,
       searchTerm,
       showToast,
     ],
@@ -1134,10 +1168,16 @@ export default function OrdenesCompraPage() {
           page,
           search: searchTerm,
           estado: estadoFilter,
+          userId: ejecutivoFilter === "todos" ? undefined : ejecutivoFilter,
           perPage,
         });
         if (requestId !== recibidasRequestRef.current) return;
         setRecibidas(response.data);
+        setRecibidasSummary({
+          total: response.summary?.total ?? response.total ?? 0,
+          documentosPendientes: response.summary?.documentos_pendientes ?? 0,
+          atendidas: response.summary?.atendidas ?? 0,
+        });
         setRecibidasPagination({
           page: response.current_page || page,
           totalPages: response.last_page || 1,
@@ -1158,8 +1198,48 @@ export default function OrdenesCompraPage() {
         if (requestId === recibidasRequestRef.current) setLoading(false);
       }
     },
-    [estadoFilter, perPage, recibidasPagination.page, searchTerm, showToast],
+    [
+      estadoFilter,
+      ejecutivoFilter,
+      perPage,
+      recibidasPagination.page,
+      searchTerm,
+      showToast,
+    ],
   );
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadEjecutivos = async () => {
+      try {
+        const users = await getCotizacionEjecutivos();
+        const options = users
+          .filter((item) => item.activo !== false)
+          .filter((item) => {
+            const roles = (item.roles || []).map((role) =>
+              String(role.name).toUpperCase(),
+            );
+            return roles.length === 0 || roles.some((role) => ["VENTAS", "SUPERADMIN"].includes(role));
+          })
+          .sort((a, b) => {
+            const nameA = `${a.nombres || ""} ${a.apellidos || ""}`.trim() || a.email || "";
+            const nameB = `${b.nombres || ""} ${b.apellidos || ""}`.trim() || b.email || "";
+            return nameA.localeCompare(nameB);
+          });
+
+        if (!cancelled) setEjecutivoOptions(options);
+      } catch (error) {
+        console.warn("No se pudo cargar el filtro de ejecutivos de OC:", error);
+      }
+    };
+
+    void loadEjecutivos();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -1216,12 +1296,16 @@ export default function OrdenesCompraPage() {
   ]);
 
   useEffect(() => {
-    if (activeTab === "emitidas") {
-      void loadEmitidas(1);
-    } else {
-      void loadRecibidas(1);
-    }
-  }, [activeTab, estadoFilter, perPage, proveedorFilter, searchTerm]);
+    // Los cards necesitan el resumen de ambas bandejas, aunque solo una esté visible.
+    void Promise.all([loadEmitidas(1), loadRecibidas(1)]);
+  }, [
+    activeTab,
+    estadoFilter,
+    ejecutivoFilter,
+    perPage,
+    proveedorFilter,
+    searchTerm,
+  ]);
 
   useEffect(() => {
     const queryCotizacionId = searchParams.get("cotizacion");
@@ -1230,6 +1314,7 @@ export default function OrdenesCompraPage() {
     const mode = searchParams.get("modo") === "emitir" ? "emitir" : "recibir";
     resetForm();
     setCotizacionId(queryCotizacionId);
+    setCotizacionSearch(queryCotizacionId);
     setModalMode(mode);
     setActiveTab(mode === "emitir" ? "emitidas" : "recibidas");
     setSearchParams({}, { replace: true });
@@ -1242,6 +1327,34 @@ export default function OrdenesCompraPage() {
 
     void handleLoadPreview();
   }, [modalMode, debouncedCotizacionId]);
+
+  useEffect(() => {
+    if (!modalMode) return;
+
+    let cancelled = false;
+    setCotizacionesLoading(true);
+    void getCotizacionesPaginated({
+      page: 1,
+      perPage: 100,
+      search: debouncedCotizacionSearch,
+    })
+      .then((response) => {
+        if (!cancelled) setCotizacionOptions(response.data || []);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setCotizacionOptions([]);
+          console.warn("No se pudieron cargar las cotizaciones para la recepcion:", error);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCotizacionesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [modalMode, debouncedCotizacionSearch]);
 
   useEffect(() => {
     if (!associationTarget) return;
@@ -1338,10 +1451,13 @@ export default function OrdenesCompraPage() {
     setEmitidaBasePreview(null);
     setEditingEmitidaId(null);
     setCotizacionId("");
+    setCotizacionSearch("");
+    setCotizacionPickerOpen(false);
     setProveedor("");
     setMonedaOc("PEN");
     setFecha(today);
     setObservaciones("");
+    setMostrarReferenciaCotizacion(true);
     setRecibidaItems([]);
     setEmitidaItems([]);
     setOrdenCompraCliente(null);
@@ -1393,6 +1509,12 @@ export default function OrdenesCompraPage() {
             data.cotizacion?.estado_cotizacion_id,
         },
       };
+
+      // El ID se conserva internamente para las llamadas API, pero la
+      // referencia visible debe ser el numero correlativo de la cotizacion.
+      if (dataWithCotizacion.cotizacion?.numero) {
+        setCotizacionSearch(dataWithCotizacion.cotizacion.numero);
+      }
 
       const currentMode = modalMode || "recibir";
 
@@ -1485,18 +1607,6 @@ export default function OrdenesCompraPage() {
       showToast({
         title: "Datos incompletos",
         description:          "Selecciona al menos un item con cantidad recibida pendiente.",
-        type: "warning",
-      });
-      return;
-    }
-
-    const itemSobrepasado = items.find(
-      (item) => item.cantidad_recibida > item.cantidad_pendiente,
-    );
-    if (itemSobrepasado) {
-      showToast({
-        title: "Cantidad mayor a la pendiente",
-        description: `${itemSobrepasado.descripcion} solo tiene ${itemSobrepasado.cantidad_pendiente} unidad(es) pendiente(s) por registrar.`,
         type: "warning",
       });
       return;
@@ -1595,6 +1705,7 @@ export default function OrdenesCompraPage() {
         moneda: monedaOc,
         fecha_emision: fecha,
         observaciones,
+        mostrar_referencia_cotizacion: mostrarReferenciaCotizacion,
         items,
       };
       const response = editingEmitidaId
@@ -1835,6 +1946,7 @@ export default function OrdenesCompraPage() {
       setMonedaOc(String(detail.moneda || "PEN").toUpperCase());
       setFecha(detail.fecha_emision || today);
       setObservaciones(detail.observaciones || "");
+      setMostrarReferenciaCotizacion(detail.mostrar_referencia_cotizacion !== false);
       setEmitidaItems(detailItems);
       setPreview({
         cotizacion: {
@@ -2144,6 +2256,36 @@ export default function OrdenesCompraPage() {
     }
   };
 
+  const handleUpdateFechaRecibida = async (
+    oc: OcRecibida,
+    fechaRecepcion: string,
+  ) => {
+    try {
+      setUpdatingItemOc(oc.id);
+      const updated = await updateOcRecibidaFecha(oc.id, fechaRecepcion);
+      setSelectedOc((current) =>
+        current && Number(current.id) === Number(oc.id)
+          ? { ...current, ...updated }
+          : current,
+      );
+      showToast({
+        title: "Fecha actualizada",
+        description: `La recepción de ${getOcLabel(oc)} quedó registrada con la nueva fecha.`,
+        type: "success",
+      });
+      void loadRecibidas(recibidasPagination.page);
+    } catch (error) {
+      showToast({
+        title: "No se pudo actualizar la fecha",
+        description: getErrorMessage(error, "Revisa la fecha e inténtalo nuevamente."),
+        type: "error",
+      });
+      throw error;
+    } finally {
+      setUpdatingItemOc(null);
+    }
+  };
+
   const openDocumentModal = (oc: OcEmitida | OcRecibida) => {
     resetDocumentFiles();
     setDocumentTarget(oc);
@@ -2191,32 +2333,28 @@ export default function OrdenesCompraPage() {
         <SummaryCard
           icon={<Send size={22} />}
           label="OC emitidas"
-          value={emitidasPagination.total}
+          value={emitidasSummary.total}
           tone="blue"
         />
         <SummaryCard
           icon={<ClipboardCheck size={22} />}
           label="OC recibidas"
-          value={recibidasPagination.total}
+          value={recibidasSummary.total}
           tone="emerald"
         />
         <SummaryCard
           icon={<AlertTriangle size={22} />}
           label="Doc. pendientes"
           value={
-            [...emitidas, ...recibidas].filter(
-              (oc) => oc.documentos_completos === false,
-            ).length
+            emitidasSummary.documentosPendientes +
+            recibidasSummary.documentosPendientes
           }
           tone="amber"
         />
         <SummaryCard
           icon={<CheckCircle size={22} />}
           label="Atendidas"
-          value={
-            [...emitidas, ...recibidas].filter((oc) => oc.estado === "atendido")
-              .length
-          }
+          value={emitidasSummary.atendidas + recibidasSummary.atendidas}
           tone="slate"
         />
       </div>
@@ -2250,7 +2388,7 @@ export default function OrdenesCompraPage() {
             />
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap xl:flex-nowrap">
             {activeTab === "emitidas" && (
               <input
                 value={proveedorFilter}
@@ -2275,6 +2413,21 @@ export default function OrdenesCompraPage() {
                       ? estadoEmitidaLabels
                       : estadoRecibidaLabels)[estado]
                   }
+                </option>
+              ))}
+            </select>
+            <select
+              value={ejecutivoFilter}
+              onChange={(event) => setEjecutivoFilter(event.target.value)}
+              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:w-56"
+              title="Filtrar órdenes de compra por ejecutivo"
+            >
+              <option value="todos">Todos los ejecutivos</option>
+              {ejecutivoOptions.map((ejecutivo) => (
+                <option key={ejecutivo.id} value={ejecutivo.id}>
+                  {`${ejecutivo.nombres || ""} ${ejecutivo.apellidos || ""}`.trim() ||
+                    ejecutivo.email ||
+                    `Usuario #${ejecutivo.id}`}
                 </option>
               ))}
             </select>
@@ -2408,23 +2561,78 @@ export default function OrdenesCompraPage() {
                   Preview automático
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  Ingresa el ID de cotizaci&oacute;n y el preview se
-                  actualizar&aacute; autom&aacute;ticamente. Si necesitas forzar
-                  una recarga, usa el bot&oacute;n de actualizar.
+                  Selecciona una cotizaci&oacute;n y el preview se actualizar&aacute;
+                  autom&aacute;ticamente. Si necesitas forzar una recarga, usa
+                  el bot&oacute;n de actualizar.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.3fr_0.9fr_0.8fr]">
-                <label className="space-y-2">
+                <label className="relative min-w-0 space-y-2">
                   <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                    ID cotizacion
+                    Cotizaci&oacute;n
                   </span>
-                  <input
-                    type="number"
+                  <div className="relative">
+                    <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      value={cotizacionSearch}
+                      onFocus={() => setCotizacionPickerOpen(true)}
+                      onChange={(event) => {
+                        setCotizacionSearch(event.target.value);
+                        setCotizacionPickerOpen(true);
+                      }}
+                      placeholder="Buscar por número, cliente o título"
+                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 pl-11 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                      disabled={cotizacionesLoading}
+                    />
+                  </div>
+                  {cotizacionPickerOpen && (
+                    <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-950">
+                    {cotizacionesLoading ? (
+                      <div className="flex items-center gap-2 px-4 py-3 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Buscando cotizaciones...</div>
+                    ) : cotizacionOptions.length ? (
+                      cotizacionOptions.map((cotizacion) => (
+                        <button
+                          key={cotizacion.id}
+                          type="button"
+                          onClick={() => {
+                            setCotizacionId(String(cotizacion.id));
+                            setCotizacionSearch(cotizacion.numero || "");
+                            setCotizacionPickerOpen(false);
+                          }}
+                          className={`block w-full border-b border-slate-100 px-4 py-2.5 text-left last:border-b-0 dark:border-slate-800 ${String(cotizacion.id) === cotizacionId ? "bg-blue-50 dark:bg-blue-950/40" : "hover:bg-slate-50 dark:hover:bg-slate-900"}`}
+                        >
+                          <span className="block text-sm font-semibold text-slate-900 dark:text-white">{cotizacion.numero || `Cotización #${cotizacion.id}`}</span>
+                          <span className="block truncate text-xs text-slate-500 dark:text-slate-400">{cotizacion.cliente_nombre || "Sin cliente"} · {cotizacion.titulo || "Sin título"}</span>
+                        </button>
+                      ))
+                    ) : (
+                      <div className="px-4 py-3 text-sm text-slate-500">No se encontraron cotizaciones.</div>
+                    )}
+                    </div>
+                  )}
+                  {cotizacionId && (
+                    <p className="text-xs text-blue-700 dark:text-blue-300">
+                      Seleccionada: {preview?.cotizacion?.numero || cotizacionOptions.find((cotizacion) => String(cotizacion.id) === cotizacionId)?.numero || cotizacionSearch || "Cotizacion seleccionada"}
+                    </p>
+                  )}
+                  {/* Legacy select content is replaced by the searchable picker above. */}
+                  {false && <select
                     value={cotizacionId}
                     onChange={(event) => setCotizacionId(event.target.value)}
                     className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  />
+                    disabled={cotizacionesLoading}
+                  >
+                    <option value="">
+                      {cotizacionesLoading ? "Cargando cotizaciones..." : "Selecciona una cotización..."}
+                    </option>
+                    {cotizacionOptions.map((cotizacion) => (
+                      <option key={cotizacion.id} value={cotizacion.id}>
+                        {cotizacion.numero} - {cotizacion.cliente_nombre || "Sin cliente"} - {cotizacion.titulo || "Sin título"}
+                      </option>
+                    ))}
+                  </select>
+                  }
                 </label>
                 <label className="space-y-2">
                   <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
@@ -2893,6 +3101,23 @@ export default function OrdenesCompraPage() {
                 </div>
               )}
 
+              {modalMode === "emitir" && (
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={mostrarReferenciaCotizacion}
+                    onChange={(event) => setMostrarReferenciaCotizacion(event.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                  />
+                  <span>
+                    <span className="block font-semibold">Mostrar cliente y cotización en el PDF</span>
+                    <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                      Si lo desmarcas, el PDF de esta OC no incluirá ese apartado.
+                    </span>
+                  </span>
+                </label>
+              )}
+
               {modalMode === "recibir" ? (
                 <RecibidaDraftTable
                   rows={recibidaItems}
@@ -2988,6 +3213,7 @@ export default function OrdenesCompraPage() {
           canGenerateRequirement={hasPermission("ordenes_compra.requerimientos")}
           generatingRequirement={generatingRequirementId === selectedOc.id}
           onGenerateRequirement={handleGenerateRequirement}
+          onUpdateFecha={handleUpdateFechaRecibida}
         />
       )}
 
@@ -3522,6 +3748,12 @@ function EmitidasTable({
                   <p className="mt-1 truncate text-sm">
                     <CotizacionLink oc={oc} />
                   </p>
+                  <p
+                    className="mt-1 line-clamp-2 text-xs text-slate-500"
+                    title={getCotizacionTitulo(oc)}
+                  >
+                    {getCotizacionTitulo(oc)}
+                  </p>
                 </div>
                 <EstadoBadge estado={oc.estado} labels={estadoEmitidaLabels} />
               </div>
@@ -3632,6 +3864,12 @@ function EmitidasTable({
                   </td>
                   <td className="px-5 py-4">
                     <CotizacionLink oc={oc} />
+                    <p
+                      className="mt-1 max-w-[260px] line-clamp-2 text-xs text-slate-500"
+                      title={getCotizacionTitulo(oc)}
+                    >
+                      {getCotizacionTitulo(oc)}
+                    </p>
                   </td>
                   <td className="px-5 py-4">{oc.proveedor || "N/A"}</td>
                   <td className="px-5 py-4">
@@ -3743,6 +3981,12 @@ function RecibidasTable({
                   </p>
                   <p className="mt-1 truncate text-sm">
                     <CotizacionLink oc={oc} />
+                  </p>
+                  <p
+                    className="mt-1 line-clamp-2 text-xs text-slate-500"
+                    title={getCotizacionTitulo(oc)}
+                  >
+                    {getCotizacionTitulo(oc)}
                   </p>
                 </div>
                 <EstadoBadge estado={oc.estado} labels={estadoRecibidaLabels} />
@@ -3898,6 +4142,12 @@ function RecibidasTable({
                   </td>
                   <td className="px-5 py-4">
                     <CotizacionLink oc={oc} />
+                    <p
+                      className="mt-1 max-w-[260px] line-clamp-2 text-xs text-slate-500"
+                      title={getCotizacionTitulo(oc)}
+                    >
+                      {getCotizacionTitulo(oc)}
+                    </p>
                   </td>
                   <td className="px-5 py-4">
                     <span className="inline-flex items-center gap-2">
@@ -4042,7 +4292,11 @@ function RecibidaDraftTable({
   setRows: React.Dispatch<React.SetStateAction<RecibidaDraftItem[]>>;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-slate-800">
+    <div>
+      <p className="mb-3 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
+        Puedes registrar la cantidad real indicada en la OC, aunque sea mayor a la cantidad cotizada.
+      </p>
+      <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-slate-800">
       <table className="w-full min-w-[720px] text-sm">
         <thead className="bg-slate-50 text-left text-slate-600 dark:bg-slate-900 dark:text-slate-300">
           <tr>
@@ -4089,7 +4343,6 @@ function RecibidaDraftTable({
                 <input
                   type="number"
                   min={0}
-                  max={item.cantidad_pendiente}
                   value={item.cantidad_recibida}
                   onChange={(event) =>
                     setRows((current) =>
@@ -4097,10 +4350,7 @@ function RecibidaDraftTable({
                         rowIndex === index
                           ? {
                               ...row,
-                              cantidad_recibida: Math.min(
-                                Math.max(0, Number(event.target.value)),
-                                row.cantidad_pendiente,
-                              ),
+                              cantidad_recibida: Math.max(0, Number(event.target.value)),
                             }
                           : row,
                       ),
@@ -4119,6 +4369,7 @@ function RecibidaDraftTable({
           )}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }
@@ -4361,6 +4612,7 @@ function DetailModal({
   canGenerateRequirement,
   generatingRequirement,
   onGenerateRequirement,
+  onUpdateFecha,
 }: {
   oc: OcEmitida | OcRecibida;
   loading: boolean;
@@ -4381,6 +4633,7 @@ function DetailModal({
   canGenerateRequirement: boolean;
   generatingRequirement: boolean;
   onGenerateRequirement: (oc: OcRecibida) => void;
+  onUpdateFecha: (oc: OcRecibida, fechaRecepcion: string) => Promise<void>;
 }) {
   const isEmitida = "proveedor" in oc;
   const items = oc.items || [];
@@ -4388,6 +4641,16 @@ function DetailModal({
   const [serieSearchByItem, setSerieSearchByItem] = useState<
     Record<number, string>
   >({});
+  const [fechaRecepcion, setFechaRecepcion] = useState(
+    !isEmitida ? String((oc as OcRecibida).fecha_recepcion || "") : "",
+  );
+  const [guardandoFecha, setGuardandoFecha] = useState(false);
+
+  useEffect(() => {
+    if (!isEmitida) {
+      setFechaRecepcion(String((oc as OcRecibida).fecha_recepcion || ""));
+    }
+  }, [isEmitida, oc]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -4446,15 +4709,53 @@ function DetailModal({
               label="Titulo"
               value={getCotizacionTitulo(oc)}
             />
-            <InfoTile
-              icon={<Calendar size={18} />}
-              label={isEmitida ? "Fecha emision" : "Fecha recepcion"}
-              value={formatDate(
-                isEmitida
-                  ? (oc as OcEmitida).fecha_emision
-                  : (oc as OcRecibida).fecha_recepcion,
-              )}
-            />
+            {isEmitida ? (
+              <InfoTile
+                icon={<Calendar size={18} />}
+                label="Fecha emision"
+                value={formatDate((oc as OcEmitida).fecha_emision)}
+              />
+            ) : (
+              <div className="rounded-xl border border-gray-200 p-4 dark:border-slate-800">
+                <p className="flex items-center gap-2 text-sm text-slate-500">
+                  <Calendar size={18} /> Fecha recepcion
+                </p>
+                <div className="mt-2 space-y-2">
+                  <input
+                    type="date"
+                    value={fechaRecepcion}
+                    onChange={(event) => setFechaRecepcion(event.target.value)}
+                    disabled={!canEditOc || guardandoFecha}
+                    className="block w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  />
+                  {canEditOc && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!fechaRecepcion || fechaRecepcion === (oc as OcRecibida).fecha_recepcion) return;
+                        setGuardandoFecha(true);
+                        try {
+                          await onUpdateFecha(oc as OcRecibida, fechaRecepcion);
+                        } finally {
+                          setGuardandoFecha(false);
+                        }
+                      }}
+                      disabled={
+                        guardandoFecha ||
+                        !fechaRecepcion ||
+                        fechaRecepcion === (oc as OcRecibida).fecha_recepcion
+                      }
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-2.5 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      title="Guardar fecha de recepción"
+                    >
+                      {guardandoFecha && <Loader2 size={13} className="animate-spin" />}
+                      {!guardandoFecha && <CheckCircle size={13} />}
+                      Guardar
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
             <InfoTile
               icon={
                 isEmitida ? <Truck size={18} /> : <PackageCheck size={18} />
