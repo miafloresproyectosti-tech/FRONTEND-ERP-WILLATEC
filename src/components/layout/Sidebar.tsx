@@ -1,19 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  Calendar,
   ChevronDown,
   ClipboardList,
   FileText,
   FolderOpen,
-  HandCoins,
   Home,
   KeyRound,
-  Landmark,
   LogOut,
   Mail,
   Package,
-  Receipt,
+  Calendar,
   Server,
   Settings,
   ShieldCheck,
@@ -25,7 +22,6 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../../AuthContext";
-import { featureFlags } from "../../config/featureFlags";
 import {
   notificationService,
   NOTIFICATIONS_UPDATED_EVENT,
@@ -49,10 +45,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
 
   const [commercialOpen, setCommercialOpen] = useState(true);
   const [servicesOpen, setServicesOpen] = useState(false);
-  const [supportOpen, setSupportOpen] = useState(false);
-  const [administrationOpen, setAdministrationOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [notificationCounts, setNotificationCounts] = useState<
     Partial<Record<NotificationSectionKey, number>>
   >({});
@@ -90,17 +83,17 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
   };
 
   const itemClass = (path: string) =>
-    `relative flex items-center gap-3 rounded-2xl px-4 py-3 pr-10 text-sm transition-all sm:text-base ${
+    `relative flex items-center gap-3 rounded-xl px-3 py-2.5 pr-10 text-sm transition-colors sm:text-[15px] ${
       isActive(path)
-        ? "bg-blue-600 text-white shadow-lg"
-        : "text-gray-300 hover:bg-gray-900 hover:text-white"
+        ? "bg-blue-600 text-white shadow-md shadow-blue-950/30"
+        : "text-slate-300 hover:bg-slate-800/80 hover:text-white"
     }`;
 
   const subItemClass = (path: string) =>
-    `relative flex items-center gap-3 rounded-2xl px-4 py-3 pr-10 text-sm transition-all ${
+    `relative flex items-center gap-3 rounded-lg px-3 py-2 pr-10 text-sm transition-colors ${
       isActive(path)
-        ? "bg-blue-600 text-white shadow-lg"
-        : "text-gray-400 hover:bg-gray-900 hover:text-white"
+        ? "bg-blue-600 text-white shadow-md shadow-blue-950/30"
+        : "text-slate-400 hover:bg-slate-800/80 hover:text-white"
     }`;
 
   const notificationCount = (...keys: NotificationSectionKey[]) =>
@@ -111,7 +104,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
 
     return (
       <span
-        className="absolute right-2.5 top-1/2 flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold leading-none text-white shadow-sm ring-2 ring-gray-950"
+        className="absolute right-2.5 top-1/2 flex h-5 min-w-5 -translate-y-1/2 items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold leading-none text-white shadow-sm ring-2 ring-[#0b1220]"
         title={`${count} notificación${count === 1 ? "" : "es"} no leída${count === 1 ? "" : "s"}`}
       >
         {count > 99 ? "99+" : count}
@@ -229,7 +222,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
 
   return (
     <>
-      <aside className="flex h-full w-[min(74vw,248px)] flex-col justify-between border-r border-gray-800 bg-gray-950 p-3 text-white sm:p-4 lg:w-[248px] [&_nav_a]:px-3 [&_nav_a]:py-2.5 [&_nav_button]:px-3 [&_nav_button]:py-2.5">
+      <aside className="flex h-full w-[min(74vw,248px)] flex-col justify-between border-r border-slate-800/80 bg-[#0b1220] p-3 text-white sm:p-4 lg:w-[248px] [&_nav_a]:px-3 [&_nav_a]:py-2.5 [&_nav_button]:px-3 [&_nav_button]:py-2.5">
         {/* TOP */}
         <div className="flex min-h-0 flex-col">
           {/* MOBILE CLOSE */}
@@ -238,7 +231,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-900 text-gray-300 transition hover:bg-gray-800 hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-800 text-slate-300 transition hover:bg-slate-700 hover:text-white"
                 title="Cerrar menu"
               >
                 <X size={20} />
@@ -250,7 +243,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
           <button
             type="button"
             onClick={handleLogoClick}
-            className="mb-6 flex w-full justify-center rounded-2xl outline-none focus:ring-2 focus:ring-blue-500"
+            className="mb-6 flex w-full justify-center rounded-xl outline-none focus:ring-2 focus:ring-blue-500"
             aria-label="Willatec"
           >
             <img
@@ -289,7 +282,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
                 <button
                   type="button"
                   onClick={() => setCommercialOpen(!commercialOpen)}
-                  className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-gray-300 transition hover:bg-gray-900 hover:text-white"
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-slate-300 transition hover:bg-slate-800/80 hover:text-white"
                 >
                   <div className="flex items-center gap-3">
                     <FolderOpen size={20} />
@@ -311,7 +304,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
 
                 {/* SUBMENU */}
                 {commercialOpen && (
-                  <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-gray-800 pl-2">
+                  <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-slate-700 pl-2">
                     {/* COTIZACIONES */}
                     {hasPermission("cotizaciones") && (
                       <Link
@@ -552,7 +545,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
                 <button
                   type="button"
                   onClick={() => setServicesOpen(!servicesOpen)}
-                  className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-gray-300 transition hover:bg-gray-900 hover:text-white"
+                  className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-slate-300 transition hover:bg-slate-800/80 hover:text-white"
                 >
                   <div className="flex items-center gap-3">
                     <Server size={20} />
@@ -571,7 +564,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
                 </button>
 
                 {servicesOpen && (
-                  <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-gray-800 pl-2">
+                  <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-slate-700 pl-2">
                     <Link
                       to="/servicios/licencias"
                       onClick={closeMobile}
@@ -609,107 +602,6 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
                   <NotificationBadge count={notificationCount("servicios")} />
                 </Link>
               </>
-            )}
-
-            {featureFlags.soporteTi && hasPermission("soporte_ti") && !isLogistica && (
-              <div className="mt-2">
-                <button
-                  type="button"
-                  onClick={() => setSupportOpen(!supportOpen)}
-                  className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-gray-300 transition hover:bg-gray-900 hover:text-white"
-                >
-                  <div className="flex items-center gap-3">
-                    <ShieldCheck size={20} />
-                    <span className="font-medium uppercase">Soporte TI</span>
-                  </div>
-
-                  <ChevronDown
-                    size={18}
-                    className={`transition-transform ${
-                      supportOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {supportOpen && (
-                  <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-gray-800 pl-2">
-                    <Link
-                      to="/soporte"
-                      onClick={closeMobile}
-                      className={subItemClass("/soporte")}
-                    >
-                      <Home size={18} />
-                      Dashboard
-                    </Link>
-
-                    <Link
-                      to="/soporte/tickets"
-                      onClick={closeMobile}
-                      className={subItemClass("/soporte/tickets")}
-                    >
-                      <FileText size={18} />
-                      Tickets
-                    </Link>
-
-                    <Link
-                      to="/soporte/equipo-garantia"
-                      onClick={closeMobile}
-                      className={subItemClass("/soporte/equipo-garantia")}
-                    >
-                      <ShieldCheck size={18} />
-                      Equipo / Garantia
-                    </Link>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {featureFlags.controlAdm && hasPermission("control_pagos") && !isLogistica && (
-              <div className="mt-2">
-                <button
-                  type="button"
-                  onClick={() => setAdministrationOpen(!administrationOpen)}
-                  className="flex w-full items-center justify-between rounded-2xl px-4 py-3 text-gray-300 transition hover:bg-gray-900 hover:text-white"
-                >
-                  <div className="flex items-center gap-3">
-                    <Landmark size={20} />
-                    <span className="font-medium uppercase">Control ADM</span>
-                  </div>
-
-                  <ChevronDown
-                    size={18}
-                    className={`transition-transform ${
-                      administrationOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {administrationOpen && (
-                  <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-gray-800 pl-2">
-                    <Link
-                      to="/administracion/control-pagos/facturas-clientes"
-                      onClick={closeMobile}
-                      className={subItemClass(
-                        "/administracion/control-pagos/facturas-clientes"
-                      )}
-                    >
-                      <Receipt size={18} />
-                      Pago Facturas Clientes
-                    </Link>
-
-                    <Link
-                      to="/administracion/control-pagos/pagos-proveedores"
-                      onClick={closeMobile}
-                      className={subItemClass(
-                        "/administracion/control-pagos/pagos-proveedores"
-                      )}
-                    >
-                      <HandCoins size={18} />
-                      Pagos Proveedores
-                    </Link>
-                  </div>
-                )}
-              </div>
             )}
 
             {/* USUARIOS */}
@@ -754,38 +646,48 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
 
         {/* BOTTOM */}
         <div
-          className="sticky bottom-0 space-y-3 bg-gray-950 pt-6"
+          className="sticky bottom-0 space-y-3 bg-[#0b1220] pt-5"
           onMouseLeave={handleMouseLeave}
         >
           {/* USER */}
           <div
             onMouseEnter={handleMouseEnter}
-            className="relative z-10 w-full rounded-2xl bg-gray-900 p-3 transition hover:bg-gray-800"
+            className="relative z-10 w-full rounded-xl border border-slate-800 bg-slate-900/80 p-3 transition hover:border-slate-700 hover:bg-slate-800"
           >
             <button
               type="button"
-              onClick={() => setProfileModalOpen(true)}
+              onClick={() => setDropdownOpen((current) => !current)}
               className="flex w-full items-center gap-3 text-left transition hover:opacity-80"
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-600 text-base font-bold">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-base font-bold shadow-sm shadow-blue-950/40">
                 {user?.name?.charAt(0).toUpperCase() || "M"}
               </div>
 
               <div className="min-w-0">
-                <p className="truncate font-medium text-white">
+                <p className="truncate text-sm font-bold text-white">
                   {user?.name || "Usuario"}
                 </p>
-                <p className="truncate text-sm text-gray-400">{user?.role}</p>
+                <p className="truncate text-xs text-slate-400">{user?.role}</p>
               </div>
             </button>
 
-            {/* DROPDOWN SUPERADMIN */}
-            {user?.role === "SUPERADMIN" && dropdownOpen && (
-              <div className="absolute bottom-full left-0 right-0 z-20 mb-2 overflow-hidden rounded-2xl border border-gray-800 bg-gray-900 shadow-2xl">
+            {dropdownOpen && (
+              <div className="absolute bottom-full left-0 right-0 z-20 mb-2 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-xl">
+                <div className="border-b border-slate-700 px-4 py-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    Sesion actual
+                  </p>
+                  <p className="mt-1 truncate text-sm font-bold text-white">
+                    {user?.email || "No disponible"}
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-slate-400">
+                    Ultimo acceso: {formattedLastLogin}
+                  </p>
+                </div>
                 <Link
                   to="/configuracion"
                   onClick={closeMobile}
-                  className="flex items-center gap-3 px-4 py-3 text-sm text-gray-300 transition hover:bg-gray-800 hover:text-white"
+                  className="flex items-center gap-3 px-4 py-3 text-sm text-slate-300 transition hover:bg-slate-800 hover:text-white"
                 >
                   <Settings size={18} />
                   Configuracion
@@ -803,31 +705,11 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
             )}
           </div>
 
-          {/* OTROS ROLES */}
-          {user?.role !== "SUPERADMIN" && (
-            <Link
-              to="/configuracion"
-              onClick={closeMobile}
-              className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-gray-300 transition hover:bg-gray-900 hover:text-white"
-            >
-              <Settings size={20} />
-              Configuracion
-            </Link>
-          )}
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-red-400 transition hover:bg-red-500/10"
-          >
-            <LogOut size={20} />
-            Cerrar sesion
-          </button>
         </div>
       </aside>
 
       {/* MODAL PERFIL */}
-      {profileModalOpen && (
+      {false && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-3xl border border-white/50 bg-gradient-to-br from-white to-gray-50 p-6 shadow-2xl sm:p-8">
           {/* HEADER */}
@@ -838,7 +720,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
 
               <button
                 type="button"
-                onClick={() => setProfileModalOpen(false)}
+                onClick={() => setDropdownOpen(false)}
                 className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100 transition hover:bg-gray-200"
               >
                 <X size={20} className="text-gray-600" />

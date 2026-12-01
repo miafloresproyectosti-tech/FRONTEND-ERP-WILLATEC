@@ -229,7 +229,7 @@ export default function Auditoria() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="erp-module-view erp-module-auditoria space-y-4">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <div className="flex items-center gap-3">

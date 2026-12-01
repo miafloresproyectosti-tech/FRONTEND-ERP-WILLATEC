@@ -890,7 +890,7 @@ export default function Licencias() {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="erp-module-view erp-module-licencias space-y-4">
 
       {/* HEADER */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

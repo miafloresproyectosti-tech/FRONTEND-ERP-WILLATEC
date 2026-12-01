@@ -704,41 +704,43 @@ export default function Topbar({
           </button>
 
           {notificationsOpen && (
-            <div className="absolute top-16 right-0 w-[95vw] sm:w-[430px] lg:w-[480px] bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden z-50 max-h-[80vh]">
-              <div className="p-5 sm:p-6 border-b border-slate-200 bg-gradient-to-r from-orange-50 to-red-50/50">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 flex items-center gap-3">
-                    <Bell className="h-6 w-6 text-orange-500" />
+            <div className="absolute top-16 right-0 z-50 flex max-h-[min(720px,calc(100vh-5.5rem))] w-[min(95vw,460px)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+              <div className="shrink-0 border-b border-slate-200 bg-slate-50/90 p-4 sm:p-5">
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-slate-900 sm:text-xl">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-100 text-orange-600">
+                      <Bell className="h-4 w-4" />
+                    </span>
                     Notificaciones
                   </h3>
 
                   <button
                     onClick={() => setNotificationsOpen(false)}
-                    className="p-2 hover:bg-orange-100 rounded-2xl transition-all duration-200"
+                    className="rounded-lg p-1.5 transition-colors hover:bg-slate-200"
                     aria-label="Cerrar"
                   >
                     <X
-                      size={22}
-                      className="text-slate-500 hover:text-slate-700"
+                      size={20}
+                      className="text-slate-500"
                     />
                   </button>
                 </div>
 
-                <p className="text-sm sm:text-base text-slate-600 font-semibold">
+                <p className="text-sm text-slate-500">
                   Haz clic en una notificacion para verla
                 </p>
                 <button
                   type="button"
                   onClick={() => void handleMarkAllAsRead()}
                   disabled={markingAllAsRead || unreadCount === 0}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-bold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="mt-3 inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-700 shadow-sm transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {markingAllAsRead ? <Loader2 size={16} className="animate-spin" /> : <CheckCheck size={16} />}
                   {markingAllAsRead ? "Marcando..." : "Marcar todo como leído"}
                 </button>
               </div>
 
-              <div className="max-h-[55vh] overflow-y-auto">
+              <div className="min-h-0 flex-1 overflow-y-auto">
                 {notificationsLoading ? (
                   <div className="p-8 flex items-center justify-center text-slate-500">
                     <Loader2 className="h-6 w-6 animate-spin" />
@@ -768,14 +770,14 @@ export default function Topbar({
                           <button
                             type="button"
                             onClick={() => toggleNotificationSection(section.key)}
-                            className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5"
+                            className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left transition hover:bg-slate-50"
                           >
                             <div className="flex min-w-0 items-center gap-3">
-                              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border ${section.accent}`}>
-                                <SectionIcon size={20} />
+                              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${section.accent}`}>
+                                <SectionIcon size={17} />
                               </span>
                               <span className="min-w-0">
-                                <span className="block truncate text-sm font-black text-slate-900 sm:text-base">
+                                <span className="block truncate text-sm font-extrabold text-slate-900">
                                   {section.label}
                                 </span>
                                 <span className="block truncate text-xs font-semibold text-slate-500">
@@ -831,15 +833,15 @@ export default function Topbar({
                                         void handleNotificationClick(notification);
                                       }
                                     }}
-                                    className={`w-full cursor-pointer border-b border-slate-100 bg-white p-4 text-left transition-all duration-300 last:border-b-0 hover:bg-gradient-to-r hover:from-emerald-50/80 hover:to-blue-50/80 sm:p-5 ${
+                                    className={`w-full cursor-pointer border-b border-slate-100 bg-white p-3 text-left transition-colors last:border-b-0 hover:bg-slate-50 ${
                                       isRead ? "opacity-80" : ""
                                     }`}
                                     style={{ animationDelay: `${index * 60}ms` }}
                                   >
                                     <div className="flex items-start justify-between gap-3">
-                                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                                      <div className="flex min-w-0 flex-1 items-start gap-2.5">
                                         <div
-                                          className={`shrink-0 rounded-2xl border p-3 shadow-sm transition-all duration-300 ${
+                                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                                             tone === "success"
                                               ? "border-emerald-200 bg-emerald-100 text-emerald-600"
                                               : tone === "warning"
@@ -847,23 +849,23 @@ export default function Topbar({
                                               : "border-blue-200 bg-blue-100 text-blue-600"
                                           }`}
                                         >
-                                          <Bell size={20} />
+                                          <Bell size={17} />
                                         </div>
 
                                         <div className="min-w-0 flex-1">
-                                          <h4 className="truncate text-sm font-black leading-tight text-slate-900 sm:text-base">
+                                          <h4 className="truncate text-sm font-extrabold leading-tight text-slate-900">
                                             {title}
                                           </h4>
 
                                           {description && (
-                                            <p className="mt-1 line-clamp-2 text-sm text-slate-600">
+                                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">
                                               {description}
                                             </p>
                                           )}
 
-                                          <div className="mt-3 flex items-center gap-2">
+                                          <div className="mt-2 flex items-center gap-2">
                                             {formattedDate && (
-                                              <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-bold text-slate-500">
+                                              <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500">
                                                 {formattedDate}
                                               </span>
                                             )}
@@ -875,7 +877,7 @@ export default function Topbar({
                                         </div>
                                       </div>
 
-                                      <div className="flex flex-col items-end gap-2">
+                                      <div className="flex shrink-0 items-center gap-1.5 pt-0.5">
                                         <button
                                           type="button"
                                           onClick={(event) => {
@@ -883,7 +885,7 @@ export default function Topbar({
                                             void handleMarkNotificationRead(notification);
                                           }}
                                           disabled={isRead}
-                                          className={`flex h-9 w-9 items-center justify-center rounded-xl border shadow-sm transition-all ${
+                                          className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-colors ${
                                             isRead
                                               ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
                                               : "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 hover:text-blue-800"
@@ -891,7 +893,7 @@ export default function Topbar({
                                           title={isRead ? "Esta notificacion ya esta leida" : "Marcar esta notificacion como leida"}
                                           aria-label={isRead ? "Esta notificacion ya esta leida" : "Marcar esta notificacion como leida"}
                                         >
-                                          <Eye size={17} />
+                                          <Eye size={15} />
                                         </button>
                                         <button
                                           type="button"
@@ -899,11 +901,11 @@ export default function Topbar({
                                             event.stopPropagation();
                                             void handleNotificationClick(notification);
                                           }}
-                                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm transition-all hover:bg-emerald-100 hover:text-emerald-800"
+                                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100 hover:text-emerald-800"
                                           title="Abrir esta notificacion"
                                           aria-label="Abrir esta notificacion"
                                         >
-                                          <ArrowRight size={17} />
+                                          <ArrowRight size={15} />
                                         </button>
                                         <button
                                           type="button"
@@ -912,14 +914,14 @@ export default function Topbar({
                                             void handleDeleteNotification(notification);
                                           }}
                                           disabled={deletingNotificationId === notification.id}
-                                          className="flex h-9 w-9 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700 shadow-sm transition-all hover:bg-red-100 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-60"
+                                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 transition-colors hover:bg-red-100 hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-60"
                                           title="Eliminar notificación"
                                           aria-label="Eliminar notificación"
                                         >
                                           {deletingNotificationId === notification.id ? (
-                                            <Loader2 size={17} className="animate-spin" />
+                                            <Loader2 size={15} className="animate-spin" />
                                           ) : (
-                                            <Trash2 size={17} />
+                                            <Trash2 size={15} />
                                           )}
                                         </button>
                                       </div>
@@ -936,16 +938,16 @@ export default function Topbar({
                 )}
               </div>
 
-              <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200">
+              <div className="shrink-0 border-t border-slate-200 bg-slate-50 p-3">
                 <button
                   onClick={() => {
                     setNotificationsOpen(false);
                     onNotificationClick?.("/notificaciones");
                   }}
-                  className="w-full flex items-center justify-center gap-3 text-sm sm:text-base font-black text-slate-800 hover:text-emerald-600 py-4 px-6 rounded-2xl hover:bg-white transition-all duration-300 border border-slate-200"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700"
                 >
                   Ver todas las notificaciones
-                  <ChevronDown size={20} />
+                  <ArrowRight size={16} />
                 </button>
               </div>
             </div>

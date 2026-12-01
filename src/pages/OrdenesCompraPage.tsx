@@ -2264,13 +2264,14 @@ export default function OrdenesCompraPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">Gestion de compras</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
             Ordenes de Compra
           </h1>
-          <p className="mt-1 text-slate-500 dark:text-slate-400">
+          <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Emision a proveedores y registro de ordenes recibidas de clientes.
           </p>
         </div>
@@ -2280,14 +2281,14 @@ export default function OrdenesCompraPage() {
             <button
               type="button"
               onClick={() => openCreateModal("recibir")}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-700"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800"
             >
               <ClipboardCheck size={18} /> Registrar OC recibida
             </button>
             <button
               type="button"
               onClick={() => openCreateModal("emitir")}
-              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white transition hover:bg-blue-700"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800"
             >
               <Send size={18} /> Emitir OC
             </button>
@@ -2295,7 +2296,7 @@ export default function OrdenesCompraPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <SummaryCard
           icon={<Send size={22} />}
           label="OC emitidas"
@@ -2325,9 +2326,9 @@ export default function OrdenesCompraPage() {
         />
       </div>
 
-      <div className="rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-gray-200 p-2 dark:border-slate-800">
-          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-slate-950 sm:w-[420px]">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
+        <div className="border-b border-slate-200 bg-slate-50/70 p-2 dark:border-slate-800 dark:bg-slate-900/50">
+          <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-200/70 p-1 dark:bg-slate-950 sm:w-[420px]">
             <TabButton
               active={activeTab === "recibidas"}
               onClick={() => setActiveTab("recibidas")}
@@ -2343,14 +2344,14 @@ export default function OrdenesCompraPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 border-b border-gray-200 p-3 dark:border-slate-800 sm:p-4 xl:grid-cols-[minmax(260px,1fr)_auto] xl:items-center">
+        <div className="grid grid-cols-1 gap-3 border-b border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-950 sm:p-4 xl:grid-cols-[minmax(260px,1fr)_auto] xl:items-center">
           <div className="relative w-full">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               placeholder="Buscar por OC, cotizacion, cliente..."
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 pl-10 pr-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
           </div>
 
@@ -2360,13 +2361,13 @@ export default function OrdenesCompraPage() {
                 value={proveedorFilter}
                 onChange={(event) => setProveedorFilter(event.target.value)}
                 placeholder="Proveedor"
-                className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:w-52"
+                className="h-10 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:w-52"
               />
             )}
             <select
               value={estadoFilter}
               onChange={(event) => setEstadoFilter(event.target.value)}
-              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:w-52"
+              className="h-10 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:w-52"
             >
               <option value="todos">Todos los estados</option>
               {(activeTab === "emitidas"
@@ -2385,7 +2386,7 @@ export default function OrdenesCompraPage() {
             <select
               value={ejecutivoFilter}
               onChange={(event) => setEjecutivoFilter(event.target.value)}
-              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:w-56"
+              className="h-10 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:w-56"
               title="Filtrar órdenes de compra por ejecutivo"
             >
               <option value="todos">Todos los ejecutivos</option>
@@ -2400,7 +2401,7 @@ export default function OrdenesCompraPage() {
             <button
               type="button"
               onClick={refreshActiveTab}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-950"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
             >
               <RefreshCw size={16} /> Actualizar
             </button>
@@ -2439,7 +2440,7 @@ export default function OrdenesCompraPage() {
         </div>
 
         {currentPagination.total > 0 && (
-          <div className="flex flex-col gap-3 border-t border-gray-200 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900/30 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex flex-col gap-2 text-sm text-slate-500 sm:flex-row sm:items-center sm:gap-4">
               <span>
                 Mostrando {currentPagination.from} a {currentPagination.to} de{" "}
@@ -3464,12 +3465,12 @@ function SummaryCard({
   };
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center gap-4">
-        <div className={`rounded-xl p-3 ${tones[tone]}`}>{icon}</div>
+    <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 sm:p-4">
+      <div className="flex items-center gap-3">
+        <div className={`rounded-lg p-2.5 ${tones[tone]}`}>{icon}</div>
         <div>
-          <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
-          <p className="text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{label}</p>
+          <p className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
             {value}
           </p>
         </div>
@@ -3697,7 +3698,7 @@ function EmitidasTable({
           rows.map((oc) => (
             <div
               key={oc.id}
-              className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950"
+              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-950"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -3797,7 +3798,7 @@ function EmitidasTable({
 
       <div className="hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[980px]">
-          <thead className="bg-gray-50 text-left text-sm text-slate-600 dark:bg-slate-950 dark:text-slate-300">
+          <thead className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
             <tr>
               <th className="px-5 py-4">OC</th>
               <th className="px-5 py-4">Cotizacion</th>
@@ -3816,7 +3817,7 @@ function EmitidasTable({
               rows.map((oc) => (
                 <tr
                   key={oc.id}
-                  className="border-t border-gray-100 text-sm dark:border-slate-800"
+                  className="border-t border-slate-100 text-sm transition hover:bg-blue-50/40 dark:border-slate-800 dark:hover:bg-slate-900"
                 >
                   <td className="px-5 py-4 font-semibold text-blue-600">
                     {getOcLabel(oc)}
@@ -3931,7 +3932,7 @@ function RecibidasTable({
           rows.map((oc) => (
             <div
               key={oc.id}
-              className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950"
+              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-emerald-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-950"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -4079,7 +4080,7 @@ function RecibidasTable({
 
       <div className="hidden overflow-x-auto lg:block">
         <table className="w-full min-w-[1180px]">
-          <thead className="bg-gray-50 text-left text-sm text-slate-600 dark:bg-slate-950 dark:text-slate-300">
+          <thead className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
             <tr>
               <th className="px-5 py-4">OC</th>
               <th className="px-5 py-4">Cotizacion</th>
@@ -4098,7 +4099,7 @@ function RecibidasTable({
               rows.map((oc) => (
                 <tr
                   key={oc.id}
-                  className="border-t border-gray-100 align-top text-sm dark:border-slate-800"
+                  className="border-t border-slate-100 align-top text-sm transition hover:bg-emerald-50/30 dark:border-slate-800 dark:hover:bg-slate-900"
                 >
                   <td className="px-5 py-4 font-semibold text-emerald-600">
                     {getOcLabel(oc)}

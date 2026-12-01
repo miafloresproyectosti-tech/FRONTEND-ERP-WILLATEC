@@ -797,15 +797,18 @@ export default function Cotizaciones() {
 
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* HEADER */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+          <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">
+            Gestion comercial
+          </p>
+          <h1 className="text-2xl font-extrabold tracking-tight text-slate-950 dark:text-white">
             Cotizaciones
           </h1>
 
-          <p className="text-slate-500 dark:text-slate-400 mt-1">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Gestión de cotizaciones
           </p>
         </div>
@@ -826,7 +829,7 @@ export default function Cotizaciones() {
       {canCreateCotizacion && (
         <button
           onClick={() => void openNewCotizacionFlow()}
-          className="flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+          className="inline-flex h-10 items-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-blue-700"
         >
           <Plus size={20} />
           Nueva Cotización
@@ -834,11 +837,11 @@ export default function Cotizaciones() {
       )}
 
       {/* CARDS */}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-800">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-xl border border-l-4 border-l-slate-400 border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
           <div className="flex items-center gap-4">
-            <div className="rounded-xl bg-slate-100 p-2.5 dark:bg-slate-900">
-              <FileText className="w-6 h-6 text-slate-600 dark:text-slate-200" />
+            <div className="rounded-lg bg-slate-100 p-2.5 dark:bg-slate-900">
+              <FileText className="h-5 w-5 text-slate-600 dark:text-slate-200" />
             </div>
 
             <div>
@@ -853,10 +856,10 @@ export default function Cotizaciones() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-800">
+        <div className="rounded-xl border border-l-4 border-l-blue-500 border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
           <div className="flex items-center gap-4">
-            <div className="rounded-xl bg-blue-100 p-2.5 dark:bg-blue-900">
-              <FileText className="w-6 h-6 text-blue-600" />
+            <div className="rounded-lg bg-blue-100 p-2.5 dark:bg-blue-900">
+              <FileText className="h-5 w-5 text-blue-600" />
             </div>
 
             <div>
@@ -871,10 +874,10 @@ export default function Cotizaciones() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-800">
+        <div className="rounded-xl border border-l-4 border-l-emerald-500 border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950">
           <div className="flex items-center gap-4">
-            <div className="rounded-xl bg-green-100 p-2.5 dark:bg-emerald-900">
-              <FileText className="w-6 h-6 text-green-600" />
+            <div className="rounded-lg bg-emerald-100 p-2.5 dark:bg-emerald-900">
+              <FileText className="h-5 w-5 text-emerald-600" />
             </div>
 
             <div>
@@ -890,10 +893,10 @@ export default function Cotizaciones() {
         </div>
 
         {canReviewCotizaciones && (
-          <div className="rounded-2xl border border-yellow-200 bg-white p-4 shadow-sm dark:border-yellow-700">
+          <div className="rounded-xl border border-l-4 border-l-amber-500 border-amber-200 bg-white p-4 shadow-sm dark:border-amber-800 dark:bg-slate-950">
             <div className="flex items-center gap-4">
-              <div className="rounded-xl bg-yellow-100 p-2.5 dark:bg-yellow-900">
-                <FileText className="w-6 h-6 text-yellow-600" />
+              <div className="rounded-lg bg-amber-100 p-2.5 dark:bg-amber-900">
+                <FileText className="h-5 w-5 text-amber-600" />
               </div>
 
               <div>
@@ -915,7 +918,7 @@ export default function Cotizaciones() {
             <button
               type="button"
               onClick={() => applyEstadoFilter("pendientes_revision")}
-              className="mt-3 inline-flex items-center gap-2 rounded-xl bg-yellow-50 px-3 py-2 text-sm font-semibold text-yellow-700 hover:bg-yellow-100"
+              className="mt-3 inline-flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-700 transition-colors hover:bg-amber-100"
             >
               Ver pendientes
             </button>
@@ -923,11 +926,11 @@ export default function Cotizaciones() {
         )}
       </div>
 
-      <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-slate-800">
+      <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
-            <div className="rounded-xl bg-indigo-100 p-2.5 dark:bg-indigo-900">
-              <Users className="w-6 h-6 text-indigo-600 dark:text-indigo-200" />
+            <div className="rounded-lg bg-indigo-100 p-2.5 dark:bg-indigo-900">
+              <Users className="h-5 w-5 text-indigo-600 dark:text-indigo-200" />
             </div>
             <div>
               <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -979,9 +982,9 @@ export default function Cotizaciones() {
       </div>
 
       {/* TABLA */}
-      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-slate-800">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
         {/* FILTROS */}
-        <div className="border-b border-gray-200 bg-slate-50/60 px-3 py-3 dark:border-slate-800 dark:bg-slate-950/40 sm:px-4">
+        <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-4 dark:border-slate-800 dark:bg-slate-900/50 sm:px-5">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-[minmax(260px,1fr)_145px_145px_190px_190px_auto] xl:items-end">
             <label className="relative md:col-span-2 xl:col-span-2 2xl:col-span-1">
               <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -996,7 +999,7 @@ export default function Cotizaciones() {
                   setSearchTerm(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="h-11 w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="h-10 w-full rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-4 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </label>
 
@@ -1010,7 +1013,7 @@ export default function Cotizaciones() {
                   setFechaDesde(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </label>
 
@@ -1024,7 +1027,7 @@ export default function Cotizaciones() {
                   setFechaHasta(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </label>
 
@@ -1036,7 +1039,7 @@ export default function Cotizaciones() {
                   setFilterEjecutivo(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               >
                 <option value="todos">Todos los ejecutivos</option>
                 {ejecutivoOptions.map((ejecutivo) => (
@@ -1054,7 +1057,7 @@ export default function Cotizaciones() {
                 onChange={(e) => {
                   applyEstadoFilter(e.target.value);
                 }}
-                className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               >
                 <option value="todos">Todos los estados</option>
                 {canReviewCotizaciones && (
@@ -1246,21 +1249,21 @@ export default function Cotizaciones() {
                 <col className="w-[12%]" />
                 <col className="w-[150px]" />
               </colgroup>
-              <thead className="bg-gray-50 dark:bg-slate-900 border-b border-gray-200 dark:border-slate-700">
+              <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-900">
                 <tr>
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300">
                     Código
                   </th>
 
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300">
                     Fecha
                   </th>
 
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300">
                     Cliente
                   </th>
 
-                  <th className="text-left px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                  <th className="px-6 py-3.5 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-300">
                     Ejecutivo
                   </th>
 

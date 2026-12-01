@@ -1260,7 +1260,7 @@ export default function InventarioMovimientos() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="erp-module-view erp-module-kardex space-y-4">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <div className="flex items-center gap-3">

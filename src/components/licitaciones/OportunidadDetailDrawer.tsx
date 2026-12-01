@@ -383,9 +383,10 @@ export function OportunidadDetailDrawer({
                   }
                 />
               )}
-              {opportunity.tipo === "privado" && (
+              {(opportunity.tipo === "privado" ||
+                opportunity.tipo === "licitacion") && (
                 <Info
-                  label="Destino de entrega"
+                  label="Lugar de entrega"
                   value={opportunity.destinoEntrega || "No definido"}
                 />
               )}

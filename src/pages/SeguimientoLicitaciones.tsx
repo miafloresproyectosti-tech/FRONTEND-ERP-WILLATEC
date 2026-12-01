@@ -1680,24 +1680,25 @@ export default function SeguimientoLicitaciones() {
   );
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Seguimiento de Licitaciones</h1>
+            <p className="w-full text-[11px] font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">Gestion comercial</p>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">Seguimiento de oportunidades</h1>
           </div>
-          <p className="mt-1 text-slate-500 dark:text-slate-400">
+          <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
             Centraliza licitaciones, privados y WHEREX en un solo panel comercial con seguimiento visual para cada ejecutivo.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canCreateOpportunity && (
-            <button type="button" onClick={() => { setEditing(null); setModalOpen(true); }} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700">
+            <button type="button" onClick={() => { setEditing(null); setModalOpen(true); }} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-700/20 transition hover:bg-blue-800">
               <Plus size={18} />
               Nuevo
             </button>
           )}
-          <button type="button" onClick={handleExportExcel} disabled={exportingExcel} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900">
+          <button type="button" onClick={handleExportExcel} disabled={exportingExcel} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900">
             {exportingExcel ? <Loader2 size={18} className="animate-spin" /> : <FileSpreadsheet size={18} />}
             {exportingExcel ? "Exportando..." : "Excel"}
           </button>
@@ -1756,7 +1757,7 @@ export default function SeguimientoLicitaciones() {
       )}
 
       {bandejas.length > 0 && (
-        <div className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+        <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
           {bandejas.map((bandeja) => {
             const active = activeBandeja === bandeja.key;
             return (
@@ -1768,10 +1769,10 @@ export default function SeguimientoLicitaciones() {
                   setSoloUrgentes(false);
                   setCurrentPage(1);
                 }}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                className={`inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${
                   active
-                    ? "bg-blue-600 text-white shadow-md shadow-blue-600/20"
-                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900"
+                    ? "bg-blue-700 text-white shadow-sm shadow-blue-700/20"
+                    : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-900"
                 }`}
               >
                 {bandeja.label}
@@ -1784,17 +1785,17 @@ export default function SeguimientoLicitaciones() {
         </div>
       )}
 
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-lg">
+      <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm dark:border-slate-800 dark:bg-slate-950">
         <div className="absolute inset-y-0 left-0 flex w-4 gap-1 pl-1.5">
           <span className="my-4 w-1 rounded-full bg-[#e52f7f]" />
           <span className="my-4 w-1 rounded-full bg-[#22a7df]" />
           <span className="my-4 w-1 rounded-full bg-[#8bc53f]" />
         </div>
         <div className="absolute inset-x-0 top-0 h-1 bg-[#0f3f8f]" />
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl pl-5">
             <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#0f3f8f]">Canal comercial</p>
-            <h2 className="mt-1 text-xl font-semibold text-slate-950">Seguimiento comercial</h2>
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-slate-950">Seguimiento comercial</h2>
             <p className="mt-1 text-xs text-slate-500">
               Filtra por licitaciones, privados o WHEREX y prioriza la cartera desde una vista más visual.
             </p>
@@ -1807,10 +1808,10 @@ export default function SeguimientoLicitaciones() {
                   key={tab.key}
                   type="button"
                   onClick={() => updateFilter("tipo", tab.key as OportunidadFilters["tipo"])}
-                  className={`min-w-[120px] rounded-xl border px-3 py-2 text-left transition ${
+                  className={`min-w-[120px] rounded-lg border px-3 py-2 text-left transition ${
                     active
-                      ? "border-[#0f3f8f] bg-[#0f3f8f] text-white shadow-lg shadow-blue-900/10"
-                      : "border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-200 hover:bg-blue-50"
+                      ? "border-blue-700 bg-blue-700 text-white shadow-sm"
+                      : "border-slate-200 bg-slate-50 text-slate-700 hover:border-blue-200 hover:bg-white"
                   }`}
                 >
                   <div className="text-sm font-semibold">{tab.label}</div>
@@ -1821,18 +1822,18 @@ export default function SeguimientoLicitaciones() {
           </div>
         </div>
 
-        <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
           {TYPE_TABS.map((tab) => (
-            <div key={tab.key} className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-              <p className="text-xs font-semibold text-slate-500">{tab.label}</p>
-              <p className="text-xl font-bold text-[#0f3f8f]">{typeSummary[tab.key as keyof typeof typeSummary]}</p>
+            <div key={tab.key} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">{tab.label}</p>
+              <p className="mt-0.5 text-xl font-bold text-blue-800 dark:text-blue-300">{typeSummary[tab.key as keyof typeof typeSummary]}</p>
             </div>
           ))}
         </div>
       </div>
 
       {showEstadoCards && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-12">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-12">
           {SUMMARY_ITEMS.map((item) => (
             <button
               key={item.key}
@@ -1852,18 +1853,18 @@ export default function SeguimientoLicitaciones() {
                   );
                 }
               }}
-              className={`rounded-xl border bg-white px-3 py-2 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-slate-950 ${item.className} ${
+              className={`rounded-lg border bg-white px-3 py-2.5 text-left shadow-sm transition hover:border-blue-300 hover:shadow-md dark:bg-slate-950 ${item.className} ${
                 filters.estado === item.key ? "ring-2 ring-blue-400" : ""
               }`}
             >
-              <p className="min-h-8 text-xs font-semibold leading-4 text-slate-500">{item.label}</p>
+              <p className="min-h-8 text-[11px] font-semibold leading-4 text-slate-500">{item.label}</p>
               <p className="text-xl font-bold text-slate-900 dark:text-white">{summary[item.key] || 0}</p>
             </button>
           ))}
         </div>
       )}
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-4">
+      <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-4">
         <div className={`grid grid-cols-1 gap-3 md:grid-cols-2 ${
           showEstadoSelect
             ? "xl:grid-cols-[minmax(260px,1fr)_minmax(190px,220px)_minmax(190px,220px)_auto]"
@@ -1874,22 +1875,22 @@ export default function SeguimientoLicitaciones() {
             <input
               value={filters.search}
               onChange={(event) => updateFilter("search", event.target.value)}
-              className="h-11 w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               placeholder="Buscar empresa o requerimiento"
             />
           </label>
           {showEstadoSelect && (
-            <select value={filters.estado} onChange={(event) => updateFilter("estado", event.target.value as OportunidadFilters["estado"])} className="h-11 rounded-xl border border-slate-300 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+            <select value={filters.estado} onChange={(event) => updateFilter("estado", event.target.value as OportunidadFilters["estado"])} className="h-10 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
               <option value="todos">Todos los estados</option>
               {Object.entries(OPPORTUNITY_FILTER_STATES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           )}
-          <select value={filters.ejecutivo} onChange={(event) => updateFilter("ejecutivo", event.target.value)} className="h-11 rounded-xl border border-slate-300 px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
+          <select value={filters.ejecutivo} onChange={(event) => updateFilter("ejecutivo", event.target.value)} className="h-10 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white">
             <option value="todos">Todos los ejecutivos</option>
             <option value="sin_asignar">Sin asignar</option>
             {ejecutivos.map((ejecutivo) => <option key={ejecutivo.id} value={ejecutivo.id}>{ejecutivo.nombre}</option>)}
           </select>
-          <div className="inline-flex h-11 w-full rounded-xl border border-slate-300 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900 md:col-span-2 xl:col-span-1 xl:w-auto">
+          <div className="inline-flex h-10 w-full rounded-lg border border-slate-300 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900 md:col-span-2 xl:col-span-1 xl:w-auto">
             <button
               type="button"
               onClick={() => setViewMode("table")}
@@ -1910,8 +1911,8 @@ export default function SeguimientoLicitaciones() {
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3 text-sm dark:border-slate-800">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 px-5 py-3 text-sm dark:border-slate-800 dark:bg-slate-900/50">
           <div className="font-semibold text-slate-700 dark:text-slate-200">
             {isInitialLoading ? "Preparando listado" : `${filteredOpportunities.length} oportunidades encontradas`}
           </div>
@@ -1925,7 +1926,7 @@ export default function SeguimientoLicitaciones() {
         <div className={`grid min-w-0 max-w-full gap-3 p-3 ${viewMode === "cards" ? "md:grid-cols-2 2xl:grid-cols-3" : "xl:hidden"}`}>
           {isInitialLoading ? (
             Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="h-44 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-900" />
+              <div key={index} className="h-44 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-900" />
             ))
           ) : paginated.length > 0 ? (
             paginated.map((item) => {
@@ -1933,7 +1934,7 @@ export default function SeguimientoLicitaciones() {
               const alert = getVigenciaAlert(item.vigencia, item.estado);
 
               return (
-                <article key={item.id} className={`min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 ${alert.rowClass}`}>
+                <article key={item.id} className={`min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 ${alert.rowClass}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 max-w-full">
                       <div className="flex flex-wrap items-center gap-2">
@@ -1955,21 +1956,21 @@ export default function SeguimientoLicitaciones() {
                   </div>
 
                   <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 text-xs text-slate-500 sm:grid-cols-2">
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
                       <p className="font-semibold uppercase tracking-wide">Categoria</p>
                       <p className="mt-1 font-bold text-slate-800 dark:text-slate-100">{item.categoria}</p>
                     </div>
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
                       <p className="font-semibold uppercase tracking-wide">Ejecutivo</p>
                       <p className="mt-1 truncate font-bold text-slate-800 dark:text-slate-100" title={item.ejecutivo.nombre}>
                         {item.ejecutivo.nombre === "Sin ejecutivo" ? "Sin asignar" : item.ejecutivo.nombre}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
                       <p className="font-semibold uppercase tracking-wide">Vigencia</p>
                       <p className="mt-1 font-bold text-slate-800 dark:text-slate-100">{formatDateTime(item.vigencia)}</p>
                     </div>
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900">
+                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900">
                       <p className="font-semibold uppercase tracking-wide">Tiempo restante</p>
                       <p className={`mt-1 font-bold ${alert.textClass}`}>{formatRemainingTime(item.vigencia, item.estado)}</p>
                     </div>
@@ -2035,7 +2036,7 @@ export default function SeguimientoLicitaciones() {
         </div>
         <div className={`${viewMode === "cards" ? "hidden" : "hidden overflow-x-auto xl:block"}`}>
           <table className="min-w-[1180px] w-full">
-            <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide dark:border-slate-800 dark:bg-slate-900">
               <tr>
                 <Th>Tipo</Th>
                 <Th>{sortButton("empresa")}</Th>
@@ -2064,7 +2065,7 @@ export default function SeguimientoLicitaciones() {
                   const alert = getVigenciaAlert(item.vigencia, item.estado);
 
                   return (
-                    <tr key={item.id} className={`border-l-4 ${alert.rowClass} border-b border-slate-100 transition hover:bg-slate-50 dark:border-b-slate-800 dark:hover:bg-slate-900`}>
+                    <tr key={item.id} className={`border-l-4 ${alert.rowClass} border-b border-slate-100 transition hover:bg-blue-50/40 dark:border-b-slate-800 dark:hover:bg-slate-900`}>
                       <Td><TipoBadge tipo={item.tipo} /></Td>
                       <Td><span className="font-semibold text-slate-900 dark:text-white">{item.empresa}</span></Td>
                       <Td><span className="block max-w-[260px] truncate text-slate-600 dark:text-slate-300" title={item.requerimiento}>{item.requerimiento}</span></Td>
@@ -2103,7 +2104,7 @@ export default function SeguimientoLicitaciones() {
                           <p className={`text-xs font-semibold ${alert.textClass}`}>{formatRemainingTime(item.vigencia, item.estado)}</p>
                         </div>
                       </Td>
-                      <Td className="sticky right-0 z-10 w-[148px] min-w-[148px] bg-white shadow-[-10px_0_18px_-18px_rgba(15,23,42,0.7)] dark:bg-slate-950">
+                      <Td className="sticky right-0 z-10 w-[148px] min-w-[148px] border-l border-slate-100 bg-white shadow-[-10px_0_18px_-18px_rgba(15,23,42,0.7)] dark:border-slate-800 dark:bg-slate-950">
                         <div className="flex flex-wrap items-center justify-center gap-1.5">
                           <IconButton title="Ver detalle" onClick={() => setSelectedId(item.id)}><Eye size={17} /></IconButton>
                           {(isSalesRole || currentRole === "SUPERADMIN") && isAvailableOpportunity(item) && (
@@ -2173,7 +2174,7 @@ export default function SeguimientoLicitaciones() {
           </table>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-slate-200 px-5 py-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900/30 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap items-center gap-4 text-sm text-slate-600 dark:text-slate-400">
             <span>Mostrando {paginated.length} de {filteredOpportunities.length}</span>
             <PageSizeSelect value={itemsPerPage} onChange={(value) => { setItemsPerPage(value); setCurrentPage(1); }} />

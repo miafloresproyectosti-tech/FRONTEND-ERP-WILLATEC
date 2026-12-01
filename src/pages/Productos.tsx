@@ -1701,17 +1701,18 @@ export default function Productos() {
   };
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-5">
       {/* HEADER */}
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm dark:border-slate-800 dark:bg-slate-950 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="flex items-center gap-3 flex-wrap mb-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-700 dark:text-blue-300">Gestion de inventario</p>
+          <div className="mt-3 flex w-fit items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-900">
             <button
               onClick={() => handleTabChange("stock")}
-              className={`px-5 py-3 rounded-2xl transition-all duration-200 font-semibold ${
+              className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
                 isStockTab
-                  ? "bg-blue-600 text-white"
-                  : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                  ? "bg-blue-700 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800"
               }`}
             >
               Productos Stock
@@ -1720,10 +1721,10 @@ export default function Productos() {
             {canUseExternalProducts && (
               <button
                 onClick={() => handleTabChange("externos")}
-                className={`px-5 py-3 rounded-2xl transition-all duration-200 font-semibold ${
+                className={`rounded-md px-4 py-2 text-sm font-semibold transition ${
                   !isStockTab
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                    ? "bg-blue-700 text-white shadow-sm"
+                    : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800"
                 }`}
               >
                 Productos Externos
@@ -1731,11 +1732,11 @@ export default function Productos() {
             )}
           </div>
 
-          <h1 className="text-2xl font-bold text-gray-800">
+          <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-950 dark:text-white">
             {isStockTab ? "Productos Stock" : "Productos Externos"}
           </h1>
 
-          <p className="text-gray-500 mt-1">
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {isStockTab
               ? `Gestión de productos del sistema (${productosMeta.total} total)`
               : `Catálogo de productos externos (${externalMeta.total} total)`}
@@ -1749,7 +1750,7 @@ export default function Productos() {
                 type="button"
                 onClick={() => void handleSincronizarWooCommerceActivos()}
                 disabled={syncingWooAll}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-blue-100 bg-blue-50 text-blue-700 shadow-sm transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60 sm:h-auto sm:w-auto sm:gap-2 sm:px-5 sm:py-3"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-blue-200 bg-blue-50 text-blue-700 shadow-sm transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60 sm:h-auto sm:w-auto sm:gap-2 sm:px-4 sm:py-2.5"
                 title="Crear/conectar y sincronizar hasta 100 productos activos con WooCommerce"
               >
                 {syncingWooAll ? (
@@ -1767,7 +1768,7 @@ export default function Productos() {
               type="button"
               onClick={handleExportProductosInternos}
               disabled={exportingProductos}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-700 shadow-sm transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:gap-2 sm:px-4"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 shadow-sm transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:gap-2 sm:px-4"
               title="Descargar productos internos"
             >
               {exportingProductos ? (
@@ -1783,7 +1784,7 @@ export default function Productos() {
             {canManageInternalProducts && (
               <button
                 onClick={handleNuevo}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-700 sm:w-auto sm:gap-2 sm:px-4"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white shadow-sm transition hover:bg-blue-800 sm:w-auto sm:gap-2 sm:px-4"
                 title="Registrar entrada en Kardex"
               >
                 <Plus size={20} />
@@ -1796,8 +1797,8 @@ export default function Productos() {
 
       {/* BUSCADOR */}
       {(isStockTab || activeTab === "externos") && (
-        <div className="rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
-          <div className="flex h-11 w-full min-w-0 items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-3 transition focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 md:w-[420px]">
+        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-4">
+          <div className="flex h-10 w-full min-w-0 items-center gap-3 rounded-lg border border-slate-300 bg-slate-50 px-3 transition focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100 md:w-[460px] dark:border-slate-700 dark:bg-slate-900">
             <Search size={18} className="text-gray-500 flex-shrink-0" />
 
             <input
@@ -1949,7 +1950,7 @@ export default function Productos() {
       )}
 
       {/* TABLA */}
-      <div className="min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
         {(isStockTab ? loading : externalLoading) ? (
           <div className="flex items-center justify-center gap-3 px-6 py-12 text-gray-500 xl:hidden">
             <Loader2 className="animate-spin" size={18} />
@@ -1966,7 +1967,7 @@ export default function Productos() {
               return (
                 <div
                   key={item.id ?? item.codigo ?? JSON.stringify(item)}
-                  className="min-w-0 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4"
+                  className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 sm:p-4"
                 >
                   <div className="flex items-start gap-3">
                     {itemImage && (
@@ -2366,7 +2367,7 @@ export default function Productos() {
                 </>
               )}
             </colgroup>
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">
               <tr>
                 {isStockTab ? (
                   <>
@@ -2391,7 +2392,7 @@ export default function Productos() {
                     <th className="text-left px-4 py-4 text-sm font-semibold text-gray-600">
                       Estado
                     </th>
-                    <th className="bg-gray-50 text-center px-3 py-4 text-sm font-semibold text-gray-600">
+                    <th className="border-l border-slate-200 bg-slate-50 text-center px-3 py-4 text-[11px] font-bold uppercase tracking-wide text-gray-600 dark:border-slate-800 dark:bg-slate-900">
                       Acciones
                     </th>
                   </>
@@ -2415,7 +2416,7 @@ export default function Productos() {
                     <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
                       Precio Venta
                     </th>
-                    <th className="bg-gray-50 text-center px-3 py-4 text-sm font-semibold text-gray-600">
+                    <th className="border-l border-slate-200 bg-slate-50 text-center px-3 py-4 text-[11px] font-bold uppercase tracking-wide text-gray-600 dark:border-slate-800 dark:bg-slate-900">
                       Acciones
                     </th>
                   </>

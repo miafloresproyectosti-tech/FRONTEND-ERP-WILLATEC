@@ -298,6 +298,7 @@ export function OportunidadFormModal({
     };
     const validation = validateOportunidad(normalized, {
       requireTdr: !opportunity && normalized.tipo === "licitacion",
+      requireLicitacionDestination: !opportunity,
       requireFutureVigencia:
         !opportunity ||
         normalized.vigencia !== toDatetimeLocalValue(new Date(opportunity.vigencia)),
@@ -707,9 +708,23 @@ export function OportunidadFormModal({
             )}
 
             {(selectedTipo === "privado" || selectedTipo === "licitacion") && (
-              <Field label="Destino de entrega">
+              <Field
+                label={
+                  selectedTipo === "licitacion"
+                    ? "Lugar de entrega *"
+                    : "Lugar de entrega"
+                }
+                error={
+                  selectedTipo === "licitacion"
+                    ? errors.destinoEntrega
+                    : undefined
+                }
+              >
                 <input
                   className={inputClass("destinoEntrega")}
+                  placeholder="Ej. Av. ..., sede o dirección de entrega"
+                  required={selectedTipo === "licitacion"}
+                  aria-invalid={Boolean(errors.destinoEntrega)}
                   value={form.destinoEntrega}
                   onChange={(event) =>
                     update("destinoEntrega", event.target.value)
