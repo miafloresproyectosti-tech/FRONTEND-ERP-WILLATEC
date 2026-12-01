@@ -655,7 +655,7 @@ export default function Usuarios() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="erp-module-view erp-module-usuarios space-y-4">
       {/* HEADER */}
       <div className="flex items-start justify-between gap-3">
         <div>

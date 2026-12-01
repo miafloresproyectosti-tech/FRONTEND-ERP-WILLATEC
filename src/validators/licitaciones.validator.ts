@@ -4,7 +4,11 @@ export type OportunidadValidationErrors = Partial<Record<keyof OportunidadFormDa
 
 export const validateOportunidad = (
   data: OportunidadFormData,
-  options: { requireTdr?: boolean; requireFutureVigencia?: boolean } = {}
+  options: {
+    requireTdr?: boolean;
+    requireFutureVigencia?: boolean;
+    requireLicitacionDestination?: boolean;
+  } = {}
 ) => {
   const errors: OportunidadValidationErrors = {};
   const text = (value: unknown) => String(value ?? "").trim();
@@ -23,6 +27,9 @@ export const validateOportunidad = (
   }
 
   if (data.tipo === "licitacion") {
+    if (options.requireLicitacionDestination && !text(data.destinoEntrega)) {
+      errors.destinoEntrega = "Lugar de entrega obligatorio";
+    }
     if (!text(data.garantia)) errors.garantia = "Garantia obligatoria";
     if (!text(data.plazo)) errors.plazo = "Plazo obligatorio";
     if (options.requireTdr !== false && !data.tdr) errors.tdr = "TDR obligatorio";

@@ -215,16 +215,16 @@ export default function WooCommercePedidos() {
   const canReserve = (pedido: WooPedido) => pedido.estado_erp === "listo_reserva";
 
   return (
-    <div className="bg-slate-50">
+    <div className="space-y-5 bg-slate-50">
       <div className="flex w-full flex-col gap-4">
-        <div className="flex flex-col gap-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-100 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm lg:flex-row lg:items-end lg:justify-between">
           <div>
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
                 <ShoppingBag size={22} />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">Pedidos WooCommerce</h1>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-950">Pedidos WooCommerce</h1>
                 <p className="text-sm text-slate-500">Cruce por SKU, stock disponible y reserva logística.</p>
               </div>
             </div>
@@ -234,20 +234,20 @@ export default function WooCommercePedidos() {
             type="button"
             onClick={() => void handleSync()}
             disabled={syncing}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {syncing ? <Loader2 size={18} className="animate-spin" /> : <RefreshCw size={18} />}
             {syncing ? "Sincronizando..." : "Sincronizar Woo"}
           </button>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
           <MetricCard title="Pedidos" value={resumen.total} tone="blue" />
           <MetricCard title="Listos para reservar" value={resumen.listo} tone="green" />
           <MetricCard title="Requieren revision" value={resumen.revisar} tone="amber" />
         </div>
 
-        <div className="rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-100 sm:p-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
           <div className="grid gap-3 lg:grid-cols-[1fr_220px_auto] lg:items-center">
             <label className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -257,7 +257,7 @@ export default function WooCommercePedidos() {
                   setPage(1);
                   setSearch(event.target.value);
                 }}
-                className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 pl-10 pr-4 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
                 placeholder="Buscar por pedido, cliente, correo, SKU o producto"
               />
             </label>
@@ -268,7 +268,7 @@ export default function WooCommercePedidos() {
                 setPage(1);
                 setEstado(event.target.value);
               }}
-              className="h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              className="h-10 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-semibold text-slate-700 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
             >
               {estados.map((option) => (
                 <option key={option.value || "all"} value={option.value}>
@@ -288,7 +288,7 @@ export default function WooCommercePedidos() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
+        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           {loading ? (
             <div className="flex h-64 items-center justify-center text-slate-500">
               <Loader2 className="mr-2 animate-spin" size={20} />
@@ -304,7 +304,7 @@ export default function WooCommercePedidos() {
             <>
               <div className="hidden overflow-x-auto lg:block">
                 <table className="min-w-[1080px] w-full text-sm">
-                  <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500">
                     <tr>
                       <th className="px-5 py-3">Pedido</th>
                       <th className="px-5 py-3">Cliente</th>
@@ -317,7 +317,7 @@ export default function WooCommercePedidos() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {meta.data.map((pedido) => (
-                      <tr key={pedido.id} className="bg-white">
+                      <tr key={pedido.id} className="border-b border-slate-100 bg-white transition hover:bg-blue-50/40">
                         <td className="px-5 py-4">
                           <p className="font-bold text-slate-900">#{pedido.numero || pedido.woo_order_id}</p>
                           <p className="text-xs text-slate-500">{pedido.items_count || pedido.items?.length || 0} items</p>
@@ -365,7 +365,7 @@ export default function WooCommercePedidos() {
 
               <div className="grid gap-3 p-3 lg:hidden">
                 {meta.data.map((pedido) => (
-                  <div key={pedido.id} className="rounded-2xl border border-slate-100 bg-white p-4 shadow-sm">
+                  <div key={pedido.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="font-bold text-slate-900">Pedido #{pedido.numero || pedido.woo_order_id}</p>
@@ -405,7 +405,7 @@ export default function WooCommercePedidos() {
           )}
         </div>
 
-        <div className="flex flex-col gap-3 rounded-3xl bg-white px-4 py-3 text-sm text-slate-600 shadow-sm ring-1 ring-slate-100 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm sm:flex-row sm:items-center sm:justify-between">
           <span>
             Mostrando {meta.from || 0} a {meta.to || 0} de {meta.total} pedidos
           </span>
@@ -454,9 +454,9 @@ function MetricCard({ title, value, tone }: { title: string; value: number; tone
   }[tone];
 
   return (
-    <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-100">
+    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md">
       <p className="text-sm font-medium text-slate-500">{title}</p>
-      <p className={`mt-3 inline-flex rounded-2xl px-3 py-1 text-2xl font-bold ${styles}`}>{value}</p>
+      <p className={`mt-2 inline-flex rounded-lg px-3 py-1 text-2xl font-bold ${styles}`}>{value}</p>
     </div>
   );
 }

@@ -61,6 +61,139 @@ select {
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
+/* Shared corporate surface: keeps each module's accent colors while giving
+   tables, filters and forms a consistent operational rhythm. */
+.erp-corporate-content {
+  background: #eef3f8;
+}
+
+.erp-corporate-surface {
+  border: 1px solid rgba(203, 213, 225, 0.72);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.045);
+}
+
+.erp-module-view {
+  color: #0f172a;
+}
+
+.erp-module-view > :first-child {
+  border: 1px solid #dbe5f0;
+  border-left: 3px solid #2563eb;
+  border-radius: 0.9rem;
+  background: linear-gradient(110deg, #f8fbff 0%, #ffffff 68%);
+  padding: 0.85rem 1rem;
+}
+
+.erp-module-view > :first-child h1 {
+  letter-spacing: -0.02em;
+}
+
+.erp-module-view > :not(:first-child) {
+  border-color: #dbe5f0;
+}
+
+.erp-module-view .shadow-sm {
+  box-shadow: none;
+}
+
+.erp-module-view .sticky.right-0 {
+  background-color: #ffffff;
+  box-shadow: none;
+}
+
+.erp-module-view .sticky.top-0 {
+  background-color: #f4f7fb;
+}
+
+.erp-corporate-content input:not([type="checkbox"]):not([type="radio"]),
+.erp-corporate-content select,
+.erp-corporate-content textarea {
+  border-radius: 0.7rem;
+  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+
+.erp-corporate-content input:not([type="checkbox"]):not([type="radio"]):focus,
+.erp-corporate-content select:focus,
+.erp-corporate-content textarea:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.16);
+  outline: none;
+}
+
+.erp-corporate-content table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.erp-corporate-content table thead th {
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.erp-corporate-content table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.erp-corporate-content table tbody tr:hover {
+  background-color: rgba(239, 246, 255, 0.52);
+}
+
+.erp-corporate-content button {
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+
+.erp-corporate-content button:focus-visible,
+.erp-corporate-content a:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.25);
+  outline-offset: 2px;
+}
+
+.dark .erp-corporate-content {
+  background: #0b1220;
+}
+
+.dark .erp-corporate-surface {
+  border-color: rgba(51, 65, 85, 0.85);
+}
+
+.dark .erp-module-view {
+  color: #f8fafc;
+}
+
+.dark .erp-module-view > :first-child {
+  border-color: #334155;
+  background: linear-gradient(110deg, #111827 0%, #0f172a 68%);
+}
+
+.dark .erp-module-view .sticky.right-0 {
+  background-color: #0f172a;
+}
+
+.dark .erp-module-view .sticky.top-0 {
+  background-color: #111827;
+}
+
+.dark .erp-corporate-content table tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.72);
+}
+
+@media (max-width: 640px) {
+  .erp-corporate-surface {
+    border-radius: 0.9rem;
+  }
+
+  .erp-corporate-content table thead th {
+    font-size: 0.62rem;
+  }
+
+  .erp-module-view > :first-child {
+    padding: 0.7rem;
+  }
+}
+
 .bg-surface {
   background-color: var(--surface) !important;
 }

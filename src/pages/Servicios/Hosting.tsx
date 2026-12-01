@@ -917,7 +917,7 @@ const handleCotizacionSelect = (cotizacion: Cotizacion) => {
   });
 
   return (
-    <div className="space-y-4">
+    <div className="erp-module-view erp-module-hosting space-y-4">
 
       {/* HEADER */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

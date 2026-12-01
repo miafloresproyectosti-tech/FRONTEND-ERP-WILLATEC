@@ -150,9 +150,9 @@ export default function MainLayout() {
         />
 
         {/* CONTENT */}
-        <div className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 lg:p-5">
+        <div className="erp-corporate-content min-w-0 flex-1 overflow-y-auto overflow-x-hidden p-2 sm:p-4 lg:p-5">
 
-          <div className="min-w-0 w-full overflow-hidden rounded-2xl bg-white p-3 shadow-sm dark:bg-slate-950 sm:p-4 lg:p-5">
+          <div className="erp-corporate-surface min-w-0 w-full overflow-hidden rounded-2xl bg-white p-3 shadow-sm dark:bg-slate-950 sm:p-4 lg:p-5">
             <Outlet />
           </div>
 
