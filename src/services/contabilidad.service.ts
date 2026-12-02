@@ -47,6 +47,7 @@ export interface CuentaPorPagar {
   beneficiario?: string | null;
   comision_origen?: number | string;
   numero_cuotas?: number | null;
+  calendario_cuotas?: Array<{ numero: number; vencimiento: string; importe: number; saldo: number }>;
   comprobante_id: number | null;
   comprobante?: Comprobante | null;
   compra?: { id: number; numero?: string; proveedor?: any } | null;
