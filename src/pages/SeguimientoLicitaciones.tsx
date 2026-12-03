@@ -288,6 +288,7 @@ export default function SeguimientoLicitaciones() {
   const loadRequestRef = useRef(0);
   const visibleLoadRequestRef = useRef<number | null>(null);
   const dataRequestInFlightRef = useRef(false);
+  const pendingSilentRefreshRef = useRef(false);
   const lastExpirationAlertsRunRef = useRef(0);
   const showToastRef = useRef(showToast);
 
@@ -307,7 +308,12 @@ export default function SeguimientoLicitaciones() {
   );
 
   const loadData = useCallback(async (options?: { silent?: boolean }) => {
-    if (options?.silent && dataRequestInFlightRef.current) return;
+    if (options?.silent && dataRequestInFlightRef.current) {
+      // No descartes una actualización disparada por una acción del usuario.
+      // Se ejecutará inmediatamente después de la consulta actual.
+      pendingSilentRefreshRef.current = true;
+      return;
+    }
 
     const requestId = loadRequestRef.current + 1;
     loadRequestRef.current = requestId;
@@ -368,6 +374,11 @@ export default function SeguimientoLicitaciones() {
         setLoading(false);
         visibleLoadRequestRef.current = null;
       }
+
+      if (pendingSilentRefreshRef.current) {
+        pendingSilentRefreshRef.current = false;
+        void loadData({ silent: true });
+      }
     }
   }, [user?.email, user?.id, userName]);
 
@@ -414,7 +425,7 @@ export default function SeguimientoLicitaciones() {
   useEffect(() => {
     const intervalId = window.setInterval(() => {
       void loadData({ silent: true });
-    }, 60000);
+    }, 30000);
 
     const refreshOnFocus = () => {
       if (document.visibilityState === "visible") void loadData({ silent: true });
