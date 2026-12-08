@@ -884,6 +884,7 @@ export function ItemFormModal({
                               src={resolveItemImageUrl(
                                 suggestion.imagen_url,
                                 suggestion.imagen,
+                                suggestion.imagen_path,
                               )}
                               alt=""
                               className="h-8 w-8 rounded border border-gray-200 object-contain bg-white flex-shrink-0"

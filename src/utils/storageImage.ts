@@ -48,12 +48,27 @@ export function normalizeStorageImageUrl(value: string | null | undefined): stri
   return `${getBackendBaseUrl()}/storage/${path.replace(/^\/+/, "")}`;
 }
 
-// Usa imagen_url si existe (ya viene completa del backend),
-// si no, construye la URL desde la ruta relativa
+// Normaliza imagenes almacenadas y conserva URLs externas validas.
 export function resolveItemImageUrl(
   imagen_url?: string | null,
-  imagen?: string | null
+  imagen?: string | null,
+  imagen_path?: string | null,
 ): string {
-  if (imagen_url) return imagen_url;
-  return normalizeStorageImageUrl(imagen);
+  const value = imagen_url || imagen || imagen_path;
+  if (!value) return "";
+  if (value.startsWith("data:")) return value;
+
+  const trimmed = value.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const url = new URL(trimmed);
+      const isStoredImage = /\/(?:storage\/app\/public|public\/storage|storage)\//i.test(url.pathname);
+
+      return isStoredImage ? normalizeStorageImageUrl(trimmed) : trimmed;
+    } catch {
+      return normalizeStorageImageUrl(trimmed);
+    }
+  }
+
+  return normalizeStorageImageUrl(trimmed);
 }

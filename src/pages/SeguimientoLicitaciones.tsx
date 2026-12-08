@@ -176,6 +176,27 @@ const getOpportunityFilterStatus = (opportunity: Oportunidad): OportunidadFiltro
   return "cotizacion_pendiente";
 };
 
+const getOpportunityStateSurfaceClass = (opportunity: Oportunidad): string => {
+  const state = getOpportunityFilterStatus(opportunity);
+
+  const surfaces: Record<OportunidadFiltroEstado, string> = {
+    sin_atender: "bg-slate-100/90 dark:bg-slate-900/55",
+    en_atencion: "bg-sky-100/80 dark:bg-sky-950/45",
+    atendido: "bg-teal-100/80 dark:bg-teal-950/45",
+    cotizacion_generada: "bg-indigo-100/70 dark:bg-indigo-950/40",
+    cotizacion_pendiente: "bg-indigo-100/80 dark:bg-indigo-950/45",
+    modificacion_cotizacion: "bg-violet-100/80 dark:bg-violet-950/45",
+    por_subir: "bg-blue-100/80 dark:bg-blue-950/45",
+    ganada: "bg-emerald-100/80 dark:bg-emerald-950/45",
+    perdida: "bg-rose-100/80 dark:bg-rose-950/45",
+    no_se_realizara: "bg-amber-100/80 dark:bg-amber-950/45",
+    vencida: "bg-red-100/75 dark:bg-red-950/45",
+    cerrada: "bg-slate-200/80 dark:bg-slate-800/60",
+  };
+
+  return surfaces[state] || "bg-white dark:bg-slate-950";
+};
+
 const TYPE_TABS = [
   { key: "todos", label: "Todos", description: "Todo el portafolio" },
   { key: "licitacion", label: "Licitaciones", description: "Concursos públicos" },
@@ -1943,9 +1964,10 @@ export default function SeguimientoLicitaciones() {
             paginated.map((item) => {
               const locked = isClosedOpportunity(item.estado);
               const alert = getVigenciaAlert(item.vigencia, item.estado);
+              const stateSurface = getOpportunityStateSurfaceClass(item);
 
               return (
-                <article key={item.id} className={`min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md dark:border-slate-800 dark:bg-slate-950 ${alert.rowClass}`}>
+                <article key={item.id} className={`min-w-0 max-w-full overflow-hidden rounded-xl border border-slate-200 p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md dark:border-slate-800 ${stateSurface} ${alert.rowClass}`}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 max-w-full">
                       <div className="flex flex-wrap items-center gap-2">
@@ -2074,9 +2096,10 @@ export default function SeguimientoLicitaciones() {
                 paginated.map((item) => {
                   const locked = isClosedOpportunity(item.estado);
                   const alert = getVigenciaAlert(item.vigencia, item.estado);
+                  const stateSurface = getOpportunityStateSurfaceClass(item);
 
                   return (
-                    <tr key={item.id} className={`border-l-4 ${alert.rowClass} border-b border-slate-100 transition hover:bg-blue-50/40 dark:border-b-slate-800 dark:hover:bg-slate-900`}>
+                    <tr key={item.id} className={`border-l-4 ${alert.rowClass} ${stateSurface} border-b border-slate-100 transition hover:bg-blue-50/40 dark:border-b-slate-800 dark:hover:bg-slate-900`}>
                       <Td><TipoBadge tipo={item.tipo} /></Td>
                       <Td><span className="font-semibold text-slate-900 dark:text-white">{item.empresa}</span></Td>
                       <Td><span className="block max-w-[260px] truncate text-slate-600 dark:text-slate-300" title={item.requerimiento}>{item.requerimiento}</span></Td>
@@ -2115,7 +2138,7 @@ export default function SeguimientoLicitaciones() {
                           <p className={`text-xs font-semibold ${alert.textClass}`}>{formatRemainingTime(item.vigencia, item.estado)}</p>
                         </div>
                       </Td>
-                      <Td className="sticky right-0 z-10 w-[148px] min-w-[148px] border-l border-slate-100 bg-white shadow-[-10px_0_18px_-18px_rgba(15,23,42,0.7)] dark:border-slate-800 dark:bg-slate-950">
+                      <Td className={`sticky right-0 z-10 w-[148px] min-w-[148px] border-l border-slate-100 shadow-[-10px_0_18px_-18px_rgba(15,23,42,0.7)] dark:border-slate-800 ${stateSurface}`}>
                         <div className="flex flex-wrap items-center justify-center gap-1.5">
                           <IconButton title="Ver detalle" onClick={() => setSelectedId(item.id)}><Eye size={17} /></IconButton>
                           {(isSalesRole || currentRole === "SUPERADMIN") && isAvailableOpportunity(item) && (
