@@ -1122,15 +1122,18 @@ export function ItemFormModal({
                     <option value="KIT">KIT</option>
                     <option value="PAR">PAR</option>
                     <option value="CAJA">CAJA</option>
-                    <option value="PAQ">PAQ</option>
+                    <option value="JUEGO">JUEGO</option>
+                    <option value="PQT">PQT</option>
+                    <option value="DOCENA">DOCENA</option>
+                    <option value="BLISTER">BLISTER</option>
                     <option value="BOLSA">BOLSA</option>
                     <option value="ROLLO">ROLLO</option>
                     <option value="MTS">MTS</option>
                     <option value="KG">KG</option>
-                    <option value="GR">GL</option>
+                    <option value="GR">GR</option>
                     <option value="LT">LT</option>
                     <option value="CIENTO">CIENTO</option>
-                    <option value="MILES">MILES</option>
+                    <option value="MILLLAR">MILLLAR</option>
                   </select>,
                 )}
               </div>
