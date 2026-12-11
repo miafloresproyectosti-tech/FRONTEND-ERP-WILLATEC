@@ -43,6 +43,7 @@ import { formatMoney } from "../utils/formatNumber";
 import { getPaginationItems } from "../utils/pagination";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import PageSizeSelect from "../components/ui/PageSizeSelect";
+import { ProcessHelpButton } from "../components/capacitacion/ProcessHelpButton";
 
 function formatCotizacionDate(value?: string | null): string {
   if (!value) return "N/A";
@@ -813,7 +814,9 @@ export default function Cotizaciones() {
           </p>
         </div>
 
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+        <div className="flex flex-wrap items-center gap-3">
+          <ProcessHelpButton processKey="cotizaciones.consultar" />
+          <p className="text-sm text-slate-500 dark:text-slate-400">
           Sincronizado: {cotizacionesLastSync
             ? new Date(cotizacionesLastSync).toLocaleTimeString("es-PE", {
               hour: "2-digit",
@@ -822,7 +825,8 @@ export default function Cotizaciones() {
               timeZone: "America/Lima",
             })
             : "—"}
-        </p>
+          </p>
+        </div>
       </div>
 
       {/* BOTÓN */}

@@ -11,6 +11,7 @@ import {
   Mail,
   Package,
   Calendar,
+  BookOpen,
   Server,
   Settings,
   ShieldCheck,
@@ -272,6 +273,13 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
                 <ClipboardList size={20} />
                 <span className="font-medium">Oportunidades</span>
                 <NotificationBadge count={notificationCount("oportunidades")} />
+              </Link>
+            )}
+
+            {hasPermission("capacitacion.ver") && (
+              <Link to="/capacitacion" onClick={closeMobile} className={itemClass("/capacitacion")}>
+                <BookOpen size={20} />
+                <span className="font-medium">Centro de Capacitación</span>
               </Link>
             )}
 

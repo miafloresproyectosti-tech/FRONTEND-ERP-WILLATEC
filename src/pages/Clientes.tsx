@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { getClientes, createCliente, updateCliente, deleteCliente, type Cliente } from "../services/cliente.service";
+import { ProcessHelpButton } from "../components/capacitacion/ProcessHelpButton";
 import { useNotifications } from "../NotificationContext";
 import { getPaginationItems } from "../utils/pagination";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -391,6 +392,8 @@ export default function Clientes() {
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <ProcessHelpButton processKey="clientes.consultar" />
         {canCreateCliente && (
         <button
           onClick={handleNuevo}
@@ -401,6 +404,7 @@ export default function Clientes() {
           <span className="hidden sm:inline">Nuevo Cliente</span>
         </button>
         )}
+        </div>
       </div>
 
       {/* Buscador */}
