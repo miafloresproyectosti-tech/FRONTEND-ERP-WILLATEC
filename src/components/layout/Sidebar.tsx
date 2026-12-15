@@ -279,6 +279,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               </Link>
             )}
 
+
             {/* ✅ SUPERADMIN Y ADMIN */}
             {showCommercialGroup && useGroupedNavigation && !isLogistica && (
               // CARPETA COMERCIAL

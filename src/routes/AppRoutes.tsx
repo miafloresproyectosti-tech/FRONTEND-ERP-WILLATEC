@@ -42,6 +42,7 @@ const AlertasOperativas = lazy(() => import("../pages/AlertasOperativas"));
 const Notificaciones = lazy(() => import("../pages/Notificaciones"));
 const WooCommercePedidos = lazy(() => import("../pages/WooCommercePedidos"));
 const WillaSnake = lazy(() => import("../pages/WillaSnake"));
+const Capacitacion = lazy(() => import("../pages/Capacitacion"));
 
 // 🆕 SERVICIOS
 import Licencias from "../pages/Servicios/Licencias";
@@ -128,6 +129,8 @@ export default function AppRoutes() {
 
           {/* NOTIFICACIONES */}
           <Route path="/notificaciones" element={<Notificaciones />} />
+
+          <Route path="/capacitacion" element={<Capacitacion />} />
 
           {/* MÓDULOS ERP */}
           <Route

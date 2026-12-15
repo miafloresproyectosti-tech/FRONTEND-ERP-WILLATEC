@@ -169,7 +169,7 @@ return (
           const ganancia = parseFloat(item.ganancia as any) || 0;
           const subtotal = parseFloat(item.subtotal as any) || 0;
           const margen = parseFloat(item.margen as any) || 0;
-          const itemImage = resolveItemImageUrl(item.imagen_url, item.imagen);
+          const itemImage = resolveItemImageUrl(item.imagen_url, item.imagen, item.imagen_path);
 
           return (
             <div
@@ -420,7 +420,7 @@ return (
               const ganancia      = parseFloat(item.ganancia as any)       || 0;
               const subtotal      = parseFloat(item.subtotal as any)       || 0;
               const margen        = parseFloat(item.margen as any)         || 0;
-              const itemImage     = resolveItemImageUrl(item.imagen_url, item.imagen);
+              const itemImage = resolveItemImageUrl(item.imagen_url, item.imagen, item.imagen_path);
 
               return (
                 <tr

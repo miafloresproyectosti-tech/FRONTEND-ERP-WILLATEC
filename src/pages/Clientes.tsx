@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import { getClientes, createCliente, updateCliente, deleteCliente, type Cliente } from "../services/cliente.service";
+import { ProcessHelpButton } from "../components/capacitacion/ProcessHelpButton";
 import { useNotifications } from "../NotificationContext";
 import { getPaginationItems } from "../utils/pagination";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -58,7 +59,7 @@ const monedaOptions = [
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Clientes() {
-  const { addNotification } = useNotifications();
+  const { addNotification, showToast } = useNotifications();
   const { hasPermission } = useAuth();
   const canCreateCliente = hasPermission("clientes.crear");
   const canEditCliente = hasPermission("clientes.editar");
@@ -198,6 +199,45 @@ export default function Clientes() {
     }
   };
 
+  const getClientSaveErrorText = (error: any): string => {
+    const data = error?.response?.data;
+    const validationMessages = data?.errors && typeof data.errors === "object"
+      ? Object.values(data.errors).flat().filter(Boolean).join(" ")
+      : "";
+
+    return [
+      typeof data === "string" ? data : "",
+      data?.message,
+      validationMessages,
+      error?.message,
+    ]
+      .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+      .join(" ")
+      .toLowerCase();
+  };
+
+  const isDuplicateClientError = (error: any): boolean => {
+    const status = Number(error?.response?.status);
+    const text = getClientSaveErrorText(error);
+
+    return status === 409
+      || /duplicate|duplicad|already exists|unique constraint|integrity constraint|ya existe|ya esta registrado|ya está registrado/.test(text)
+      || (status === 422 && /(nombre|ruc|dni|cliente)/.test(text) && /(unique|taken|existe|registr|duplic)/.test(text));
+  };
+
+  const getExistingClientName = (error: any, fallback: string): string => {
+    const data = error?.response?.data;
+    const possibleNames = [
+      data?.cliente?.nombre,
+      data?.cliente_existente?.nombre,
+      data?.existing_client?.nombre,
+      data?.data?.cliente?.nombre,
+      data?.nombre,
+    ];
+
+    return possibleNames.find((value) => typeof value === "string" && value.trim())?.trim() || fallback;
+  };
+
   const handleGuardar = async () => {
     if(modoEdicion && !canEditCliente) return;
     if(!modoEdicion && !canCreateCliente) return;
@@ -257,6 +297,17 @@ export default function Clientes() {
       setOpenModal(false);
     } catch (error: any) {
       console.error(error);
+
+      if (!modoEdicion && isDuplicateClientError(error)) {
+        const existingName = getExistingClientName(error, nombre);
+        showToast({
+          title: "Cliente ya registrado",
+          description: `El cliente "${existingName}" ya está registrado. Búscalo en la lista de clientes o revisa sus datos.`,
+          type: "warning",
+        });
+        return;
+      }
+
       addNotification({
         title: modoEdicion ? "Error al actualizar cliente" : "Error al crear cliente",
         description: error?.response?.data?.message || "Hubo un problema al guardar los datos. Intenta nuevamente.",
@@ -341,6 +392,8 @@ export default function Clientes() {
           </p>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <ProcessHelpButton processKey="clientes.consultar" />
         {canCreateCliente && (
         <button
           onClick={handleNuevo}
@@ -351,6 +404,7 @@ export default function Clientes() {
           <span className="hidden sm:inline">Nuevo Cliente</span>
         </button>
         )}
+        </div>
       </div>
 
       {/* Buscador */}

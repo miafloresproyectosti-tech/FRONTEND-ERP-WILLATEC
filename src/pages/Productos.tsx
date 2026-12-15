@@ -1963,6 +1963,7 @@ export default function Productos() {
               const itemImage = resolveItemImageUrl(
                 item.imagen_url,
                 item.imagen,
+                item.imagen_path,
               );
 
               return (
@@ -2427,6 +2428,7 @@ export default function Productos() {
                   const itemImage = resolveItemImageUrl(
                     item.imagen_url,
                     item.imagen,
+                    item.imagen_path,
                   );
 
                   return (
