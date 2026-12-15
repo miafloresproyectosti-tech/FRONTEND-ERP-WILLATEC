@@ -19,6 +19,7 @@ import {
 } from "react";
 import { useAuth } from "../AuthContext";
 import { ProcessHelpButton } from "../components/capacitacion/ProcessHelpButton";
+import { TutorialCover } from "../components/capacitacion/TutorialCover";
 import {
   capacitacionProcessLabels,
   capacitacionService,
@@ -57,6 +58,7 @@ export default function Capacitacion() {
   const [progress, setProgress] = useState(0);
   const [formError, setFormError] = useState("");
   const [playingUrl, setPlayingUrl] = useState<string | null>(null);
+  const [playbackError, setPlaybackError] = useState("");
 
   const load = async () => {
     setLoading(true);
@@ -146,9 +148,9 @@ export default function Capacitacion() {
     }
     if (
       form.video &&
-      !["video/mp4", "video/quicktime"].includes(form.video.type)
+      !["video/webm", "video/mp4", "video/quicktime"].includes(form.video.type)
     ) {
-      setFormError("El video debe estar en formato MP4.");
+      setFormError("El video debe estar en formato WebM (recomendado) o MP4.");
       return;
     }
     setSaving(true);
@@ -187,6 +189,7 @@ export default function Capacitacion() {
     }
   };
   useEffect(() => {
+    setPlaybackError("");
     if (!playing) {
       setPlayingUrl(null);
       return;
@@ -195,8 +198,8 @@ export default function Capacitacion() {
     let objectUrl: string | null = null;
     setPlayingUrl(null);
     capacitacionService
-      .streamBlob(playing.id)
-      .then((url) => {
+      .streamBlob(playing.id, playing.video_mime)
+      .then(({ url }) => {
         if (cancelled) URL.revokeObjectURL(url);
         else {
           objectUrl = url;
@@ -206,7 +209,7 @@ export default function Capacitacion() {
       .catch(
         () =>
           !cancelled &&
-          setError("No se pudo preparar la reproducción del tutorial."),
+          setPlaybackError("No se pudo preparar la reproducción del tutorial."),
       );
     return () => {
       cancelled = true;
@@ -326,10 +329,14 @@ export default function Capacitacion() {
               >
                 <button
                   type="button"
-                  onClick={() => setPlaying(video)}
+                  onClick={() => {
+                    setError("");
+                    setPlaying(video);
+                  }}
                   className="relative flex h-32 w-full items-center justify-center overflow-hidden bg-slate-900 text-white"
                 >
-                  <div className="absolute inset-0 bg-blue-950/40" />
+                  <TutorialCover key={`${video.id}-${video.updated_at}`} id={video.id} />
+                  <div className="absolute inset-0 bg-slate-950/45" />
                   <div className="relative flex flex-col items-center gap-2">
                     <BookOpen size={26} />
                     <span className="text-xs font-semibold tracking-wide text-slate-200">
@@ -407,21 +414,26 @@ export default function Capacitacion() {
                 className="max-h-[70vh] w-full bg-black"
                 controls
                 autoPlay
+                preload="metadata"
                 src={playingUrl}
-                onError={() =>
-                  setError(
-                    "El archivo llegó, pero el navegador no pudo decodificarlo. Verifica que sea MP4 H.264 con audio AAC.",
-                  )
-                }
+                onError={(event) => {
+                  const code = event.currentTarget.error?.code;
+                  setPlaybackError(`El reproductor no pudo abrir el video${code ? ` (error ${code})` : ""}.`);
+                }}
               />
-            ) : (
+            ) : !playbackError ? (
               <div className="flex h-56 items-center justify-center bg-black text-sm text-white">
                 Preparando video...
               </div>
-            )}
-            {error && (
+            ) : null}
+            {playbackError && (
               <div className="border-t border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {error}
+                {playbackError}
+                {playingUrl && (
+                  <a className="ml-2 underline" href={playingUrl} download>
+                    Descargar video recibido
+                  </a>
+                )}
               </div>
             )}
           </div>
@@ -586,7 +598,7 @@ function VideoFormWithFilename({
           <label className="rounded-xl border border-dashed border-slate-300 p-4 text-sm font-semibold dark:border-slate-700">
             <span className="flex items-center gap-2">
               <Upload size={17} />{" "}
-              {editing ? "Reemplazar video (opcional)" : "Archivo MP4"}
+              {editing ? "Reemplazar video (opcional)" : "Archivo WebM recomendado"}
             </span>
             {editing && (
               <span className="mt-2 block text-xs font-normal text-slate-600 dark:text-slate-300">
@@ -600,7 +612,7 @@ function VideoFormWithFilename({
             <input
               required={!editing}
               type="file"
-              accept="video/mp4,video/quicktime"
+              accept="video/webm,video/mp4,video/quicktime"
               onChange={(event) =>
                 setForm((current) => ({
                   ...current,
@@ -794,12 +806,12 @@ function VideoForm({
           <label className="rounded-xl border border-dashed border-slate-300 p-4 text-sm font-semibold dark:border-slate-700">
             <span className="flex items-center gap-2">
               <Upload size={17} />{" "}
-              {editing ? "Reemplazar video (opcional)" : "Archivo MP4"}
+              {editing ? "Reemplazar video (opcional)" : "Archivo WebM recomendado"}
             </span>
             <input
               required={!editing}
               type="file"
-              accept="video/mp4,video/quicktime"
+              accept="video/webm,video/mp4,video/quicktime"
               onChange={(event) =>
                 setForm((current) => ({
                   ...current,

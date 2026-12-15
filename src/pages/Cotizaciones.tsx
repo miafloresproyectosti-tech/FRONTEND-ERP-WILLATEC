@@ -815,7 +815,7 @@ export default function Cotizaciones() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <ProcessHelpButton processKey="cotizaciones.consultar" />
+          <ProcessHelpButton processKey="cotizaciones.consultar" additionalProcessKey="cotizaciones.crear" />
           <p className="text-sm text-slate-500 dark:text-slate-400">
           Sincronizado: {cotizacionesLastSync
             ? new Date(cotizacionesLastSync).toLocaleTimeString("es-PE", {

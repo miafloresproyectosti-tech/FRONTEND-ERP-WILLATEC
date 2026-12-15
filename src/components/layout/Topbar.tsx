@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 
 import {
   AlertCircle,
@@ -13,6 +14,7 @@ import {
   Loader2,
   Menu,
   Moon,
+  BookOpen,
   Package,
   RefreshCcw,
   Server,
@@ -653,6 +655,9 @@ export default function Topbar({
       </div>
 
       <div className="flex items-center gap-3 sm:gap-4">
+        <Link to="/capacitacion" title="Centro de capacitación" aria-label="Centro de capacitación" className="grid size-[42px] shrink-0 place-items-center rounded-2xl border border-slate-200 bg-slate-100 text-slate-700 shadow-sm hover:bg-slate-200 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800">
+          <BookOpen size={20} />
+        </Link>
         <button
           onClick={toggleTheme}
           className="relative rounded-2xl border border-slate-200 bg-slate-100 p-2.5 text-slate-700 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"

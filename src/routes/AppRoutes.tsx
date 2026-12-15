@@ -122,14 +122,7 @@ export default function AppRoutes() {
           {/* NOTIFICACIONES */}
           <Route path="/notificaciones" element={<Notificaciones />} />
 
-          <Route
-            path="/capacitacion"
-            element={
-              <ProtectedRoute requiredPermission="capacitacion.ver">
-                <Capacitacion />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/capacitacion" element={<Capacitacion />} />
 
           {/* MÓDULOS ERP */}
           <Route

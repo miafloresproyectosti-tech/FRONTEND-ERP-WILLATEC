@@ -11,7 +11,6 @@ import {
   Mail,
   Package,
   Calendar,
-  BookOpen,
   Server,
   Settings,
   ShieldCheck,
@@ -276,12 +275,6 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               </Link>
             )}
 
-            {hasPermission("capacitacion.ver") && (
-              <Link to="/capacitacion" onClick={closeMobile} className={itemClass("/capacitacion")}>
-                <BookOpen size={20} />
-                <span className="font-medium">Centro de Capacitación</span>
-              </Link>
-            )}
 
             {/* ✅ SUPERADMIN Y ADMIN */}
             {showCommercialGroup && useGroupedNavigation && !isLogistica && (

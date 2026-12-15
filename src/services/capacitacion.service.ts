@@ -121,6 +121,12 @@ export const capacitacionService = {
 
     // La ruta ensamblada se envía como JSON para que Laravel la reciba siempre;
     // algunos servidores descartan campos adicionales en multipart después de subir chunks.
+    if (id && payload.video && !uploadedPath) {
+      // Laravel necesita recibir el reemplazo como POST con method spoofing
+      // para interpretar correctamente multipart/form-data en todos los entornos.
+      formData.append("_method", "PATCH");
+    }
+
     const response = uploadedPath
       ? id
         ? await api.patch(`/capacitacion/videos/${id}`, {
@@ -167,7 +173,7 @@ export const capacitacionService = {
     return `${api.defaults.baseURL}/capacitacion/videos/${id}/stream`;
   },
 
-  async streamBlob(id: number) {
+  async streamBlob(id: number, preferredMime?: string | null) {
     // Usamos fetch nativo para evitar que Axios transforme la respuesta parcial
     // del reproductor en un Blob que Chrome no pueda indexar correctamente.
     const token = localStorage.getItem("token");
@@ -176,16 +182,38 @@ export const capacitacionService = {
       credentials: "include",
       cache: "no-store",
       headers: {
-        Accept: "video/mp4",
+        Accept: "*/*",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     });
     if (!response.ok) throw new Error(`No se pudo cargar el video (${response.status}).`);
-    const sourceBlob = await response.blob();
-    const blob = sourceBlob.type === "video/mp4"
-      ? sourceBlob
-      : new Blob([sourceBlob], { type: "video/mp4" });
-    if (!blob.size) throw new Error("El video llegó vacío.");
-    return URL.createObjectURL(blob);
+    // Construimos el Blob desde el buffer completo para evitar que el MIME
+    // devuelto por el servidor o por el navegador afecte la decodificacion.
+    const buffer = await response.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    const isWebm = bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+    // MP4 puede incluir una caja `free` o `wide` antes de `ftyp`, por lo que
+    // no siempre aparece exactamente en el byte 4.
+    const hasAscii = (value: string) => {
+      const signature = Array.from(value).map((char) => char.charCodeAt(0));
+      const limit = Math.min(bytes.length, 128) - signature.length;
+      for (let offset = 0; offset <= limit; offset += 1) {
+        if (signature.every((byte, index) => bytes[offset + index] === byte)) return true;
+      }
+      return false;
+    };
+    const isMp4 = hasAscii("ftyp");
+    const detectedType = isWebm ? "video/webm" : isMp4 ? "video/mp4" : "";
+    const normalizeVideoMime = (value?: string | null) => {
+      const normalized = value?.split(";")[0].trim().toLowerCase();
+      return normalized === "video/webm" || normalized === "video/mp4" ? normalized : "";
+    };
+    const responseType = normalizeVideoMime(response.headers.get("content-type"));
+    const storedType = normalizeVideoMime(preferredMime);
+    const resolvedType = normalizeVideoMime(detectedType) || responseType || storedType;
+    if (!resolvedType) throw new Error("El servidor no devolvio un formato de video compatible.");
+    const blob = new Blob([buffer], { type: resolvedType });
+    if (!blob.size) throw new Error("El video llego vacio.");
+    return { url: URL.createObjectURL(blob), mime: resolvedType };
   },
 };
