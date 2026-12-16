@@ -5,12 +5,15 @@ import {
   ClipboardList,
   FileText,
   FolderOpen,
+  HandCoins,
   Home,
   KeyRound,
+  Landmark,
   LogOut,
   Mail,
   Package,
   Calendar,
+  Receipt,
   Server,
   Settings,
   ShieldCheck,
@@ -22,6 +25,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../../AuthContext";
+import { featureFlags } from "../../config/featureFlags";
 import {
   notificationService,
   NOTIFICATIONS_UPDATED_EVENT,
@@ -48,6 +52,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
   const [supportOpen, setSupportOpen] = useState(false);
   const [purchasesOpen, setPurchasesOpen] = useState(true);
   const [accountingOpen, setAccountingOpen] = useState(true);
+  const [administrationOpen, setAdministrationOpen] = useState(true);
   const [seguimientoOpen, setSeguimientoOpen] = useState(true);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notificationCounts, setNotificationCounts] = useState<
