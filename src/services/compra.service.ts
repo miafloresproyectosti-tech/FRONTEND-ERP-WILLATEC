@@ -63,6 +63,9 @@ export interface CompraItem {
 }
 
 export interface Compra {
+  total_facturado?: number | null;
+  pendiente_facturacion_estimado?: number | null;
+  comprobantes?: { id: number; serie: string; numero: string; total: string | number; estado: string }[];
   id: number;
   numero: string;
   proveedor_id: number;

@@ -87,6 +87,7 @@ export interface OcDocumentoAdicional {
 }
 
 export interface OcRecibida {
+  disponibilidad_referencial?: boolean | number | null;
   id: number;
   numero?: string;
   user_id?: number | string;
@@ -193,6 +194,9 @@ export interface OcAtencionItem {
 }
 
 export interface OcAtencion {
+  receptor_entrega?: string | null;
+  lugar_entrega?: string | null;
+  evidencia_entrega_path?: string | null;
   id: number;
   oc_recibida_id?: number;
   numero?: string;
@@ -657,14 +661,27 @@ export async function getOcAtencion(id: number | string) {
   return response.data?.atencion as OcAtencion;
 }
 
-export async function confirmarOcAtencion(id: number | string, payload: ConfirmOcAtencionPayload = {}) {
-  const response = await api.patch(`/oc-atenciones/${id}/confirmar`, payload);
+export async function confirmarOcAtencion(id: number | string, payload: ConfirmOcAtencionPayload | FormData = {}) {
+  if (payload instanceof FormData) payload.set("_method", "PATCH");
+  const response = payload instanceof FormData
+    ? await api.post(`/oc-atenciones/${id}/confirmar`, payload)
+    : await api.patch(`/oc-atenciones/${id}/confirmar`, payload);
   return response.data?.atencion as OcAtencion;
 }
 
 export async function cancelarOcAtencion(id: number | string) {
   const response = await api.patch(`/oc-atenciones/${id}/cancelar`);
   return response.data?.atencion as OcAtencion;
+}
+
+export async function descargarEvidenciaOcAtencion(id: number) {
+  const respuesta = await api.get<Blob>(`/oc-atenciones/${id}/evidencia`, { responseType: "blob" });
+  const url = URL.createObjectURL(respuesta.data);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = `entrega-${id}.${respuesta.data.type.split("/")[1] || "pdf"}`;
+  enlace.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export async function getOcEmitidas(params: OcListParams = {}) {

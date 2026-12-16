@@ -23,7 +23,8 @@ const money = (value: unknown, symbol = "S/") =>
 
 export default function RecepcionesCompra() {
   const requestId = useRef(0);
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const puedeVerFinanzas = hasPermission("contabilidad") || hasPermission("contabilidad.comprobantes");
   const canWrite = ["SUPERADMIN", "ADMIN", "LOGISTICA", "VENTAS"].includes(user?.role || "");
   const [rows, setRows] = useState<RecepcionCompra[]>([]);
   const [loading, setLoading] = useState(false);
@@ -141,8 +142,6 @@ export default function RecepcionesCompra() {
             producto_id: item.producto_id,
             descripcion: item.descripcion,
             cantidad: Math.max(Number(item.cantidad || 0) - Number(item.cantidad_recibida || 0), 0),
-            costo_unitario_provisional: item.costo_unitario_estimado,
-            moneda_id: item.moneda_id || compra.moneda_id,
           }))
           .filter((item) => item.cantidad > 0),
       });
@@ -400,9 +399,9 @@ export default function RecepcionesCompra() {
                                 Pendiente: {pendiente}
                               </span>
                             </div>
-                            <p className="mt-1 text-xs text-slate-500">
+                            {puedeVerFinanzas && <p className="mt-1 text-xs text-slate-500">
                               Costo provisional: {money(item.costo_unitario_estimado, compra.moneda?.simbolo || "S/")}
-                            </p>
+                            </p>}
                           </div>
                         );
                       })}
@@ -444,7 +443,7 @@ export default function RecepcionesCompra() {
                     <div>
                       <p className="font-semibold">{item.descripcion}</p>
                       <p className="text-slate-500">
-                        Pendiente sugerido: {item.cantidad} | Costo provisional: {money(item.costo_unitario_provisional, item.moneda?.simbolo || detail.compra?.moneda?.simbolo || "S/")}
+                        Pendiente sugerido: {item.cantidad}{puedeVerFinanzas && ` | Costo provisional: ${money(item.costo_unitario_provisional, item.moneda?.simbolo || detail.compra?.moneda?.simbolo || "S/")}`}
                       </p>
                     </div>
                     {detail.estado === "borrador" ? (

@@ -1,5 +1,10 @@
 import api from "./api";
 
+export async function definirVencimientoComprobante(id: number, fecha_vencimiento: string) {
+  const response = await api.patch<Comprobante>(`/contabilidad/comprobantes/${id}/vencimiento`, { fecha_vencimiento });
+  return response.data;
+}
+
 export interface Pagination<T> {
   data: T[];
   current_page: number;
@@ -42,6 +47,7 @@ export interface Comprobante {
 }
 
 export interface CuentaPorPagar {
+  fecha_emision?: string | null;
   id: number;
   tipo_cuenta?: "proveedor" | "devolucion";
   beneficiario?: string | null;
@@ -72,6 +78,10 @@ export interface CuentaPorPagar {
 }
 
 export interface CuentaPorCobrar {
+  entidad_estado?: boolean;
+  cobranza_automatica?: boolean;
+  correo_cobranza?: string | null;
+  fecha_emision?: string | null;
   id: number;
   comprobante_id: number;
   comprobante?: Comprobante;
@@ -122,6 +132,7 @@ const normalizePagination = <T>(payload: any): Pagination<T> => ({
 export async function getComprobantes(filters: Record<string, any> = {}) {
   const response = await api.get("/contabilidad/comprobantes", {
     params: {
+      transferencia_pendiente: filters.transferenciaPendiente ? 1 : undefined,
       page: filters.page,
       per_page: filters.perPage,
       buscar: filters.search || undefined,
@@ -187,6 +198,8 @@ export async function generarCuentaPorCobrar(comprobanteId: number | string, pay
 export async function getCuentasPorPagar(filters: Record<string, any> = {}) {
   const response = await api.get("/contabilidad/cuentas-por-pagar", {
     params: {
+      anio: filters.anio || undefined,
+      mes: filters.mes || undefined,
       page: filters.page,
       per_page: filters.perPage,
       buscar: filters.search || undefined,
@@ -221,6 +234,8 @@ export async function ampliarVencimientoCuentaPorPagar(cuentaId: number | string
 export async function getCuentasPorCobrar(filters: Record<string, any> = {}) {
   const response = await api.get("/contabilidad/cuentas-por-cobrar", {
     params: {
+      anio: filters.anio || undefined,
+      mes: filters.mes || undefined,
       page: filters.page,
       per_page: filters.perPage,
       buscar: filters.search || undefined,

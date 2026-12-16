@@ -611,6 +611,11 @@ export default function Compras() {
                 <div className="rounded-xl bg-slate-50 p-3">
                   <p className="text-xs font-semibold uppercase text-slate-500">Total estimado</p>
                   <p className="mt-1 font-semibold text-slate-800">{formatMoney(selectedDetail.total_estimado, selectedDetail)}</p>
+                  {selectedDetail.comprobantes && <div className="mt-2 space-y-1 text-sm">
+                    <p>Facturado {selectedDetail.total_facturado == null ? "Sin importe comparable" : formatMoney(selectedDetail.total_facturado, selectedDetail)}</p>
+                    {selectedDetail.pendiente_facturacion_estimado != null && <p>Pendiente estimado {formatMoney(selectedDetail.pendiente_facturacion_estimado, selectedDetail)}</p>}
+                    {selectedDetail.comprobantes.map((factura) => <p key={factura.id}>{factura.serie}-{factura.numero} · {factura.estado}</p>)}
+                  </div>}
                 </div>
                 <div className="rounded-xl bg-blue-50 p-3">
                   <p className="text-xs font-semibold uppercase text-blue-600">Requerimiento / cotización</p>

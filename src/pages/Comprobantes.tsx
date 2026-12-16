@@ -15,6 +15,8 @@ import {
 import { getCompras, type Compra } from "../services/compra.service";
 import { useAuth } from "../AuthContext";
 import AlertasOperativasSummary from "../components/contabilidad/AlertasOperativasSummary";
+import TransferenciasComprobante from "../components/contabilidad/TransferenciasComprobante";
+import { definirVencimientoComprobante } from "../services/contabilidad.service";
 
 const perPageOptions = [5, 10, 25, 50, 100];
 const estados = ["todos", "registrado", "anulado"];
@@ -52,19 +54,27 @@ export default function Comprobantes() {
   const [estado, setEstado] = useState("todos");
   const [tipoOperacion, setTipoOperacion] = useState("compra");
   const [page, setPage] = useState(1);
+  const [vencimientoPendiente, setVencimientoPendiente] = useState(false);
+  const [fechaDefinida, setFechaDefinida] = useState("");
+  const [nuevaCobranza, setNuevaCobranza] = useState<Comprobante | null>(null);
+  const [entidadEstado, setEntidadEstado] = useState(false);
+  const [cobranzaAutomatica, setCobranzaAutomatica] = useState(true);
+  const [correoCobranza, setCorreoCobranza] = useState("");
+  const [transferenciaPendiente, setTransferenciaPendiente] = useState(false);
   const [perPage, setPerPage] = useState(10);
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [detail, setDetail] = useState<Comprobante | null>(null);
   const [xmlPreview, setXmlPreview] = useState<any>(null);
   const [selectedLinkId, setSelectedLinkId] = useState("");
+  const [categoriaXml, setCategoriaXml] = useState("");
   const [generatedIds, setGeneratedIds] = useState<Set<number>>(new Set());
   const [manualOpen, setManualOpen] = useState(false);
   const [manualLoading, setManualLoading] = useState(false);
   const [manualPurchases, setManualPurchases] = useState<Compra[]>([]);
   const [manualForm, setManualForm] = useState({ compra_id: "", categoria_gasto: "", centro_costo: "", emisor_ruc: "", emisor_nombre: "", receptor_ruc: "", receptor_nombre: "", descripcion: "", tipo_comprobante: "FACTURA", serie: "", numero: "", fecha_emision: new Date().toISOString().slice(0, 10), fecha_vencimiento: "", condicion_pago: "contado", subtotal: "", igv: "", total: "", moneda_id: "", detraccion_porcentaje: "", detraccion_monto_original: "", observacion: "" });
   const [manualFile, setManualFile] = useState<File | null>(null);
-  const [xmlHasDueDate, setXmlHasDueDate] = useState<boolean | null>(null);
+  const [xmlHasDueDate, setXmlHasDueDate] = useState<boolean | "pendiente" | null>(null);
   const [xmlDueDate, setXmlDueDate] = useState("");
   const [creditNoteTarget, setCreditNoteTarget] = useState<Comprobante | null>(null);
   const [creditNoteForm, setCreditNoteForm] = useState({ tipo_anulacion: "total", monto: "", motivo: "", devolucion_fisica_confirmada: false });
@@ -81,7 +91,7 @@ export default function Comprobantes() {
     setLoading(true);
     setError("");
     try {
-      const response = await getComprobantes({ page, perPage, search, estado, tipoOperacion });
+      const response = await getComprobantes({ page, perPage, search, estado, tipoOperacion, transferenciaPendiente });
       if (currentRequest !== requestId.current) return;
       setRows(response.data);
       setLastPage(response.last_page);
@@ -98,9 +108,10 @@ export default function Comprobantes() {
   useEffect(() => {
     const timer = window.setTimeout(fetchRows, 250);
     return () => window.clearTimeout(timer);
-  }, [page, perPage, search, estado, tipoOperacion]);
+  }, [page, perPage, search, estado, tipoOperacion, transferenciaPendiente]);
 
   const openManual = async () => {
+    setVencimientoPendiente(false);
     setManualOpen(true);
     setManualLoading(true);
     setError("");
@@ -126,6 +137,7 @@ export default function Comprobantes() {
     try {
       const payload = new FormData();
       payload.append("tipo_operacion", tipoOperacion);
+      if (vencimientoPendiente) payload.append("vencimiento_pendiente", "1");
       Object.entries(manualForm).forEach(([key, value]) => {
         if (value !== "") payload.append(key, ["subtotal", "igv", "total", "detraccion_porcentaje", "detraccion_monto_original"].includes(key) ? amountForRequest(value) : value);
       });
@@ -168,16 +180,16 @@ export default function Comprobantes() {
     setError("");
     try {
       await createComprobante({
-        tipo_operacion: xmlPreview.tipo_operacion_sugerida,
-        ...(xmlPreview.tipo_operacion_sugerida === "compra"
+        tipo_operacion: tipoOperacion === "gasto" ? "gasto" : xmlPreview.tipo_operacion_sugerida,
+        ...(tipoOperacion === "gasto" ? { categoria_gasto: categoriaXml } : xmlPreview.tipo_operacion_sugerida === "compra"
           ? { compra_id: Number(selectedLinkId) }
           : { oc_recibida_id: Number(selectedLinkId) }),
         tipo_comprobante: xmlPreview.tipo_comprobante,
         serie: xmlPreview.serie,
         numero: xmlPreview.numero,
         fecha_emision: xmlPreview.fecha_emision,
-        fecha_vencimiento: xmlHasDueDate ? xmlDueDate : xmlPreview.fecha_emision,
-        fecha_vencimiento_origen: xmlPreview.fecha_vencimiento ? "xml" : xmlHasDueDate ? "manual" : "contado",
+        fecha_vencimiento: xmlHasDueDate === "pendiente" ? null : xmlHasDueDate ? xmlDueDate : xmlPreview.fecha_emision,
+        fecha_vencimiento_origen: xmlPreview.fecha_vencimiento ? "xml" : xmlHasDueDate === "pendiente" ? "pendiente" : xmlHasDueDate ? "manual" : "contado",
         emisor_ruc: xmlPreview.emisor_ruc,
         emisor_nombre: xmlPreview.emisor_nombre,
         receptor_ruc: xmlPreview.receptor_ruc,
@@ -214,13 +226,20 @@ export default function Comprobantes() {
   };
 
   const runAction = async (row: Comprobante, action: "cxp" | "cxc") => {
-    const question = `¿Generar la ${action === "cxp" ? "cuenta por pagar" : "cuenta por cobrar"} para ${row.serie}-${row.numero}?`;
+    if (action === "cxc") {
+      setError("");
+      setEntidadEstado(false);
+      setCobranzaAutomatica(true);
+      setCorreoCobranza(row.cliente?.email || row.cliente?.correo || "");
+      setNuevaCobranza(row);
+      return;
+    }
+    const question = `¿Generar la cuenta por pagar para ${row.serie}-${row.numero}?`;
     if (!window.confirm(question)) return;
     setSaving(true);
     setError("");
     try {
       if (action === "cxp") await generarCuentaPorPagar(row.id);
-      if (action === "cxc") await generarCuentaPorCobrar(row.id);
       setGeneratedIds((ids) => new Set(ids).add(row.id));
       await fetchRows();
     } catch (err: any) {
@@ -233,6 +252,27 @@ export default function Comprobantes() {
       setSaving(false);
     }
   };
+
+  async function guardarCuentaPorCobrar() {
+    if (!nuevaCobranza) return;
+    setSaving(true);
+    setError("");
+    try {
+      await generarCuentaPorCobrar(nuevaCobranza.id, {
+        entidad_estado: entidadEstado,
+        cobranza_automatica: !entidadEstado && cobranzaAutomatica,
+        correo_cobranza: entidadEstado ? null : correoCobranza || null,
+      });
+      setGeneratedIds((ids) => new Set(ids).add(nuevaCobranza.id));
+      setNuevaCobranza(null);
+      await fetchRows();
+    } catch (fallo: unknown) {
+      const respuesta = fallo as { response?: { data?: { message?: string } } };
+      setError(respuesta.response?.data?.message || "No se pudo crear la cuenta por cobrar.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const saveCreditNote = async () => {
     if (!creditNoteTarget || !creditNoteXml || !creditNoteForm.motivo.trim()) {
@@ -273,17 +313,21 @@ export default function Comprobantes() {
           </div>
           {canWrite && <div className="flex flex-wrap justify-end gap-2">
             <button type="button" onClick={openManual} className="inline-flex items-center justify-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50"><Upload size={18} /> Registrar PDF/manual</button>
-            {tipoOperacion !== "gasto" && <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white">
+            <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white">
               {saving ? <Loader2 className="animate-spin" size={18} /> : <Upload size={18} />}
               Preview XML
               <input type="file" accept=".xml,text/xml" className="hidden" onChange={(e) => { handlePreviewXml(e.target.files?.[0]); e.currentTarget.value = ""; }} />
-            </label>}
+            </label>
           </div>}
         </div>
         <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
           {operaciones.map((item) => <button key={item} onClick={() => { setTipoOperacion(item); setPage(1); }} className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tipoOperacion === item ? "bg-blue-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{item === "gasto" ? "Gastos" : labelize(item)}</button>)}
         </div>
         <AlertasOperativasSummary codes={["compra_sin_comprobante", "recepcion_sin_factura_proveedor"]} />
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={transferenciaPendiente} onChange={(evento) => { setTransferenciaPendiente(evento.target.checked); setPage(1); }} />
+          Solo comprobantes con transferencia pendiente
+        </label>
 
         {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 
@@ -306,7 +350,7 @@ export default function Comprobantes() {
               <thead className="bg-slate-100 text-left text-xs uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Documento</th>
-                  <th className="px-4 py-3">Operacion</th>
+                  <th className="px-4 py-3">Vencimiento</th>
                   <th className="px-4 py-3">Emisor</th>
                   <th className="px-4 py-3">Receptor</th>
                   <th className="px-4 py-3">Total</th>
@@ -322,7 +366,7 @@ export default function Comprobantes() {
                 ) : rows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-semibold">{row.serie}-{row.numero}</td>
-                    <td className="px-4 py-3">{labelize(row.tipo_operacion)}</td>
+                    <td className="px-4 py-3">{row.fecha_vencimiento || "Pendiente de definir"}</td>
                     <td className="px-4 py-3">{row.emisor_nombre || "-"}</td>
                     <td className="px-4 py-3">{row.receptor_nombre || "-"}</td>
                     <td className="px-4 py-3">{money(row.total, row.moneda?.simbolo || "S/")}</td>
@@ -371,7 +415,8 @@ export default function Comprobantes() {
               <label className="text-sm font-semibold">Serie<input value={manualForm.serie} onChange={(e) => setManualForm((current) => ({ ...current, serie: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" placeholder="F001" /></label>
               <label className="text-sm font-semibold">Número<input value={manualForm.numero} onChange={(e) => setManualForm((current) => ({ ...current, numero: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" placeholder="000123" /></label>
               <label className="text-sm font-semibold">Fecha emisión<input type="date" value={manualForm.fecha_emision} onChange={(e) => setManualForm((current) => ({ ...current, fecha_emision: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" /></label>
-              <label className="text-sm font-semibold">Fecha vencimiento <span className="font-normal text-slate-500">(opcional)</span><input type="date" value={manualForm.fecha_vencimiento} onChange={(e) => setManualForm((current) => ({ ...current, fecha_vencimiento: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" /><span className="mt-1 block text-xs font-normal text-slate-500">Déjala vacía si el PDF no indica vencimiento.</span></label>
+              <label className="text-sm font-semibold">Fecha vencimiento <span className="font-normal text-slate-500">(opcional)</span><input type="date" disabled={vencimientoPendiente} value={manualForm.fecha_vencimiento} onChange={(e) => setManualForm((current) => ({ ...current, fecha_vencimiento: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" /><span className="mt-1 block text-xs font-normal text-slate-500">Déjala vacía si el PDF no indica vencimiento.</span></label>
+              <label className="text-sm"><input type="checkbox" checked={vencimientoPendiente} onChange={(evento) => setVencimientoPendiente(evento.target.checked)} /> Vencimiento pendiente de definir</label>
               <label className="text-sm font-semibold">Condición de pago<select value={manualForm.condicion_pago} onChange={(e) => setManualForm((current) => ({ ...current, condicion_pago: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal">{condicionesPago.map((item) => <option key={item} value={item}>{labelize(item)}</option>)}</select></label>
               {selectedManualPurchase && <div className="sm:col-span-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2.5 text-xs text-blue-900">
                 {selectedProvider?.tiene_credito
@@ -411,14 +456,22 @@ export default function Comprobantes() {
             {!xmlPreview.fecha_vencimiento && <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">
               <p className="font-semibold">El XML no informa fecha de vencimiento. ¿Existe una fecha acordada?</p>
               <div className="mt-2 flex gap-2"><button onClick={() => setXmlHasDueDate(true)} className={`rounded-lg px-3 py-1.5 ${xmlHasDueDate === true ? "bg-blue-700 text-white" : "bg-white"}`}>Sí</button><button onClick={() => { setXmlHasDueDate(false); setXmlDueDate(""); }} className={`rounded-lg px-3 py-1.5 ${xmlHasDueDate === false ? "bg-blue-700 text-white" : "bg-white"}`}>No, al contado</button></div>
-              {xmlHasDueDate && <input type="date" value={xmlDueDate} onChange={(e) => setXmlDueDate(e.target.value)} className="mt-2 rounded-lg border px-3 py-2" />}
+              <button type="button" aria-pressed={xmlHasDueDate === "pendiente"} onClick={() => setXmlHasDueDate("pendiente")} className="mt-2 rounded-lg border px-3 py-2">Dejar pendiente de definir</button>
+              {xmlHasDueDate === "pendiente" && <p>Vencimiento pendiente de definir.</p>}
+              {xmlHasDueDate === true && <input type="date" value={xmlDueDate} onChange={(e) => setXmlDueDate(e.target.value)} className="mt-2 rounded-lg border px-3 py-2" />}
             </div>}
             {xmlPreview.tipo_operacion_sugerida === "observado" && (
               <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                 El XML no coincide con COMPANY_RUC como emisor ni receptor. Revisar configuracion antes de registrar.
               </div>
             )}
-            {xmlPreview.tipo_operacion_sugerida !== "observado" && (
+            {tipoOperacion === "gasto" && <label className="mt-4 block text-sm">Categoría del gasto
+              <select className="ml-2 rounded border p-2" value={categoriaXml} onChange={(event) => setCategoriaXml(event.target.value)}>
+                <option value="">Selecciona</option>
+                {["combustible", "servicios", "viaticos", "limpieza", "oficina", "otros"].map((categoria) => <option key={categoria} value={categoria}>{labelize(categoria)}</option>)}
+              </select>
+            </label>}
+            {tipoOperacion !== "gasto" && xmlPreview.tipo_operacion_sugerida !== "observado" && (
               <label className="mt-4 block text-sm font-semibold text-slate-700">
                 {xmlPreview.tipo_operacion_sugerida === "compra" ? "Vincular a compra" : "Vincular a OC recibida"}
                 <select value={selectedLinkId} onChange={(e) => setSelectedLinkId(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal">
@@ -428,7 +481,7 @@ export default function Comprobantes() {
                 {(xmlPreview.vinculos_sugeridos || []).length === 0 && <span className="mt-1 block font-normal text-amber-700">No se encontraron documentos compatibles con el RUC del XML.</span>}
               </label>
             )}
-            <button disabled={saving || !selectedLinkId || xmlPreview.duplicado?.existe || xmlPreview.tipo_operacion_sugerida === "observado" || (!xmlPreview.fecha_vencimiento && (xmlHasDueDate === null || (xmlHasDueDate && !xmlDueDate)))} onClick={saveFromPreview} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+            <button disabled={saving || (tipoOperacion === "gasto" ? !categoriaXml || xmlPreview.tipo_operacion_sugerida !== "compra" : !selectedLinkId) || xmlPreview.duplicado?.existe || xmlPreview.tipo_operacion_sugerida === "observado" || (!xmlPreview.fecha_vencimiento && (xmlHasDueDate === null || (xmlHasDueDate === true && !xmlDueDate)))} onClick={saveFromPreview} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
               {saving && <Loader2 size={16} className="animate-spin" />} Guardar comprobante
             </button>
           </div>
@@ -453,6 +506,18 @@ export default function Comprobantes() {
         </div>
       )}
 
+      {nuevaCobranza && <div className="fixed inset-0 z-50 grid place-items-center bg-black/50 p-4">
+        <form className="w-full max-w-md space-y-3 rounded-xl bg-white p-5 dark:bg-slate-900" onSubmit={(evento) => { evento.preventDefault(); void guardarCuentaPorCobrar(); }}>
+          <h2 className="font-semibold">Crear cuenta por cobrar</h2>
+          <p>{nuevaCobranza.serie}-{nuevaCobranza.numero}</p>
+          <label className="block"><input type="checkbox" checked={entidadEstado} onChange={(e) => setEntidadEstado(e.target.checked)} /> ¿Es una entidad del Estado?</label>
+          <label className="block"><input type="checkbox" checked={!entidadEstado && cobranzaAutomatica} disabled={entidadEstado} onChange={(e) => setCobranzaAutomatica(e.target.checked)} /> Enviar recordatorios automáticos</label>
+          <label className="block">Correo de cobranza<input className="block w-full rounded border p-2" type="email" value={correoCobranza} disabled={entidadEstado} required={!entidadEstado && cobranzaAutomatica} onChange={(e) => setCorreoCobranza(e.target.value)} /></label>
+          <p className="text-sm">{entidadEstado ? "Según los lineamientos internos de la empresa, no se enviarán correos automáticos de cobranza para esta cuenta." : "Este correo electrónico será utilizado para enviar los recordatorios automáticos relacionados con el vencimiento y pago de la factura."}</p>
+          {error && <p role="alert">{error}</p>}
+          <div className="flex gap-4"><button type="button" disabled={saving} onClick={() => setNuevaCobranza(null)}>Cancelar</button><button disabled={saving}>{saving ? "Guardando…" : "Crear cuenta"}</button></div>
+        </form>
+      </div>}
       {detail && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
@@ -461,6 +526,23 @@ export default function Comprobantes() {
               <button onClick={() => setDetail(null)}><XCircle /></button>
             </div>
             <div className="space-y-2">
+              <p className="text-sm">Vencimiento: {detail.fecha_vencimiento || "Pendiente de definir"}</p>
+              {canWrite && !detail.fecha_vencimiento && detail.estado !== "anulado" && <form className="flex flex-wrap gap-2" onSubmit={async (evento) => {
+                evento.preventDefault();
+                setSaving(true);
+                setError("");
+                try {
+                  setDetail(await definirVencimientoComprobante(detail.id, fechaDefinida));
+                  setFechaDefinida("");
+                  await fetchRows();
+                } catch (fallo: unknown) {
+                  const respuesta = fallo as { response?: { data?: { message?: string } } };
+                  setError(respuesta.response?.data?.message || "No se pudo guardar el vencimiento.");
+                } finally {
+                  setSaving(false);
+                }
+              }}><label>Fecha de vencimiento <input type="date" required value={fechaDefinida} onChange={(evento) => setFechaDefinida(evento.target.value)} className="rounded border p-2" /></label><button disabled={saving}>Guardar vencimiento</button>{error && <p role="alert">{error}</p>}</form>}
+              {detail.tipo_operacion !== "venta" && <TransferenciasComprobante key={detail.id} comprobante={detail} alCambiar={() => { setDetail(null); void fetchRows(); }} />}
               {detail.archivo_url && <a href={detail.archivo_url} target="_blank" rel="noreferrer" className="mb-3 inline-flex rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">Ver PDF adjunto</a>}
               {(detail.items || []).map((item) => (
                 <div key={item.id} className="rounded-xl border p-3 text-sm">
