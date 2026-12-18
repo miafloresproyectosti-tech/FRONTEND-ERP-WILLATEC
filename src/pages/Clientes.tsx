@@ -395,7 +395,7 @@ export default function Clientes() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <ProcessHelpButton processKey="clientes.consultar" />
+          <ProcessHelpButton moduleName="Clientes" />
         {canCreateCliente && (
         <button
           onClick={handleNuevo}

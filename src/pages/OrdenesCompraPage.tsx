@@ -1,3 +1,4 @@
+import { ProcessHelpButton } from "../components/capacitacion/ProcessHelpButton";
 import { ListViewToggle, useListView, type ListView } from "../components/layout/ListViewToggle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
@@ -2278,6 +2279,7 @@ export default function OrdenesCompraPage() {
           </p>
         </div>
 
+<ProcessHelpButton moduleName="Ordenes de compra" />
         {canCreateOc && (
           <div className="flex flex-col gap-2 sm:flex-row">
             <button

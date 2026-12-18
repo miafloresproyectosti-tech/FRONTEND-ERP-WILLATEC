@@ -1,3 +1,4 @@
+import { ProcessHelpButton } from "../components/capacitacion/ProcessHelpButton";
 import { ListViewToggle, useListView } from "../components/layout/ListViewToggle";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -1745,6 +1746,7 @@ export default function Productos() {
           </p>
         </div>
 
+<ProcessHelpButton moduleName="Productos" />
         {isStockTab && (
           <div className="flex flex-wrap gap-2">
             {canManageWooCommerce && (

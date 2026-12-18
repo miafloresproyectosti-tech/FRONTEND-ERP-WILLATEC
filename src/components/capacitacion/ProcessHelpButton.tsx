@@ -4,13 +4,12 @@ import { capacitacionService, type CapacitacionVideo } from "../../services/capa
 import { TutorialCover } from "./TutorialCover";
 
 interface Props {
-  processKey: string;
-  additionalProcessKey?: string;
+  moduleName: string;
   label?: string;
   className?: string;
 }
 
-export function ProcessHelpButton({ processKey, additionalProcessKey, label = "¿Cómo funciona?", className = "" }: Props) {
+export function ProcessHelpButton({ moduleName, label = "¿Cómo funciona?", className = "" }: Props) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [videos, setVideos] = useState<CapacitacionVideo[]>([]);
@@ -41,21 +40,25 @@ export function ProcessHelpButton({ processKey, additionalProcessKey, label = "�
     let cancelled = false;
     setLoading(true);
     setError("");
-    const keys = additionalProcessKey ? [processKey, additionalProcessKey] : [processKey];
-    Promise.allSettled(keys.map((key) => capacitacionService.processVideos(key)))
-      .then((results) => {
+    const loadVideos = async () => {
+      const items: CapacitacionVideo[] = [];
+      for (let page = 1; !cancelled; page += 1) {
+        const result = await capacitacionService.list({ modulo: moduleName, page, per_page: 100 });
+        items.push(...(Array.isArray(result) ? result : result.data));
+        if (Array.isArray(result) || page >= (result.last_page ?? 1)) break;
+      }
+      return items;
+    };
+    loadVideos()
+      .then((items) => {
         if (cancelled) return;
-        const items = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
-        if (!items.length && results.every((result) => result.status === "rejected")) {
-          throw new Error("No se pudieron cargar los tutoriales disponibles.");
-        }
         setVideos(items);
         setSelected(items[0] || null);
       })
       .catch(() => !cancelled && setError("No se pudieron cargar los tutoriales disponibles."))
       .finally(() => !cancelled && setLoading(false));
     return () => { cancelled = true; };
-  }, [open, processKey, additionalProcessKey]);
+  }, [open, moduleName]);
 
   return (
     <>

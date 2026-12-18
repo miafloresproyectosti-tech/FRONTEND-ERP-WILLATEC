@@ -238,7 +238,7 @@ export default function Capacitacion() {
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <ProcessHelpButton processKey="capacitacion.consultar" />
+            <ProcessHelpButton moduleName="Centro de Capacitación" />
             {canCreate && (
               <button
                 type="button"

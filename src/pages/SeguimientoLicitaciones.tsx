@@ -1,3 +1,4 @@
+import { ProcessHelpButton } from "../components/capacitacion/ProcessHelpButton";
 import { ListViewToggle, useListView } from "../components/layout/ListViewToggle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -1723,6 +1724,7 @@ export default function SeguimientoLicitaciones() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+<ProcessHelpButton moduleName="Oportunidades" />
           {canCreateOpportunity && (
             <button type="button" onClick={() => { setEditing(null); setModalOpen(true); }} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-700/20 transition hover:bg-blue-800">
               <Plus size={18} />
