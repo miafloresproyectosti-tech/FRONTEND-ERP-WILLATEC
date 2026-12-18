@@ -4,59 +4,97 @@
 | --- | --- | --- |
 | 01 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Tabla sin Operación. Confirmar presentación por pestaña. |
 | 02 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Registro manual y XML admiten fecha pendiente. Prueba funcional de definición posterior y sincronización de la CxP aprobada. Pendiente validación visual. |
-| 03 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Prueba unitaria aprobada. Diagnóstico histórico y prueba de registro pendientes. |
-| 04 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Solicitud y resolución desde el detalle, filtro de pendientes, permisos, transacción, auditoría y notificaciones. Pendiente prueba de conservación de relaciones con datos de prueba. |
-| 05 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Solicitud y resolución desde el detalle, filtro de pendientes, permisos, transacción, auditoría y notificaciones. Pendiente prueba de conservación de relaciones con datos de prueba. |
-| 06 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Solicitud y resolución desde el detalle, filtro de pendientes, permisos, transacción, auditoría y notificaciones. Pendiente prueba de conservación de relaciones con datos de prueba. |
-| 07 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Solicitud y resolución desde el detalle, filtro de pendientes, permisos, transacción, auditoría y notificaciones. Pendiente prueba de conservación de relaciones con datos de prueba. |
-| 08 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Modal, periodo, conversión USD / tipo de cambio, cálculo en backend y XLSX del mismo resultado. Se excluyen anulados y descuentan notas de crédito registradas como criterio operativo referencial. |
-| 09 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Modal, periodo, conversión USD / tipo de cambio, cálculo en backend y XLSX del mismo resultado. Se excluyen anulados y descuentan notas de crédito registradas como criterio operativo referencial. |
-| 10 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Modal, periodo, conversión USD / tipo de cambio, cálculo en backend y XLSX del mismo resultado. Se excluyen anulados y descuentan notas de crédito registradas como criterio operativo referencial. |
-| 11 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Modal, periodo, conversión USD / tipo de cambio, cálculo en backend y XLSX del mismo resultado. Se excluyen anulados y descuentan notas de crédito registradas como criterio operativo referencial. |
-| 12 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Modal, periodo, conversión USD / tipo de cambio, cálculo en backend y XLSX del mismo resultado. Se excluyen anulados y descuentan notas de crédito registradas como criterio operativo referencial. |
-| 13 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Modal, periodo, conversión USD / tipo de cambio, cálculo en backend y XLSX del mismo resultado. Se excluyen anulados y descuentan notas de crédito registradas como criterio operativo referencial. |
-| 14 | PARCIAL | Detalle e historial existentes. Falta asociación a cuotas individuales y validación de abonos. |
-| 15 | PARCIAL | Detalle e historial existentes. Falta asociación a cuotas individuales y validación de abonos. |
-| 16 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Constancias privadas y filtros por emisión. Pendiente validación de integración. |
-| 17 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Constancias privadas y filtros por emisión. Pendiente validación de integración. |
-| 18 | PARCIAL | Configuración por cuenta, exclusión estatal, historial, recordatorios a las 10:00 y agradecimiento al liquidar. Pendiente actualización masiva optativa, flujo de reintento y validación con Mail::fake(). |
-| 19 | PARCIAL | Configuración por cuenta, exclusión estatal, historial, recordatorios a las 10:00 y agradecimiento al liquidar. Pendiente actualización masiva optativa, flujo de reintento y validación con Mail::fake(). |
-| 20 | PARCIAL | Configuración por cuenta, exclusión estatal, historial, recordatorios a las 10:00 y agradecimiento al liquidar. Pendiente actualización masiva optativa, flujo de reintento y validación con Mail::fake(). |
-| 21 | PARCIAL | Configuración por cuenta, exclusión estatal, historial, recordatorios a las 10:00 y agradecimiento al liquidar. Pendiente actualización masiva optativa, flujo de reintento y validación con Mail::fake(). |
-| 22 | PARCIAL | Configuración por cuenta, exclusión estatal, historial, recordatorios a las 10:00 y agradecimiento al liquidar. Pendiente actualización masiva optativa, flujo de reintento y validación con Mail::fake(). |
-| 23 | PARCIAL | Configuración por cuenta, exclusión estatal, historial, recordatorios a las 10:00 y agradecimiento al liquidar. Pendiente actualización masiva optativa, flujo de reintento y validación con Mail::fake(). |
-| 24 | PARCIAL | Configuración por cuenta, exclusión estatal, historial, recordatorios a las 10:00 y agradecimiento al liquidar. Pendiente actualización masiva optativa, flujo de reintento y validación con Mail::fake(). |
-| 25 | PARCIAL | Clave única, revalidación y hasta tres intentos tras error. Falta conciliación de entregas inciertas y prueba de recuperación parcial. |
-| 26 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Plazos, destinatarios y envío configurables. Historial por alerta y destinatario. Pendiente validar recuperación tras fallos parciales. |
-| 27 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Plazos, destinatarios y envío configurables. Historial por alerta y destinatario. Pendiente validar recuperación tras fallos parciales. |
-| 28 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Plazos, destinatarios y envío configurables. Historial por alerta y destinatario. Pendiente validar recuperación tras fallos parciales. |
-| 29 | PARCIAL | Recepción ignora cambios financieros sin permiso. Falta revisar exposición financiera en respuestas relacionadas. |
-| 30 | PARCIAL | Recepciones físicas conservan cantidades y series. Falta validación visual de campos y permisos. |
+| 03 | IMPLEMENTADO Y VALIDADO PARA XML UBL | Se previsualizó y registró una factura con subtotal 100.00, IGV 18.00 y total 118.00. Pendiente diagnóstico de históricos. |
+| 04 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Solicitud de transferencia y motivo registrados. |
+| 05 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Aprobación y rechazo administrativos. Reclasificación cubierta en la suite histórica. |
+| 06 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Permiso de aprobación delegado y denegación por rol cubiertos en reclasificación. |
+| 07 | IMPLEMENTADO Y VALIDADO | Transferencia conserva identificador, cuenta, cronograma, abono asignado y constancia privada. |
+| 08 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Acceso contable al reporte. Pendiente comprobar en interfaz. |
+| 09 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Cálculo referencial incluido en pruebas históricas. Fórmula oficial pendiente. |
+| 10 | IMPLEMENTADO Y VALIDADO EN API | El mes incluye el primero y el último día y excluye documentos de los meses adyacentes. |
+| 11 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Conversión USD mediante tipo de cambio editable, cubierta en pruebas históricas. |
+| 12 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Resultados del backend en el modal. Pendiente cotejo visual. |
+| 13 | IMPLEMENTADO Y VALIDADO | Se generó y reabrió un XLSX a partir del JSON real de la API de prueba y se compararon resumen, filas y conversiones. |
+| 14 | IMPLEMENTADO Y VALIDADO | Cronograma y saldos individuales de CxP y CxC. Pruebas P02 aprobadas. |
+| 15 | IMPLEMENTADO Y VALIDADO | Abonos y asignación explícita por cuota con historial. Pruebas P02 aprobadas. |
+| 16 | IMPLEMENTADO Y VALIDADO | CxP y CxC con subida, reemplazo, descarga y denegación por rol. |
+| 17 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Probados límites mensuales de SUNAT. Falta recorrido de filtros de emisión en pantallas de CxP y CxC. |
+| 18 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Destinatario configurable por cuenta. |
+| 19 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Exclusión de entidades estatales. |
+| 20 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Interruptor global desactivado por defecto. |
+| 21 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Cobranza diaria a las 10:00 hora Lima. |
+| 22 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Recordatorios y agradecimientos con correo simulado en pruebas históricas. |
+| 23 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Plantillas de cobranza implementadas. Pendiente cotejo administrativo. |
+| 24 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Historial y conciliación administrativa de resultados inciertos de cobranza. |
+| 25 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Tres intentos, clave única y bloqueo de reenvío automático ante incertidumbre. |
+| 26 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Alertas por vencimiento y plazo configurable. |
+| 27 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Una alerta interna por cheque, vencimiento y plazo. |
+| 28 | PARCIAL | Recuperación de intento interrumpido, conciliación administrativa y reintento simulado validados. Pendiente validar concurrencia en MySQL/PostgreSQL. |
+| 29 | PARCIAL | Protección de costos y facturas en la API logística y redacción anidada, con pruebas por rol. Falta revisar acceso directo a archivos almacenados en el disco público y probar los permisos de exportación en todos los perfiles. |
+| 30 | IMPLEMENTADO — VALIDACIÓN VISUAL PENDIENTE | Cantidades y series se conservan. Costos de recepción omitidos en escritura y lectura de Logística. Factura de proveedor oculta en su formulario. |
 | 31 | IMPLEMENTADO Y VALIDADO | Pruebas de recepciones parciales, duplicados de serie y movimiento Kardex único aprobadas. |
-| 32 | PARCIAL | Detalle con varias facturas y pendiente estimado. Falta probar conciliación de abonos y cheques provisionales con facturación parcial. |
-| 33 | PARCIAL | Evaluación central referencial tras movimientos. Pendiente cobertura completa de reservas sin series y prueba de órdenes concurrentes. |
-| 34 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Prueba de transición única aprobada. Falta verificar el enlace en interfaz y probar el regreso a insuficiencia. |
-| 35 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Existe preparación por atención con series y cantidades. Pendiente verificar integración. |
-| 36 | IMPLEMENTADO — VALIDACIÓN PENDIENTE | Confirmación con fecha y hora, receptor, lugar, evidencia privada y observaciones. Prueba funcional complementada. |
+| 32 | PARCIAL POR DEFINICIÓN FUNCIONAL | Obligaciones separadas por factura y bloqueo probado para provisiones con abono o cheque. Conciliación definitiva fuera de este cierre. |
+| 33 | VALIDACIÓN PARCIAL | Competencia secuencial entre dos OC con y sin series, reserva propia y ajena. Falta concurrencia real en MySQL y PostgreSQL. |
+| 34 | IMPLEMENTADO — VALIDACIÓN VISUAL PENDIENTE | Aviso idempotente en pruebas de transición. Pendiente abrir el enlace desde el centro de notificaciones. |
+| 35 | VALIDACIÓN PARCIAL | Preparación con cantidades y series, validación de reserva vigente y rechazo de reserva ajena. Falta preparación simultánea con dos conexiones. |
+| 36 | VALIDACIÓN PARCIAL | Confirmación parcial, evidencia privada y salida Kardex idempotente probadas. Falta confirmar simultaneidad con dos conexiones. |
 
-## Cierre funcional
 
-- Suite de cierre en SQLite en memoria: 33 pruebas y 229 aserciones. Build frontend aprobado.
+## Decisiones, migraciones y validación pendiente
 
-- P01 permite registrar un vencimiento pendiente y definirlo posteriormente. Se actualizan exclusivamente las cuentas que aún carecen de fecha.
-- P03 recupera recordatorios fallidos con un máximo de tres intentos, conservando la clave única. Queda pendiente resolver entregas inciertas de correo y reintentos por destinatario en cheques.
-- P05 incorpora un total facturado comparable y un pendiente estimado. Se omite el cálculo si hay monedas incompatibles o notas de crédito parciales. Falta verificar distribución financiera integral cuando hay varias facturas y pagos provisionales.
-- P06 incorpora evaluación referencial por producto, series libres y series reservadas para la OC. Las órdenes históricas conservan una condición sin evaluar hasta su primera revisión. Queda pendiente validar órdenes concurrentes y cobertura de reservas sin series.
-- SQL incremental: ejecutar `cierre-disponibilidad.mysql.sql` después de `fase-5-evidencias.mysql.sql`. La reversión elimina únicamente la columna nueva y su historial de migración, tras retirar el código que la usa.
+- P02. Conservar los movimientos históricos sin cuota. Crear cronogramas explícitos sobre el saldo disponible. Sin asignación retroactiva ni FIFO.
+- P05. La conciliación explícita debe permitir asignar movimientos existentes a facturas sin duplicar obligaciones ni modificar Kardex. Falta definir el tratamiento de cheques pendientes cuando se facturan varios montos o monedas.
+- Disponibilidad referencial. Validar reservas y stock en la transacción de entrega, especialmente si dos OC compiten por el mismo stock.
+- Historial del contrato. 33 pruebas aprobadas, 229 aserciones y build aprobado. Los resultados focalizados de P02 corresponden a la ejecución anterior.
 
-## Validación y producción
+### MySQL
 
-- Suite focalizada en SQLite en memoria con `php -d extension=pdo_sqlite vendor/bin/pest`: 31 pruebas, 216 aserciones. Incluye reclasificación, cálculo del reporte con resultado negativo y cobranza idempotente con `Mail::fake()`. Los usuarios de prueba autorizados reciben los permisos de las rutas y se mantienen las comprobaciones de denegación. El almacenamiento simulado necesita escritura en el directorio de pruebas.
-- `OcAtencionFlowTest.php` comprueba evidencia obligatoria, entrega parcial y salida Kardex idempotente. Las entregas históricas conservan sus datos y pueden carecer de evidencia.
-- Faltan pruebas de concurrencia, constancias, coincidencia entre modal y XLSX y migraciones sobre bases de prueba PostgreSQL y MySQL.
-- Fase 2 conserva el mismo comprobante y sus vínculos. Fase 3 conserva los importes originales y convierte únicamente en el reporte.
-- MySQL: ejecutar en orden `fase-1-constancias.mysql.sql`, `fase-2-transferencias.mysql.sql`, `fase-4-cobranza.mysql.sql` y `fase-5-evidencias.mysql.sql`, únicamente para migraciones pendientes. Verificar estructura e historial tras cada script.
-- Fase 2 requiere asignar `contabilidad.comprobantes.transferencias.aprobar` al administrador delegado desde el catálogo de permisos. Superadmin conserva su autorización existente.
-- En cPanel, el cron de Laravel debe ejecutar cada minuto `php /ruta/al/erp/artisan schedule:run` con PHP 8.3. Laravel programa cobranza a las 10:00 y alertas de cheques a las 09:00, hora de Lima.
-- `CONTABILIDAD_ENVIAR_CORREOS` queda desactivada por defecto. `CONTABILIDAD_CHEQUES_DIAS` propone `10,5,3,0`. `CONTABILIDAD_CHEQUES_DESTINATARIOS` acepta direcciones aprobadas separadas por comas. Revisar destinatarios, configuración de correo y conservación de archivos antes de habilitar el canal.
-- Pendiente de definición empresarial: fórmula tributaria oficial, destinatarios definitivos y política de conservación de constancias y evidencias.
+Ejecutar en orden, solo si la migración equivalente está pendiente. Revisar esquema e historial antes de cada paso.
+
+1. [Constancias](fase-1-constancias.mysql.sql)
+2. [Transferencias](fase-2-transferencias.mysql.sql)
+3. [Cobranza](fase-4-cobranza.mysql.sql)
+4. [Evidencias](fase-5-evidencias.mysql.sql)
+5. [Disponibilidad](cierre-disponibilidad.mysql.sql)
+6. [Cuotas explícitas](cierre-cuotas.mysql.sql)
+
+Delegar aprobación de transferencias con `contabilidad.comprobantes.transferencias.aprobar`. Mantener `CONTABILIDAD_ENVIAR_CORREOS=false` y revisar plazos y destinatarios de cheques y el cron de Laravel cada minuto antes de producción. Validar migraciones sobre copias de MySQL y PostgreSQL.
+
+### Pasos de comprobación visual
+
+1. Abrir Comprobantes con rol contable y recorrer Compra, Venta y Gastos. Cotejar columnas Operación y RUC según RF-01. Revisar un vencimiento definido y otro pendiente.
+2. Filtrar CxP y CxC por emisión con un registro en cada límite y otro fuera. Comparar las filas con la API.
+3. Generar estimación SUNAT con datos PEN y USD y descargar el XLSX. Cotejar periodo, tipo de cambio, subtotales y saldo contra el JSON.
+4. Abrir la OC desde su notificación. Preparar y confirmar una atención parcial con evidencia. Cotejar saldo pendiente y salida única de Kardex.
+
+## Validación de esta continuación
+
+- SQLite en memoria. Transferencia con relaciones financieras, constancia CxP privada, facturación parcial, recuperación de cheque, filtrado JSON y atenciones con series y sin series. Estimación SUNAT contrastada en backend. Se corrigieron datos de preparación de las pruebas de transferencia y reservas.
+- Build frontend aprobado con advertencias de tamaño de paquetes. En esa ejecución quedaron pendientes el cotejo de XLSX, el recorrido visual, las constancias CxC y la concurrencia.
+- Conciliación administrativa de cheques desde el servidor con `cheques:conciliar-correo {alerta} {destinatario} {resultado} {motivo}`. Registrar `enviado` o `fallido_confirmado` solo tras verificar el resultado. Un fallo confirmado admite hasta tres intentos mientras el mismo cheque y vencimiento sigan vigentes.
+- Esta continuación reutiliza el historial JSON de cheques y las migraciones existentes. Sin SQL incremental nuevo, push, deploy, cambios en producción ni correo real.
+
+## Cierre técnico
+
+### Resultados de esta ejecución
+
+- Suite focalizada en SQLite. 14 pruebas y 156 aserciones aprobadas. La prueba separada de previsualización y PDF autorizado de OC emitida pasó con 23 aserciones. Incluye transferencias, abonos y cheques provisionales, constancias CxC, XML, recepción, Kardex y disponibilidad.
+- XLSX generado en memoria y cotejado con el JSON capturado del endpoint SUNAT. Coinciden encabezado, totales, detalle y fila USD. La estimación se conserva como referencial.
+- Build frontend aprobado. Vite advierte sobre el tamaño de algunos paquetes.
+- La ruta declarada para la notificación coincide con el enlace generado. El recorrido visual continúa pendiente.
+
+### Diagnóstico P05
+
+- `Compra` tiene varios `Comprobante`. `CuentaPorPagar` referencia la compra y, después de facturar, el comprobante. La provisión usa `comprobante_id = null`. Los `Pago` referencian una sola cuenta y sus asignaciones JSON corresponden a cuotas de esa misma cuenta.
+- `Cheque` se relaciona con varias cuentas por `cheque_aplicaciones`, que registra compra, cuenta e importe. Los estados son registrado, entregado, cobrado, anulado y devuelto. Cobrar genera pagos y la devolución o anulación del cheque cobrado revierte sus pagos vinculados.
+- Una provisión con pago histórico, cuotas, cheques o moneda distinta queda sin vincular automáticamente. Crear una obligación por factura mientras la provisión está activa duplica el compromiso.
+- Propuesta mínima después de definir reglas. Conservar cada pago o cheque original y registrar su aplicación explícita a cuentas por factura con importe, moneda, referencia y auditoría. Bloquear compra, provisión y cuentas en orden, comprobar límites y evitar doble descuento del pasivo. Un cheque ya cobrado debe rastrearse a través de su pago para que ambos objetos representen un único desembolso.
+- Si se aprueba, agregar una tabla de aplicaciones con claves foráneas, restricciones de importe e idempotencia. Definir si se permite aplicar un cheque pendiente, cómo revertir aplicaciones y qué tipo de cambio, fecha y redondeo corresponden. Esta ejecución conserva el bloqueo y no agrega migraciones.
+
+### Pendientes funcionales y QA
+
+- Seguridad. Queda pendiente migrar a almacenamiento privado las facturas y los comprobantes adjuntos de los flujos que aún usan el disco público, y revocar los enlaces heredados. Los PDF nuevos de OC emitidas se guardan en disco privado. Quitar las rutas del JSON no revoca enlaces públicos previamente emitidos. Validar la matriz de roles en exportaciones y los adjuntos heredados antes de producción.
+- Disponibilidad. La OC se bloquea antes de leer reservas o bloquear la atención. Las salidas adquieren bloqueos de producto en orden estable. Las pruebas SQLite demuestran las reglas y la idempotencia secuencial. Para aceptación se necesitan dos conexiones independientes a MySQL y PostgreSQL con una base aislada. Casos obligatorios: completar y cancelar al mismo tiempo, reservar con productos en orden inverso, liberar reservas, confirmar dos veces y comprobar stock, Kardex, atenciones y notificaciones al terminar ambas transacciones.
+- El cotejo estático confirmó la correspondencia de los seis scripts con las migraciones 000001 a 000006. Falta ejecutar instalación y recuperación tras DDL parcial en una copia aislada de MySQL y migraciones equivalentes en PostgreSQL. Se detectó un servicio PostgreSQL local, sin una base QA identificada, y no se usó ninguna base real.
+- Pendientes visuales. Matriz de botones de Logística y Contabilidad, pestañas de comprobantes, filtros CxP/CxC y navegación desde la notificación.
+- El interruptor de correo permanece desactivado por defecto. Únicamente se ejecutaron simulaciones con el transporte interceptado. Sin push, merge, deploy ni cambios en producción.

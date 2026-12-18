@@ -651,6 +651,7 @@ const hasOcDocument = (oc: OcEmitida | OcRecibida, key: string) =>
 
 export default function OrdenesCompraPage() {
   const { user, hasPermission } = useAuth();
+  const puedeVerFinanzas = hasPermission("contabilidad") || hasPermission("contabilidad.comprobantes");
   const { addNotification, showToast } = useNotifications();
   const [searchParams, setSearchParams] = useSearchParams();
   const { ocId } = useParams();
@@ -1776,8 +1777,8 @@ export default function OrdenesCompraPage() {
       setSaving(true);
       if (isEmitida) {
         await uploadOcEmitidaDocumentos(documentTarget.id, {
-          factura,
-          comprobante_pago: comprobantePago,
+          factura: puedeVerFinanzas ? factura : null,
+          comprobante_pago: puedeVerFinanzas ? comprobantePago : null,
           documentos_adicionales: documentosAdicionales,
         });
         setSelectedOc(await getOcEmitida(documentTarget.id));
@@ -1785,7 +1786,7 @@ export default function OrdenesCompraPage() {
         await uploadOcRecibidaDocumentos(documentTarget.id, {
           orden_compra_cliente: ordenCompraCliente,
           guia_emision: guiaEmision,
-          factura,
+          factura: puedeVerFinanzas ? factura : null,
           documentos_adicionales: documentosAdicionales,
         });
         const detail = await getOcRecibida(documentTarget.id);
@@ -2454,8 +2455,8 @@ export default function OrdenesCompraPage() {
               onView={handleViewEmitida}
               onEdit={handleEditEmitida}
               onDocuments={openDocumentModal}
-              onDownloadPdf={handleDownloadEmitidaPdf}
-              canEditOc={canEditOc}
+              onDownloadPdf={user?.role !== "LOGISTICA" || puedeVerFinanzas ? handleDownloadEmitidaPdf : undefined}
+              canEditOc={(oc) => (user?.role !== "LOGISTICA" || puedeVerFinanzas) && canEditOc(oc)}
               canUploadDocuments={canUploadOcDocuments}
             />
           ) : (
@@ -3299,14 +3300,14 @@ export default function OrdenesCompraPage() {
               </div>
               {"proveedor" in documentTarget ? (
                 <>
-                  {!hasOcDocument(documentTarget, "factura") && (
+                  {puedeVerFinanzas && !hasOcDocument(documentTarget, "factura") && (
                     <FileInput
                       label="Factura"
                       file={factura}
                       onFileChange={setFactura}
                     />
                   )}
-                  {!hasOcDocument(documentTarget, "comprobante_pago") && (
+                  {puedeVerFinanzas && !hasOcDocument(documentTarget, "comprobante_pago") && (
                     <FileInput
                       label="Comprobante de pago"
                       file={comprobantePago}
@@ -3330,7 +3331,7 @@ export default function OrdenesCompraPage() {
                       onFileChange={setGuiaEmision}
                     />
                   )}
-                  {!hasOcDocument(documentTarget, "factura") && (
+                  {puedeVerFinanzas && !hasOcDocument(documentTarget, "factura") && (
                     <FileInput
                       label="Factura"
                       file={factura}
@@ -3728,7 +3729,7 @@ function EmitidasTable({
   onView: (oc: OcEmitida) => void;
   onEdit: (oc: OcEmitida) => void;
   onDocuments: (oc: OcEmitida) => void;
-  onDownloadPdf: (oc: OcEmitida) => void;
+  onDownloadPdf?: (oc: OcEmitida) => void;
   canEditOc: (oc: OcEmitida) => boolean;
   canUploadDocuments: (oc: OcEmitida) => boolean;
 }) {
@@ -3819,14 +3820,14 @@ function EmitidasTable({
                   icon={<Upload size={17} />}
                   disabled={!canUploadDocuments(oc)}
                 />
-                <button
+                {onDownloadPdf && (<button
                   type="button"
                   onClick={() => onDownloadPdf(oc)}
                   className="inline-flex h-9 items-center justify-center rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
                   title="Regenerar y descargar PDF"
                 >
                   <Download size={17} />
-                </button>
+                </button>)}
               </div>
             </div>
           ))
@@ -3918,14 +3919,14 @@ function EmitidasTable({
                         icon={<Upload size={17} />}
                         disabled={!canUploadDocuments(oc)}
                       />
-                      <button
+                      {onDownloadPdf && (<button
                         type="button"
                         onClick={() => onDownloadPdf(oc)}
                         className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
                         title="Regenerar y descargar PDF"
                       >
                         <Download size={17} />
-                      </button>
+                      </button>)}
                     </div>
                   </td>
                 </tr>

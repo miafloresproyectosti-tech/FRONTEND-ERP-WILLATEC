@@ -1,0 +1,62 @@
+@startuml
+title D03 · Compras y recepciones · AS-IS
+skinparam shadowing false
+skinparam activityBackgroundColor #EAF5EC
+skinparam activityBorderColor #356A55
+legend bottom
+  Verde · Implementado (validación indicada en la matriz)
+  Azul · Implementado con condición o validación pendiente
+  Ámbar · Parcial
+  Rosa · Requiere definición de negocio
+  Pendiente · Se documenta fuera del flujo operativo
+endlegend
+|Sistema|
+start
+:[04] Consultar cobertura y faltantes de la OC;
+|Compras / Ventas autorizadas|
+if (¿Hay faltantes?) then (Sí)
+  :[05] Generar requerimiento de compra;
+  |Sistema|
+  :Notificar a roles de compras;
+  |Compras / Ventas autorizadas|
+  repeat
+    :Seleccionar proveedor y cantidades del tramo;
+    if (¿Se requiere OC al proveedor?) then (Sí)
+      :[06] Emitir OC al proveedor y generar PDF;
+    endif
+    if (¿Excede cantidades autorizadas?) then (Sí)
+      :[07] Solicitar sobrecompra con justificación;
+      |Administración / Superadministrador|
+      if (¿Aprueba?) then (Sí)
+        :Resolver y conservar autorización;
+      else (No)
+        :Rechazar solicitud;
+        |Compras / Ventas autorizadas|
+        :Ajustar cantidades y presentar una nueva compra si corresponde;
+        stop
+      endif
+    endif
+    |Compras / Ventas autorizadas|
+    :[08] Registrar y confirmar compra del proveedor;
+    |Sistema|
+    :Crear o recuperar CxP provisional;
+    |Proveedor|
+    :Entregar productos y documentación disponible;
+    |Logística|
+    repeat
+      :[09] Registrar cantidades, ubicación cuando aplica y series;
+      if (¿Validaciones correctas?) then (Sí)
+        |Sistema|
+        :Confirmar recepción y registrar entrada Kardex una vez;
+      else (No)
+        |Logística|
+        :Corregir cantidades o series antes de confirmar;
+      endif
+    repeat while (¿Quedan unidades pendientes por recibir?) is (Sí) not (No)
+    |Compras / Ventas autorizadas|
+  repeat while (¿Queda abastecimiento por otro tramo o proveedor?) is (Sí) not (No)
+else (No)
+  :Continuar con stock disponible;
+endif
+stop
+@enduml

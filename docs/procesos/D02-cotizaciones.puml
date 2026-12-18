@@ -1,0 +1,58 @@
+@startuml
+title D02 · Cotización y OC del cliente · AS-IS
+skinparam shadowing false
+skinparam activityBackgroundColor #EAF5EC
+skinparam activityBorderColor #356A55
+legend bottom
+  Verde · Implementado (validación indicada en la matriz)
+  Azul · Implementado con condición o validación pendiente
+  Ámbar · Parcial
+  Rosa · Requiere definición de negocio
+  Pendiente · Se documenta fuera del flujo operativo
+endlegend
+|Comercial|
+start
+:[01] Seleccionar o registrar cliente;
+:Crear cotización con productos internos o externos;
+:[02] Editar y enviar a revisión;
+|Administración / Aprobador autorizado|
+if (¿Aprueba?) then (Sí)
+  |Sistema|
+  :Guardar estado aprobada e historial de versión;
+else (No)
+  :Registrar rechazo;
+  |Comercial|
+  :Revisar propuesta y volver a enviar si procede;
+  stop
+endif
+|Comercial|
+if (¿Cambios sobre versión aprobada?) then (Sí)
+  :Solicitar modificación;
+  |Sistema|
+  if (¿El cambio altera montos?) then (Sí)
+    |Administración / Aprobador autorizado|
+    if (¿Aprueba modificación?) then (Sí)
+      |Sistema|
+      :Publicar nueva versión aprobada;
+    else (No)
+      |Sistema|
+      :Conservar versión vigente;
+    endif
+  else (No)
+    :Autoaprobar modificación y registrar versión;
+  endif
+endif
+|Comercial|
+:Exportar PDF vigente y compartirlo con el cliente;
+|Cliente|
+:Comunicar OC con alcance total o parcial, o descartar;
+|Comercial|
+if (¿Se recibió OC?) then (Sí)
+  :[03] Seleccionar ítems y registrar cantidades de la OC;
+  |Sistema|
+  :Registrar OC y seguir estados comercial, documental, logístico y financiero;
+else (No)
+  :Dar seguimiento comercial;
+endif
+stop
+@enduml

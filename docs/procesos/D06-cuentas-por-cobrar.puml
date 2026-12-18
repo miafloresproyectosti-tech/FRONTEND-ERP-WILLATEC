@@ -1,0 +1,52 @@
+@startuml
+title D06 · Cuentas por cobrar · AS-IS
+skinparam shadowing false
+skinparam activityBackgroundColor #EAF5EC
+skinparam activityBorderColor #356A55
+legend bottom
+  Verde · Implementado (validación indicada en la matriz)
+  Azul · Implementado con condición o validación pendiente
+  Ámbar · Parcial
+  Rosa · Requiere definición de negocio
+  Pendiente · Se documenta fuera del flujo operativo
+endlegend
+|Contabilidad|
+start
+:[20] Registrar factura de venta vinculada al flujo comercial;
+if (¿Se importa XML?) then (Sí)
+  :Previsualizar, revisar emisor, receptor, importes y duplicidad;
+else (No)
+  :Capturar comprobante manual con PDF opcional;
+endif
+:[21] Generar CxC desde el comprobante;
+if (¿Vencimiento disponible?) then (Sí)
+  :Conservar fecha XML o indicar fecha manual según corresponda;
+else (No)
+  :Dejar pendiente o registrar al contado con fecha de emisión;
+endif
+:Configurar cronograma explícito si corresponde;
+fork
+  |Contabilidad|
+  :Configurar destinatario, automatización y marca de entidad estatal;
+  |Sistema|
+  :Evaluar recordatorios y mora según D07;
+fork again
+  |Contabilidad|
+  repeat
+    :[22] Registrar cobro total o abono y constancia privada opcional;
+    :Distribuir explícitamente el importe entre cuotas cuando aplique;
+    |Sistema|
+    :Validar idempotencia, cupo por cuota y saldo general;
+    :Actualizar saldo y estado financiero de la OC vinculada;
+  repeat while (¿Queda saldo por cobrar?) is (Sí) not (No)
+  :Evaluar agradecimiento al liquidar según D07;
+end fork {and}
+|Contabilidad|
+if (¿Corresponde reversión?) then (Sí)
+  :[23] Anular cobro o tramitar nota de crédito parcial o total;
+  |Sistema|
+  :Solicitar confirmación de devolución física si hubo entrega y aplica;
+  :Recalcular saldo y estados de cuenta;
+endif
+stop
+@enduml

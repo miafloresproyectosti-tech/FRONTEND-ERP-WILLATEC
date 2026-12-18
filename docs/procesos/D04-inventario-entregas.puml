@@ -1,0 +1,54 @@
+@startuml
+title D04 · Inventario y entregas · AS-IS
+skinparam shadowing false
+skinparam activityBackgroundColor #EAF5EC
+skinparam activityBorderColor #356A55
+legend bottom
+  Verde · Implementado (validación indicada en la matriz)
+  Azul · Implementado con condición o validación pendiente
+  Ámbar · Parcial
+  Rosa · Requiere definición de negocio
+  Pendiente · Se documenta fuera del flujo operativo
+endlegend
+|Sistema|
+start
+:[10] Evaluar demanda pendiente y reservas de la OC;
+if (¿Producto controla series?) then (Sí)
+  :Contrastar cantidades con series libres y reservadas para esta OC;
+else (No)
+  :Contrastar stock libre y cantidad restante de la reserva propia;
+endif
+if (¿Transición a suficiente?) then (Sí)
+  :[11] Emitir aviso referencial con enlace a la OC;
+endif
+|Logística|
+repeat
+  :[12] Preparar atención total o parcial;
+  |Sistema|
+  :Bloquear OC y comprobar saldo, reserva vigente y series aplicables;
+  if (¿Preparación válida?) then (Sí)
+    |Logística|
+    :Confirmar entrega con receptor, lugar, fecha y evidencia;
+    |Sistema|
+    :Bloquear OC y atención, revalidar reserva, series y cantidades;
+    if (¿Entrega válida?) then (Sí)
+      :Consumir reserva y registrar salida Kardex idempotente;
+      :Actualizar estados y volver a evaluar disponibilidad;
+    else (No)
+      |Logística|
+      :Corregir evidencia o resolver insuficiencia de stock;
+    endif
+  else (No)
+    |Logística|
+    :Resolver faltantes o reasignar series elegibles;
+  endif
+  if (¿Se cancela la OC antes de completar la entrega?) then (Sí)
+    |Sistema|
+    :Liberar reservas pendientes cuando corresponda;
+    stop
+  endif
+repeat while (¿Queda cantidad por atender?) is (Sí) not (No)
+|Sistema|
+#FFF0CE:Validación de competencia simultánea pendiente en MySQL y PostgreSQL;
+stop
+@enduml

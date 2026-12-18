@@ -1,0 +1,50 @@
+@startuml "hola"
+title D01 · Flujo integral · AS-IS
+skinparam shadowing false
+skinparam activityBackgroundColor #EAF5EC
+skinparam activityBorderColor #356A55
+legend bottom
+  Verde · Implementado (validación indicada en la matriz)
+  Azul · Implementado con condición o validación pendiente
+  Ámbar · Parcial
+  Rosa · Requiere definición de negocio
+  Pendiente · Se documenta fuera del flujo operativo
+endlegend
+|Comercial|
+start
+:[01] Registrar cliente y cotizar;
+:[02] Tramitar revisión, versión y PDF;
+if (¿Cotización aprobada?) then (Sí)
+  :[03] Registrar OC del cliente por ítems y cantidades;
+else (No)
+  :Revisar o cerrar oportunidad;
+  stop
+endif
+fork
+  |Sistema|
+  :[04] Evaluar stock y reservas;
+  if (¿Faltan unidades?) then (Sí)
+    |Compras|
+    :[05–08] Abastecer y tramitar sobrecompra cuando aplique;
+    |Logística|
+    :[09] Recepcionar y confirmar entrada Kardex;
+  endif
+  |Logística|
+  :[10–12] Preparar y entregar con evidencia;
+  |Sistema|
+  :Actualizar disponibilidad, salida Kardex y estado logístico;
+fork again
+  |Contabilidad|
+  if (¿Hay compra confirmada?) then (Sí)
+    :[13–19] Registrar facturas, obligaciones y pagos al proveedor;
+    #FFF0CE:La conciliación de provisiones queda pendiente;
+  endif
+fork again
+  |Contabilidad|
+  :[20–22] Registrar venta, generar CxC y cobrar el saldo;
+fork again
+  |Sistema|
+  :[24–26] Evaluar alertas, recordatorios y agradecimiento por evento o calendario;
+end fork {and}
+stop
+@enduml

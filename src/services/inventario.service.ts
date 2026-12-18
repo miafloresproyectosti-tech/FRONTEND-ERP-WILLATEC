@@ -146,8 +146,8 @@ export interface RegistrarEntradaKardexPayload {
   producto_id: number;
   cantidad: number;
   tipo_movimiento?: "entrada" | "devolucion";
-  costo_unitario: number;
-  moneda_id: number;
+  costo_unitario?: number;
+  moneda_id?: number;
   proveedor_id?: number | null;
   proveedor?: string;
   documento_tipo?: string;
@@ -264,9 +264,9 @@ export async function registrarEntradaKardex(payload: RegistrarEntradaKardexPayl
   const formData = new FormData();
   formData.append("cantidad", String(payload.cantidad));
   formData.append("tipo_movimiento", payload.tipo_movimiento || "entrada");
-  formData.append("costo_unitario", String(payload.costo_unitario));
-  formData.append("moneda_id", String(payload.moneda_id));
-  formData.append("documento_tipo", payload.documento_tipo || "factura");
+  if (payload.costo_unitario !== undefined) formData.append("costo_unitario", String(payload.costo_unitario));
+  if (payload.moneda_id !== undefined) formData.append("moneda_id", String(payload.moneda_id));
+  if (payload.documento_tipo) formData.append("documento_tipo", payload.documento_tipo);
 
   if (payload.proveedor) formData.append("proveedor", payload.proveedor);
   if (payload.proveedor_id) formData.append("proveedor_id", String(payload.proveedor_id));

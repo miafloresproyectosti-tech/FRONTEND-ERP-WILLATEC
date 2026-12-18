@@ -1,0 +1,73 @@
+@startuml
+title D05 · Cuentas por pagar · AS-IS
+skinparam shadowing false
+skinparam activityBackgroundColor #EAF5EC
+skinparam activityBorderColor #356A55
+legend bottom
+  Verde · Implementado (validación indicada en la matriz)
+  Azul · Implementado con condición o validación pendiente
+  Ámbar · Parcial
+  Rosa · Requiere definición de negocio
+  Pendiente · Se documenta fuera del flujo operativo
+endlegend
+|Sistema|
+start
+:[13] Compra confirmada puede conservar CxP provisional sin factura;
+|Contabilidad|
+if (¿Se paga antes de facturar?) then (Sí)
+  :Registrar abono o emitir cheque asociado a la provisión;
+endif
+:[14] Registrar factura de compra manual o por XML;
+:Para gastos independientes usar registro manual con PDF opcional;
+|Sistema|
+if (¿Factura ligada a compra con provisión activa?) then (Sí)
+  if (¿Tiene pagos, cuotas, cheques o moneda distinta?) then (Sí)
+    :[15] Conservar provisión y bloquear nueva obligación duplicada;
+    #FFDDE2:Requiere definición de negocio para conciliar adelantos y cheques;
+    stop
+  else (No)
+    :Vincular provisión elegible al comprobante;
+  endif
+else (No)
+  :Crear o recuperar obligación independiente por comprobante;
+endif
+|Contabilidad|
+:[16] Definir vencimiento y cronograma cuando corresponda;
+note right
+  Repetir el registro por cada factura parcial.
+  Los movimientos históricos quedan sin asignación
+  retroactiva a cuotas.
+end note
+if (¿Paga con cheque?) then (Sí)
+  :[17] Validar crédito, proveedor, moneda y saldos;
+  :Registrar cheque asociado a una o varias CxP elegibles;
+  :Puede marcar entregado;
+  if (¿Se confirma cobro?) then (Sí)
+    |Sistema|
+    :Marcar cobrado y generar pago por aplicación;
+  else (No)
+    |Contabilidad|
+    :Conservar registrado o entregado, o marcar anulado o devuelto;
+  endif
+else (No)
+  if (¿Existe cheque registrado o entregado?) then (Sí)
+    :Gestionar el cheque pendiente antes de registrar otro pago;
+    stop
+  endif
+  :Registrar pago total o abono con método y constancia opcional;
+  :Indicar tipo de cambio si el pago usa otra moneda;
+  :Asignar explícitamente a una o varias cuotas si corresponde;
+  |Sistema|
+  :Con efectivo DEV o tarjeta DEV generar CxP de devolución;
+endif
+|Sistema|
+:[18] Recalcular saldo general y saldos por cuota;
+|Contabilidad / Administración autorizada|
+if (¿Se requiere ajuste posterior?) then (Sí)
+  :[19] Tramitar reversión, nota de crédito o transferencia según el caso;
+  |Sistema|
+  :Revertir pago asociado si cambia de cobrado a anulado o devuelto;
+  :Recalcular saldo y conservar historial;
+endif
+stop
+@enduml

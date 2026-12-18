@@ -1,0 +1,57 @@
+@startuml
+title D07 · Automatizaciones y alertas · AS-IS
+skinparam shadowing false
+skinparam activityBackgroundColor #EAF5EC
+skinparam activityBorderColor #356A55
+legend bottom
+  Verde · Implementado (validación indicada en la matriz)
+  Azul · Implementado con condición o validación pendiente
+  Ámbar · Parcial
+  Rosa · Requiere definición de negocio
+  Pendiente · Se documenta fuera del flujo operativo
+endlegend
+|Sistema|
+start
+fork
+  :[24] Registrar eventos de requerimiento, compra, recepción, CxP y disponibilidad;
+  :Notificar internamente a roles destinatarios;
+  note right
+    Compras: Administración, Superadministración, Logística y Ventas.
+    Contabilidad: Administración, Superadministración y Contabilidad.
+  end note
+fork again
+  :[25] A las 09:00 de Lima evaluar cheques vigentes ligados a compra;
+  if (¿Estado registrado o entregado y plazo configurado?) then (Sí)
+    :Crear alerta interna única por cheque, fecha y plazo;
+    if (¿Correo global habilitado y destinatario válido?) then (Sí)
+      :Revalidar cheque y procesar correo por destinatario;
+      if (¿Intento interrumpido o incierto?) then (Sí)
+        :Conservar resultado incierto sin reenviar;
+        |Administración operativa|
+        :Conciliar resultado confirmado en consola;
+        |Sistema|
+        :Reintentar fallo confirmado hasta tres intentos si sigue vigente;
+      endif
+    endif
+  endif
+fork again
+  |Sistema|
+  :[26] A las 10:00 de Lima evaluar CxC o procesar agradecimiento al liquidar;
+  if (¿Correo global y por cuenta habilitados, con destinatario y sin exclusión estatal?) then (Sí)
+    if (¿Saldo positivo con vencimiento a 10 días o menos, en mora, o cuenta liquidada?) then (Sí)
+      :Enviar aviso, mora o agradecimiento según evento;
+      :Registrar clave única y resultado;
+      if (¿Resultado incierto?) then (Sí)
+        |Contabilidad / Administración autorizada|
+        :Revisar y conciliar resultado sin reenvío automático;
+      else (No)
+        |Sistema|
+        :Reintentar fallos confirmados hasta tres intentos;
+      endif
+    endif
+  endif
+end fork {and}
+|Sistema|
+#E5EDFF:Correo financiero desactivado por defecto;
+stop
+@enduml

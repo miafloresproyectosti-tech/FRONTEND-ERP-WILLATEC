@@ -1,3 +1,4 @@
+import { useAuth } from "../AuthContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
@@ -313,6 +314,8 @@ const mergeProductosById = (...lists: ProductoInventarioOption[][]) => {
 };
 
 export default function InventarioMovimientos() {
+  const { hasPermission } = useAuth();
+  const puedeVerFinanzas = hasPermission("contabilidad") || hasPermission("contabilidad.comprobantes");
   const location = useLocation();
   const navigate = useNavigate();
   const facturaInputRef = useRef<HTMLInputElement | null>(null);
@@ -956,7 +959,7 @@ export default function InventarioMovimientos() {
     const cantidad = Number(entradaForm.cantidad);
     const costoUnitario = Number(entradaForm.costo_unitario);
 
-    if (!productoId || cantidad <= 0 || costoUnitario < 0) {
+    if (!productoId || cantidad <= 0 || (puedeVerFinanzas && costoUnitario < 0)) {
       setError("Selecciona producto, cantidad y costo unitario validos.");
       return;
     }
@@ -978,16 +981,16 @@ export default function InventarioMovimientos() {
         producto_id: productoId,
         tipo_movimiento: entradaForm.tipo_movimiento as "entrada" | "devolucion",
         cantidad,
-        costo_unitario: costoUnitario,
-        moneda_id: Number(entradaForm.moneda_id || 1),
+        costo_unitario: puedeVerFinanzas ? costoUnitario : undefined,
+        moneda_id: puedeVerFinanzas ? Number(entradaForm.moneda_id || 1) : undefined,
         proveedor_id: entradaForm.proveedor_id ? Number(entradaForm.proveedor_id) : null,
         proveedor: entradaForm.proveedor,
-        documento_tipo: "factura",
+        documento_tipo: puedeVerFinanzas ? "factura" : undefined,
         documento_numero: entradaForm.documento_numero,
         fecha_documento: entradaForm.fecha_documento,
         observacion: entradaForm.observacion,
         series,
-        factura,
+        factura: puedeVerFinanzas ? factura : null,
       });
       setEntradaModalOpen(false);
       setEntradaForm({
@@ -1192,7 +1195,7 @@ export default function InventarioMovimientos() {
   };
 
   const canActualizarDocumentoMovimiento = (movimiento: InventarioMovimiento) =>
-    ["entrada", "devolucion"].includes(movimiento.tipo_movimiento);
+    puedeVerFinanzas && ["entrada", "devolucion"].includes(movimiento.tipo_movimiento);
 
   const openDocumentoMovimientoModal = (movimiento: InventarioMovimiento) => {
     setDocumentoMovimientoModal(movimiento);
@@ -2215,7 +2218,7 @@ export default function InventarioMovimientos() {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-gray-600">
+              {puedeVerFinanzas && (<label className="text-sm font-semibold text-gray-600">
                 Costo unitario (sin IGV)
                 <input
                   type="number"
@@ -2225,9 +2228,9 @@ export default function InventarioMovimientos() {
                   onChange={(event) => handleEntradaChange("costo_unitario", event.target.value)}
                   className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700 outline-none"
                 />
-              </label>
+              </label>)}
 
-              <label className="text-sm font-semibold text-gray-600">
+              {puedeVerFinanzas && (<label className="text-sm font-semibold text-gray-600">
                 Moneda de compra
                 <select
                   value={entradaForm.moneda_id}
@@ -2240,7 +2243,7 @@ export default function InventarioMovimientos() {
                     </option>
                   ))}
                 </select>
-              </label>
+              </label>)}
 
               <label className="text-sm font-semibold text-gray-600">
                 Proveedor
@@ -2328,7 +2331,7 @@ export default function InventarioMovimientos() {
               )}
 
               <label className="text-sm font-semibold text-gray-600">
-                {entradaEsDevolucion ? "Numero documento devolucion" : "Numero de factura"}
+                {entradaEsDevolucion ? "Numero documento devolucion" : (puedeVerFinanzas ? "Numero de factura" : "Número de documento")}
                 <input
                   value={entradaForm.documento_numero}
                   onChange={(event) => handleEntradaChange("documento_numero", event.target.value)}
@@ -2337,7 +2340,7 @@ export default function InventarioMovimientos() {
               </label>
 
               <label className="text-sm font-semibold text-gray-600">
-                {entradaEsDevolucion ? "Fecha devolucion" : "Fecha factura"}
+                {entradaEsDevolucion ? "Fecha devolucion" : (puedeVerFinanzas ? "Fecha factura" : "Fecha del documento")}
                 <input
                   type="date"
                   value={entradaForm.fecha_documento}
@@ -2346,7 +2349,7 @@ export default function InventarioMovimientos() {
                 />
               </label>
 
-              <label className="text-sm font-semibold text-gray-600">
+              {puedeVerFinanzas && (<label className="text-sm font-semibold text-gray-600">
                 {entradaEsDevolucion ? "Archivo devolucion" : "Archivo factura"}
                 <div className="mt-1 flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700">
                   <Upload className="h-4 w-4 text-gray-400" />
@@ -2374,7 +2377,7 @@ export default function InventarioMovimientos() {
                     </button>
                   </div>
                 )}
-              </label>
+              </label>)}
 
               <label className="text-sm font-semibold text-gray-600 md:col-span-2">
                 Series ingresadas
