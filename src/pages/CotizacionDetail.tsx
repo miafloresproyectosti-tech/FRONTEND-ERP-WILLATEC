@@ -2175,7 +2175,7 @@ export function CotizacionDetail() {
 
     // NO enviar cotizacion_id en items - el backend lo asigna automáticamente del URL
     const itemsLimpios = itemsCalculados.map(({ cotizacion_id, ...item }) => {
-      const proveedores = item.tipo === 'externo' ? normalizeItemProveedores(item) : [];
+      const proveedores = normalizeItemProveedores(item);
       const primaryProveedor = getPrimaryProveedor(proveedores);
 
       return {
@@ -2450,7 +2450,7 @@ export function CotizacionDetail() {
       } as any);
       return;
     }
-    const proveedores = itemForm.tipo === 'externo' ? normalizeItemProveedores(itemForm) : [];
+    const proveedores = normalizeItemProveedores(itemForm);
     const primaryProveedor = getPrimaryProveedor(proveedores);
 
     // ===== NUEVO ITEM =====
@@ -2542,7 +2542,7 @@ export function CotizacionDetail() {
       return;
     }
 
-    const proveedores = itemForm.tipo === 'externo' ? normalizeItemProveedores(itemForm) : [];
+    const proveedores = normalizeItemProveedores(itemForm);
     const primaryProveedor = getPrimaryProveedor(proveedores);
 
     setItems((prev) =>

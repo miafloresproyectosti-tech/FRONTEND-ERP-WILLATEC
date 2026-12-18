@@ -1,3 +1,4 @@
+import { ListViewToggle, useListView, type ListView } from "../components/layout/ListViewToggle";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import type { ChangeEvent } from "react";
@@ -648,6 +649,7 @@ const hasOcDocument = (oc: OcEmitida | OcRecibida, key: string) =>
   Boolean(toDocumentUrl(pickDocumentValue(oc as any, key)));
 
 export default function OrdenesCompraPage() {
+  const [viewMode, setViewMode] = useListView("ordenes-compra");
   const { user } = useAuth();
   const { addNotification, showToast } = useNotifications();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -2405,6 +2407,7 @@ export default function OrdenesCompraPage() {
             >
               <RefreshCw size={16} /> Actualizar
             </button>
+            <ListViewToggle view={viewMode} onChange={setViewMode} />
           </div>
         </div>
 
@@ -2416,6 +2419,7 @@ export default function OrdenesCompraPage() {
             </div>
           ) : activeTab === "emitidas" ? (
             <EmitidasTable
+              viewMode={viewMode}
               rows={emitidas}
               onView={handleViewEmitida}
               onEdit={handleEditEmitida}
@@ -2426,6 +2430,7 @@ export default function OrdenesCompraPage() {
             />
           ) : (
             <RecibidasTable
+              viewMode={viewMode}
               rows={recibidas}
               onView={handleViewRecibida}
               onDocuments={openDocumentModal}
@@ -3676,6 +3681,7 @@ function InfoLine({ label, value }: { label: string; value: string }) {
 
 function EmitidasTable({
   rows,
+  viewMode,
   onView,
   onEdit,
   onDocuments,
@@ -3684,6 +3690,7 @@ function EmitidasTable({
   canUploadDocuments,
 }: {
   rows: OcEmitida[];
+  viewMode?: ListView;
   onView: (oc: OcEmitida) => void;
   onEdit: (oc: OcEmitida) => void;
   onDocuments: (oc: OcEmitida) => void;
@@ -3693,7 +3700,7 @@ function EmitidasTable({
 }) {
   return (
     <>
-      <div className="grid gap-3 p-4 lg:hidden">
+      <div className={viewMode === "table" ? "hidden" : viewMode === "cards" ? "grid gap-3 p-4 md:grid-cols-2" : "grid gap-3 p-4 lg:hidden"}>
         {rows.length ? (
           rows.map((oc) => (
             <div
@@ -3796,7 +3803,7 @@ function EmitidasTable({
         )}
       </div>
 
-      <div className="hidden overflow-x-auto lg:block">
+      <div className={viewMode === "cards" ? "hidden" : viewMode === "table" ? "overflow-x-auto" : "hidden overflow-x-auto lg:block"}>
         <table className="w-full min-w-[980px]">
           <thead className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
             <tr>
@@ -3901,6 +3908,7 @@ function EmitidasTable({
 
 function RecibidasTable({
   rows,
+  viewMode,
   onView,
   onDocuments,
   onCancel,
@@ -3911,6 +3919,7 @@ function RecibidasTable({
   canCancelOc,
 }: {
   rows: OcRecibida[];
+  viewMode?: ListView;
   onView: (oc: OcRecibida) => void;
   onDocuments: (oc: OcRecibida) => void;
   onCancel: (oc: OcRecibida) => void;
@@ -3927,7 +3936,7 @@ function RecibidasTable({
 }) {
   return (
     <>
-      <div className="grid gap-3 p-4 lg:hidden">
+      <div className={viewMode === "table" ? "hidden" : viewMode === "cards" ? "grid gap-3 p-4 md:grid-cols-2" : "grid gap-3 p-4 lg:hidden"}>
         {rows.length ? (
           rows.map((oc) => (
             <div
@@ -4078,7 +4087,7 @@ function RecibidasTable({
         )}
       </div>
 
-      <div className="hidden overflow-x-auto lg:block">
+      <div className={viewMode === "cards" ? "hidden" : viewMode === "table" ? "overflow-x-auto" : "hidden overflow-x-auto lg:block"}>
         <table className="w-full min-w-[1180px]">
           <thead className="border-b border-slate-200 bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
             <tr>

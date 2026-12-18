@@ -1478,8 +1478,8 @@ export function ItemFormModal({
             )}
           </div>
 
-          {/* Proveedores - solo si es personalizado */}
-          {itemForm.tipo === "externo" && (
+          {/* Proveedores */}
+          {(itemForm.tipo === "externo" || itemForm.tipo === "catalogo") && (
             <>
               <hr className="border-gray-200 my-2" />
               <div>

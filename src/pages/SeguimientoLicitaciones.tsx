@@ -1,10 +1,9 @@
+import { ListViewToggle, useListView } from "../components/layout/ListViewToggle";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
   Eye,
   FileSpreadsheet,
-  LayoutGrid,
-  List,
   LockOpen,
   Loader2,
   Pencil,
@@ -269,7 +268,7 @@ export default function SeguimientoLicitaciones() {
   const [soloUrgentes, setSoloUrgentes] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
+  const [viewMode, setViewMode] = useListView("oportunidades");
   const [modalOpen, setModalOpen] = useState(false);
   const [newOpportunityType, setNewOpportunityType] = useState<OportunidadTipo>("privado");
   const [editing, setEditing] = useState<Oportunidad | null>(null);
@@ -1922,24 +1921,7 @@ export default function SeguimientoLicitaciones() {
             <option value="sin_asignar">Sin asignar</option>
             {ejecutivos.map((ejecutivo) => <option key={ejecutivo.id} value={ejecutivo.id}>{ejecutivo.nombre}</option>)}
           </select>
-          <div className="inline-flex h-10 w-full rounded-lg border border-slate-300 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900 md:col-span-2 xl:col-span-1 xl:w-auto">
-            <button
-              type="button"
-              onClick={() => setViewMode("table")}
-              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold xl:flex-none ${viewMode === "table" ? "bg-blue-600 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"}`}
-              title="Vista tabla"
-            >
-              <List className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("cards")}
-              className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold xl:flex-none ${viewMode === "cards" ? "bg-blue-600 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"}`}
-              title="Vista tarjetas"
-            >
-              <LayoutGrid className="h-4 w-4" />
-            </button>
-          </div>
+          <ListViewToggle view={viewMode} onChange={setViewMode} breakpoint="xl" />
         </div>
       </div>
 
@@ -1955,7 +1937,7 @@ export default function SeguimientoLicitaciones() {
             </span>
           )}
         </div>
-        <div className={`grid min-w-0 max-w-full gap-3 p-3 ${viewMode === "cards" ? "md:grid-cols-2 2xl:grid-cols-3" : "xl:hidden"}`}>
+        <div className={`min-w-0 max-w-full gap-3 p-3 ${viewMode === "cards" ? "grid md:grid-cols-2 2xl:grid-cols-3" : viewMode === "table" ? "hidden" : "grid xl:hidden"}`}>
           {isInitialLoading ? (
             Array.from({ length: 4 }).map((_, index) => (
               <div key={index} className="h-44 animate-pulse rounded-xl bg-slate-100 dark:bg-slate-900" />
@@ -2067,7 +2049,7 @@ export default function SeguimientoLicitaciones() {
             </div>
           )}
         </div>
-        <div className={`${viewMode === "cards" ? "hidden" : "hidden overflow-x-auto xl:block"}`}>
+        <div className={`${viewMode === "cards" ? "hidden" : viewMode === "table" ? "overflow-x-auto" : "hidden overflow-x-auto xl:block"}`}>
           <table className="min-w-[1180px] w-full">
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wide dark:border-slate-800 dark:bg-slate-900">
               <tr>

@@ -1,3 +1,4 @@
+import { ListViewToggle, useListView } from "../components/layout/ListViewToggle";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -18,8 +19,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Users,
-  LayoutGrid,
-  List,
   Briefcase,
   Globe2,
 } from "lucide-react";
@@ -262,7 +261,7 @@ export default function Cotizaciones() {
   const [ejecutivoOptions, setEjecutivoOptions] = useState<EjecutivoOption[]>([]);
   const [totalPorEstado, setTotalPorEstado] = useState<Record<EstadoResumenKey, number>>(EMPTY_TOTAL_POR_ESTADO);
   const [totalModificacionesPendientes, setTotalModificacionesPendientes] = useState(0);
-  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
+  const [viewMode, setViewMode] = useListView("cotizaciones");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCotizaciones, setTotalCotizaciones] = useState(0);
@@ -1075,25 +1074,7 @@ export default function Cotizaciones() {
               </select>
             </label>
 
-            <div className="inline-flex h-11 w-full rounded-xl border border-slate-300 bg-white p-1 dark:border-slate-700 dark:bg-slate-900 xl:col-span-4 2xl:col-span-1 2xl:w-auto">
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg transition xl:w-10 xl:flex-none ${viewMode === "table" ? "bg-blue-600 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"}`}
-                title="Vista tabla"
-              >
-                <List className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={()=> setViewMode("cards")}
-                className={`inline-flex h-9 flex-1 items-center justify-center rounded-lg transition xl:w-10 xl:flex-none ${viewMode === "cards" ? "bg-blue-600 text-white shadow-sm" : "text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"}`}
-                title="Vista tarjetas"
-              >
-                <LayoutGrid className="h-4 w-4" />
-              </button>
-            </div>
-
+            <ListViewToggle view={viewMode} onChange={setViewMode} />
           </div>
         </div>
 
@@ -1105,7 +1086,7 @@ export default function Cotizaciones() {
             </div>
           ) : (
             <>
-            <div className={`grid min-w-0 max-w-full gap-3 p-3 sm:p-4 ${viewMode === "cards" ? "md:grid-cols-2 2xl:grid-cols-3" : "lg:hidden"}`}>
+            <div className={`min-w-0 max-w-full gap-3 p-3 sm:p-4 ${viewMode === "cards" ? "grid md:grid-cols-2 2xl:grid-cols-3" : viewMode === "table" ? "hidden" : "grid lg:hidden"}`}>
               {paginatedCotizaciones.length > 0 ? (
                 paginatedCotizaciones.map((cotizacion) => {
                   const cotizacionListItem = cotizacion as CotizacionListItem;
@@ -1241,7 +1222,7 @@ export default function Cotizaciones() {
               )}
             </div>
 
-            <div className={`${viewMode === "cards" ? "hidden" : "hidden overflow-x-auto lg:block"}`}>
+            <div className={`${viewMode === "cards" ? "hidden" : viewMode === "table" ? "overflow-x-auto" : "hidden overflow-x-auto lg:block"}`}>
             <table className="w-full min-w-[1120px] table-fixed">
               <colgroup>
                 <col className="w-[24%]" />

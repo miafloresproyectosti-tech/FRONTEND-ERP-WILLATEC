@@ -208,6 +208,7 @@ export interface ProductoExterno {
     ultimo_precio_venta?: number | string | null;
     ultima_fecha_cotizacion?: string | null;
     ultimo_cotizacion_item?: {
+        imagen?: string | null;
         nota?: string | null;
         proveedores?: CotizacionItem["proveedores"];
         cotizacion?: {
@@ -431,7 +432,7 @@ function plantillaIncluyeIgvFromPayload(
 }
 
 function normalizeProductoExterno(item: ProductoExterno): CotizacionItem {
-    const rawImage = item.imagen_url || item.imagen || item.imagen_path;
+    const rawImage = item.ultimo_cotizacion_item?.imagen || item.imagen_url || item.imagen || item.imagen_path;
     const imageUrl = normalizeStorageImageUrl(rawImage);
     const costoBase = Number(item.costo_base_referencial || 0);
     const ultimoPrecioVenta = item.ultimo_precio_venta === null || item.ultimo_precio_venta === undefined

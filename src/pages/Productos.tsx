@@ -1,3 +1,4 @@
+import { ListViewToggle, useListView } from "../components/layout/ListViewToggle";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -381,6 +382,7 @@ const convertExternalItemValue = (
 };
 
 export default function Productos() {
+  const [viewMode, setViewMode] = useListView("productos");
   const { addNotification, showToast } = useNotifications();
   const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
@@ -1795,6 +1797,7 @@ export default function Productos() {
         )}
       </div>
 
+      {(isStockTab || activeTab === "externos") && <div className="flex justify-end"><ListViewToggle view={viewMode} onChange={setViewMode} breakpoint="xl" /></div>}
       {/* BUSCADOR */}
       {(isStockTab || activeTab === "externos") && (
         <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-4">
@@ -1952,12 +1955,12 @@ export default function Productos() {
       {/* TABLA */}
       <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
         {(isStockTab ? loading : externalLoading) ? (
-          <div className="flex items-center justify-center gap-3 px-6 py-12 text-gray-500 xl:hidden">
+          <div className={viewMode === "table" ? "hidden" : viewMode === "cards" ? "flex items-center justify-center gap-3 px-6 py-12 text-gray-500" : "flex items-center justify-center gap-3 px-6 py-12 text-gray-500 xl:hidden"}>
             <Loader2 className="animate-spin" size={18} />
             Cargando productos...
           </div>
         ) : tableItems.length > 0 ? (
-          <div className="grid min-w-0 gap-3 p-3 sm:p-4 xl:hidden">
+          <div className={viewMode === "table" ? "hidden" : viewMode === "cards" ? "grid min-w-0 gap-3 p-3 sm:p-4 md:grid-cols-2" : "grid min-w-0 gap-3 p-3 sm:p-4 xl:hidden"}>
             {tableItems.map((item: any) => {
               const itemImage = resolveItemImageUrl(
                 item.imagen_url,
@@ -2333,7 +2336,7 @@ export default function Productos() {
             })}
           </div>
         ) : (
-          <div className="px-6 py-12 text-center text-gray-500 xl:hidden">
+          <div className={viewMode === "table" ? "hidden" : viewMode === "cards" ? "px-6 py-12 text-center text-gray-500" : "px-6 py-12 text-center text-gray-500 xl:hidden"}>
             {isStockTab
               ? searchTerm
                 ? "No se encontraron productos"
@@ -2342,7 +2345,7 @@ export default function Productos() {
           </div>
         )}
 
-        <div className="hidden overflow-x-auto xl:block">
+        <div className={viewMode === "cards" ? "hidden" : viewMode === "table" ? "overflow-x-auto" : "hidden overflow-x-auto xl:block"}>
           <table className="w-full min-w-[1160px] table-fixed">
             <colgroup>
               {isStockTab ? (

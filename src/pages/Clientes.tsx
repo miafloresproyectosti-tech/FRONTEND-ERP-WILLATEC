@@ -1,3 +1,4 @@
+import { ListViewToggle, useListView } from "../components/layout/ListViewToggle";
 import { useState, useEffect } from "react";
 import { useAuth } from "../AuthContext";
 import {
@@ -59,6 +60,7 @@ const monedaOptions = [
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Clientes() {
+  const [viewMode, setViewMode] = useListView("clientes");
   const { addNotification, showToast } = useNotifications();
   const { hasPermission } = useAuth();
   const canCreateCliente = hasPermission("clientes.crear");
@@ -464,15 +466,16 @@ export default function Clientes() {
       </div>
       </div>
 
+      <div className="flex justify-end"><ListViewToggle view={viewMode} onChange={setViewMode} /></div>
       {/* Tabla */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         {loading ? (
-          <div className="flex items-center justify-center gap-3 px-6 py-12 text-gray-500 lg:hidden">
+          <div className={viewMode === "table" ? "hidden" : viewMode === "cards" ? "flex items-center justify-center gap-3 px-6 py-12 text-gray-500" : "flex items-center justify-center gap-3 px-6 py-12 text-gray-500 lg:hidden"}>
             <Loader2 className="animate-spin" size={18} />
             Cargando clientes...
           </div>
         ) : currentItems.length > 0 ? (
-          <div className="grid gap-3 p-4 lg:hidden">
+          <div className={viewMode === "table" ? "hidden" : viewMode === "cards" ? "grid gap-3 p-4 md:grid-cols-2" : "grid gap-3 p-4 lg:hidden"}>
             {currentItems.map((cliente) => (
               <div key={cliente.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md">
                 <div className="flex items-start justify-between gap-3">
@@ -542,12 +545,12 @@ export default function Clientes() {
             ))}
           </div>
         ) : (
-          <div className="px-6 py-12 text-center text-gray-500 lg:hidden">
+          <div className={viewMode === "table" ? "hidden" : viewMode === "cards" ? "px-6 py-12 text-center text-gray-500" : "px-6 py-12 text-center text-gray-500 lg:hidden"}>
             {searchTerm || filterEstado !== "todos" || filterTipoCliente !== "todos" || filterFormaPago !== "todos" ? "No se encontraron clientes" : "No hay clientes"}
           </div>
         )}
 
-        <div className="hidden overflow-x-auto lg:block">
+        <div className={viewMode === "cards" ? "hidden" : viewMode === "table" ? "overflow-x-auto" : "hidden overflow-x-auto lg:block"}>
         <table className="w-full min-w-[1060px] table-fixed">
           <colgroup>
             <col className="w-[16%]" />
