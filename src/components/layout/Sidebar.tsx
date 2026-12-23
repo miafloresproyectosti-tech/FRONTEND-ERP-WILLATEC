@@ -1,3 +1,4 @@
+import { hasAnyExactPermission, purchaseOperationRoles } from "../../utils/permissions";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -576,14 +577,14 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
 
                 {purchasesOpen && (
                   <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-gray-800 pl-2">
-                    <Link
+                    {hasAnyExactPermission(user, "ordenes_compra.requerimientos") && (<Link
                       to="/compras/requerimientos"
                       onClick={closeMobile}
                       className={subItemClass("/compras/requerimientos")}
                     >
                       <ClipboardList size={18} />
                       Requerimientos
-                    </Link>
+                    </Link>)}
 
                     <Link
                       to="/compras"
@@ -594,23 +595,23 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
                       Órdenes a proveedores
                     </Link>
 
-                    <Link
+                    {purchaseOperationRoles.includes(user?.role ?? "") && (<Link
                       to="/compras/sobrecompras"
                       onClick={closeMobile}
                       className={subItemClass("/compras/sobrecompras")}
                     >
                       <ShieldCheck size={18} />
                       Sobrecompras
-                    </Link>
+                    </Link>)}
 
-                    <Link
+                    {hasAnyExactPermission(user, "contabilidad.alertas", "compras") && (<Link
                       to="/operaciones/alertas"
                       onClick={closeMobile}
                       className={subItemClass("/operaciones/alertas")}
                     >
                       <ShieldCheck size={18} />
                       Alertas
-                    </Link>
+                    </Link>)}
                   </div>
                 )}
               </div>
@@ -646,41 +647,41 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
 
                 {accountingOpen && (
                   <div className="ml-2 mt-1.5 flex flex-col gap-1 border-l border-gray-800 pl-2">
-                    <Link
+                    {hasAnyExactPermission(user, "contabilidad.comprobantes", "contabilidad") && (<Link
                       to="/contabilidad/comprobantes"
                       onClick={closeMobile}
                       className={subItemClass("/contabilidad/comprobantes")}
                     >
                       <Receipt size={18} />
                       Comprobantes
-                    </Link>
+                    </Link>)}
 
-                    <Link
+                    {hasAnyExactPermission(user, "contabilidad.cxp", "contabilidad") && (<Link
                       to="/contabilidad/cuentas-por-pagar"
                       onClick={closeMobile}
                       className={subItemClass("/contabilidad/cuentas-por-pagar")}
                     >
                       <HandCoins size={18} />
                       Compras
-                    </Link>
+                    </Link>)}
 
-                    <Link
+                    {hasAnyExactPermission(user, "contabilidad.cxc", "contabilidad") && (<Link
                       to="/contabilidad/cuentas-por-cobrar"
                       onClick={closeMobile}
                       className={subItemClass("/contabilidad/cuentas-por-cobrar")}
                     >
                       <Landmark size={18} />
                       Ventas
-                    </Link>
+                    </Link>)}
 
-                    <Link
+                    {hasAnyExactPermission(user, "contabilidad.cheques") && (<Link
                       to="/contabilidad/cheques"
                       onClick={closeMobile}
                       className={subItemClass("/contabilidad/cheques")}
                     >
                       <HandCoins size={18} />
                       Cheques
-                    </Link>
+                    </Link>)}
                   </div>
                 )}
               </div>

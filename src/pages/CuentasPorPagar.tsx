@@ -1,3 +1,4 @@
+import { hasAnyExactPermission } from "../utils/permissions";
 import HistorialFinanciero from "../components/contabilidad/HistorialFinanciero";
 import CuotasFinancieras, { type AsignacionCuota } from "../components/contabilidad/CuotasFinancieras";
 import { useEffect, useRef, useState } from "react";
@@ -29,10 +30,10 @@ const dueSourceLabel: Record<string, string> = {
 const formatDate = (value?: string | null) => value ? new Date(`${value}T00:00:00`).toLocaleDateString("es-PE") : "-";
 
 export default function CuentasPorPagar() {
-  const { hasPermission } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const canWrite = hasPermission("contabilidad.cxp.pagos") || hasPermission("contabilidad.cxp") || hasPermission("contabilidad");
-  const canManageCheques = hasPermission("contabilidad.cheques") || hasPermission("contabilidad");
+  const canWrite = hasAnyExactPermission(user, "contabilidad.cxp.pagos", "contabilidad.cxp", "contabilidad");
+  const canManageCheques = hasAnyExactPermission(user, "contabilidad.cheques");
   const [rows, setRows] = useState<CuentaPorPagar[]>([]);
   const [detail, setDetail] = useState<CuentaPorPagar | null>(null);
   const [loading, setLoading] = useState(false);

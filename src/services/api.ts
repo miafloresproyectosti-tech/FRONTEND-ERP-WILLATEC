@@ -65,6 +65,10 @@ api.interceptors.response.use(
         const status = error?.response?.status;
         const contentType = String(error?.response?.headers?.["content-type"] || "").toLowerCase();
         const responseData = error?.response?.data;
+        if (status === 403 && typeof responseData?.message === "string" &&
+            /^User does not have the right (permissions?|roles?)\.?$/i.test(responseData.message)) {
+            responseData.message = "No tienes permiso para realizar esta operación.";
+        }
         const looksLikeMaintenancePage = isMaintenanceDocument(responseData, contentType);
         const isBackgroundRequest = isBackgroundAlertRequest(error?.config?.url);
 

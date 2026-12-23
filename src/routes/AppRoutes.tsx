@@ -1,3 +1,4 @@
+import { purchaseOperationRoles } from "../utils/permissions";
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
@@ -349,7 +350,7 @@ export default function AppRoutes() {
           <Route
             path="/compras/requerimientos"
             element={
-              <ProtectedRoute requiredPermission="compras">
+              <ProtectedRoute anyExactPermission={["ordenes_compra.requerimientos"]}>
                 <RequerimientosCompra />
               </ProtectedRoute>
             }
@@ -374,7 +375,7 @@ export default function AppRoutes() {
           />
 
           <Route path="/ordenes-compra/atenciones" element={<Navigate to="/ordenes-compra" replace />} />
-          <Route path="/compras/sobrecompras" element={<ProtectedRoute requiredPermission="compras"><SolicitudesSobrecompra /></ProtectedRoute>} />
+          <Route path="/compras/sobrecompras" element={<ProtectedRoute allowedRoles={purchaseOperationRoles}><SolicitudesSobrecompra /></ProtectedRoute>} />
 
           <Route
             path="/proveedores"
@@ -388,7 +389,7 @@ export default function AppRoutes() {
           <Route
             path="/contabilidad/comprobantes"
             element={
-              <ProtectedRoute requiredPermission="contabilidad">
+              <ProtectedRoute anyExactPermission={["contabilidad.comprobantes", "contabilidad"]}>
                 <Comprobantes />
               </ProtectedRoute>
             }
@@ -397,7 +398,7 @@ export default function AppRoutes() {
           <Route
             path="/contabilidad/cuentas-por-pagar"
             element={
-              <ProtectedRoute requiredPermission="contabilidad">
+              <ProtectedRoute anyExactPermission={["contabilidad.cxp", "contabilidad"]}>
                 <CuentasPorPagar />
               </ProtectedRoute>
             }
@@ -406,7 +407,7 @@ export default function AppRoutes() {
           <Route
             path="/contabilidad/cuentas-por-cobrar"
             element={
-              <ProtectedRoute requiredPermission="contabilidad">
+              <ProtectedRoute anyExactPermission={["contabilidad.cxc", "contabilidad"]}>
                 <CuentasPorCobrar />
               </ProtectedRoute>
             }
@@ -415,7 +416,7 @@ export default function AppRoutes() {
           <Route
             path="/contabilidad/cheques"
             element={
-              <ProtectedRoute requiredPermission="contabilidad">
+              <ProtectedRoute anyExactPermission={["contabilidad.cheques"]}>
                 <Cheques />
               </ProtectedRoute>
             }
@@ -424,7 +425,7 @@ export default function AppRoutes() {
           <Route
             path="/operaciones/alertas"
             element={
-              <ProtectedRoute requiredPermission="compras">
+              <ProtectedRoute anyExactPermission={["contabilidad.alertas", "compras"]}>
                 <AlertasOperativas />
               </ProtectedRoute>
             }

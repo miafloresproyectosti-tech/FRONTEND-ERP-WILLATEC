@@ -118,3 +118,16 @@ export const rolePermissions: Record<UserRole, string[]> = {
     "proveedores"
   ]
 };
+
+export const purchaseOperationRoles = ["SUPERADMIN", "ADMIN", "LOGISTICA", "VENTAS"];
+
+export function hasAnyExactPermission(
+  user: { role?: string | null; permissions?: readonly string[] } | null,
+  ...permissions: string[]
+): boolean {
+  return Boolean(user && (
+    normalizeRole(user.role) === "SUPERADMIN" ||
+    user.permissions?.includes("*") ||
+    permissions.some((permission) => user.permissions?.includes(permission))
+  ));
+}
