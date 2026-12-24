@@ -24,6 +24,7 @@ export interface CompraItem {
   requerimiento_compra_item_id?: number | null;
   oc_emitida_item_id?: number | null;
   producto_id?: number | null;
+  producto?: { id: number; controla_series?: boolean | null } | null;
   producto_externo_id?: number | null;
   descripcion: string;
   cantidad: number | string;

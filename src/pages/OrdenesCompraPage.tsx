@@ -3198,6 +3198,12 @@ export default function OrdenesCompraPage() {
       {selectedOc && (
         <DetailModal
           oc={selectedOc}
+          onRefreshRecibida={async (id) => {
+            const actual = await getOcRecibida(id);
+            setSelectedOc((abierta) => abierta?.id === id && !("proveedor" in abierta) ? actual : abierta);
+            void loadRecibidas(recibidasPagination.page);
+            return actual;
+          }}
           loading={loadingDetail}
           updatingItemOc={updatingItemOc}
           canEditOc={
@@ -4602,6 +4608,7 @@ function EmptyRow({
 function DetailModal({
   oc,
   loading,
+  onRefreshRecibida,
   updatingItemOc,
   canEditOc,
   onClose,
@@ -4618,6 +4625,7 @@ function DetailModal({
 }: {
   oc: OcEmitida | OcRecibida;
   loading: boolean;
+  onRefreshRecibida: (id: number) => Promise<OcRecibida>;
   updatingItemOc: number | null;
   canEditOc: boolean;
   onClose: () => void;
@@ -4842,7 +4850,7 @@ function DetailModal({
               )}
             </div>
           </div>
-          {!isEmitida && <OcAtencionesPanel oc={oc as OcRecibida} />}
+          {!isEmitida && !loading && <OcAtencionesPanel key={oc.id} oc={oc as OcRecibida} onChanged={() => onRefreshRecibida(oc.id)} />}
           <div className="rounded-xl border border-gray-200 dark:border-slate-800">
             <div className="border-b border-gray-200 p-4 font-semibold text-slate-800 dark:border-slate-800 dark:text-white">
               Items
@@ -4901,7 +4909,7 @@ function DetailModal({
                       oc as OcRecibida,
                     );
                     const hasProductoInterno = Boolean(
-                      (item as OcRecibidaItem).cotizacion_item?.producto_id,
+                      item.producto_inventario_id ?? item.cotizacion_item?.producto_id,
                     );
                     const hasRequirementForItem =
                       !isEmitida &&
@@ -4947,7 +4955,7 @@ function DetailModal({
                                 )}
                             </div>
                           )}
-                          {!isEmitida && availableSeries.length > 0 && (
+                          {!isEmitida && item.cantidad_preparable == null && availableSeries.length > 0 && (
                             <div className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3">
                               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-xs font-bold text-blue-900">
@@ -5077,52 +5085,22 @@ function DetailModal({
                         ) : (
                           <>
                             <td className="px-4 py-3">
-                              <label className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(item.comprado)}
-                                  disabled
-                                  onChange={(event) =>
-                                    onToggleItem(
-                                      oc as OcRecibida,
-                                      item as OcRecibidaItem,
-                                      "comprado",
-                                      event.target.checked,
-                                    )
-                                  }
-                                  title="Se marca automaticamente cuando el item tiene producto interno reservado con stock suficiente"
-                                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                                />
-                                {item.comprado ? "Si" : "No"}
-                              </label>
+                              {item.entregado || (item.stock_cubierto ?? item.comprado) ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+                                  <CheckCircle size={15} />{item.entregado ? "Entregado" : Number(item.cantidad_pendiente_preparacion) === 0 ? "En preparación" : "Cubierto"}
+                                </span>
+                              ) : (
+                                <span className="inline-block rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                                  {!hasProductoInterno ? "Sin vínculo interno" : Number(item.cantidad_preparable) > 0
+                                    ? "Parcial: " + item.cantidad_preparable + " de " + item.cantidad_pendiente_preparacion
+                                    : "Sin disponibilidad"}
+                                </span>
+                              )}
                             </td>
                             <td className="px-4 py-3">
-                              <label className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(item.entregado)}
-                                  disabled
-                                  onChange={(event) =>
-                                    onToggleItem(
-                                      oc as OcRecibida,
-                                      item as OcRecibidaItem,
-                                      "entregado",
-                                      event.target.checked,
-                                    )
-                                  }
-                                  title={
-                                    itemHasSoldSeries
-                                      ? "Este item ya registro salida de series vendidas"
-                                      : !item.comprado
-                                        ? "Primero debe tener stock asegurado"
-                                        : canEditOc
-                                          ? "Marcar entregado"
-                                          : "Solo el usuario que registro esta OC puede editarla"
-                                  }
-                                  className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                                />
-                                {item.entregado ? "Si" : "No"}
-                              </label>
+                              <span className={item.entregado ? "font-semibold text-emerald-700" : "text-slate-500"}>
+                                {item.entregado ? "Sí" : "Pendiente"}
+                              </span>
                             </td>
                           </>
                         )}

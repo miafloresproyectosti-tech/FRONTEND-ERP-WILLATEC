@@ -147,6 +147,11 @@ export interface OcRecibidaItem {
   descripcion?: string;
   producto?: string;
   cantidad_recibida?: number | string;
+  producto_inventario_id?: number | null;
+  stock_cubierto?: boolean;
+  cantidad_preparable?: number;
+  cantidad_pendiente_preparacion?: number;
+  cantidad_reservada_propia?: number;
   comprado?: boolean;
   entregado?: boolean;
   cotizacion_item?: {
@@ -155,6 +160,7 @@ export interface OcRecibidaItem {
     producto?: {
       id?: number;
       nombre?: string | null;
+      controla_series?: boolean;
       series?: {
         id: number;
         producto_id?: number;

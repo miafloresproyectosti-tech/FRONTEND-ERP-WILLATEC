@@ -595,6 +595,15 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
                       Órdenes a proveedores
                     </Link>
 
+                    <Link
+                      to="/compras/recepciones"
+                      onClick={closeMobile}
+                      className={subItemClass("/compras/recepciones")}
+                    >
+                      <Package size={18} />
+                      Recepciones
+                    </Link>
+
                     {purchaseOperationRoles.includes(user?.role ?? "") && (<Link
                       to="/compras/sobrecompras"
                       onClick={closeMobile}
@@ -625,7 +634,7 @@ export default function Sidebar({ mobile = false, onClose }: SidebarProps) {
               </Link>
             )}
 
-            {hasPermission("contabilidad") && (
+            {hasPermission("contabilidad" ) && (
               <div className="mt-2">
                 <button
                   type="button"

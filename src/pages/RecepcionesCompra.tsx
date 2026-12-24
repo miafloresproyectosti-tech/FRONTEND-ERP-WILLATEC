@@ -4,13 +4,16 @@ import { CheckCircle2, Eye, Loader2, PackageCheck, Search, XCircle } from "lucid
 import { getCompra, getCompras, type Compra } from "../services/compra.service";
 import {
   cancelarRecepcionCompra,
-  confirmarRecepcionCompra,
+
   createRecepcionCompra,
   getRecepcionCompra,
   getRecepcionesCompra,
   type RecepcionCompra,
 } from "../services/recepcionCompra.service";
 import { useAuth } from "../AuthContext";
+import RecepcionModal from "../components/compras/RecepcionModal";
+import { pendientesCompra } from "../components/compras/recepcion";
+import { hasAnyExactPermission, purchaseOperationRoles } from "../utils/permissions";
 
 const perPageOptions = [5, 10, 25, 50, 100];
 const estados = ["todos", "borrador", "confirmada", "cancelada"];
@@ -23,9 +26,9 @@ const money = (value: unknown, symbol = "S/") =>
 
 export default function RecepcionesCompra() {
   const requestId = useRef(0);
-  const { user, hasPermission } = useAuth();
-  const puedeVerFinanzas = hasPermission("contabilidad") || hasPermission("contabilidad.comprobantes");
-  const canWrite = ["SUPERADMIN", "ADMIN", "LOGISTICA", "VENTAS"].includes(user?.role || "");
+  const { user } = useAuth();
+  const puedeVerFinanzas = hasAnyExactPermission(user, "contabilidad", "contabilidad.comprobantes");
+  const canWrite = purchaseOperationRoles.includes(user?.role || "");
   const [rows, setRows] = useState<RecepcionCompra[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -36,9 +39,6 @@ export default function RecepcionesCompra() {
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [detail, setDetail] = useState<RecepcionCompra | null>(null);
-  const [detailQuantities, setDetailQuantities] = useState<Record<number, number>>({});
-  const [detailSeries, setDetailSeries] = useState<Record<number, string>>({});
-  const [receptionMeta, setReceptionMeta] = useState({ fecha_recepcion: new Date().toISOString().slice(0, 10), guia_remision_numero: "", factura_proveedor_numero: "", observacion: "" });
   const [modalOpen, setModalOpen] = useState(false);
   const [compraSearch, setCompraSearch] = useState("");
   const [comprasDisponibles, setComprasDisponibles] = useState<Compra[]>([]);
@@ -73,18 +73,16 @@ export default function RecepcionesCompra() {
   }, [page, perPage, search, estado]);
 
   const loadDetail = async (id: number) => {
-    const row = await getRecepcionCompra(id);
-    setDetail(row);
-    setDetailQuantities(
-      Object.fromEntries((row.items || []).map((item: any) => [Number(item.id), Number(item.cantidad || 0)])),
-    );
-    setDetailSeries(Object.fromEntries((row.items || []).map((item: any) => [Number(item.id), ""])));
-    setReceptionMeta({
-      fecha_recepcion: String(row.fecha_recepcion || new Date().toISOString().slice(0, 10)).slice(0, 10),
-      guia_remision_numero: row.guia_remision_numero || "",
-      factura_proveedor_numero: row.factura_proveedor_numero || "",
-      observacion: row.observacion || "",
-    });
+    if (actionId !== null) return;
+    setError("");
+    setActionId(id);
+    try {
+      setDetail(await getRecepcionCompra(id));
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "No se pudo cargar la recepción.");
+    } finally {
+      setActionId(null);
+    }
   };
 
   const loadComprasDisponibles = async () => {
@@ -98,7 +96,7 @@ export default function RecepcionesCompra() {
       setComprasDisponibles([...confirmadas.data, ...parciales.data]);
     } catch (err: any) {
       setComprasDisponibles([]);
-      setError(err?.response?.data?.message || "No se pudieron cargar las compras pendientes de recepcion.");
+      setModalError(err?.response?.data?.message || "No se pudieron cargar las compras pendientes de recepción.");
     } finally {
       setLoadingCompras(false);
     }
@@ -131,22 +129,26 @@ export default function RecepcionesCompra() {
   };
 
   const createDraft = async () => {
-    if (!compra?.id) return;
+    if (!compra?.id || !canWrite || saving) return;
+    const pendientes = pendientesCompra(compra.items ?? []);
+    if (!pendientes.length) {
+      setModalError("Esta compra ya no tiene productos pendientes de recepción.");
+      return;
+    }
     setSaving(true);
     setModalError("");
     try {
-      await createRecepcionCompra(compra.id, {
-        items: (compra.items || [])
-          .map((item) => ({
-            compra_item_id: item.id,
-            producto_id: item.producto_id,
-            descripcion: item.descripcion,
-            cantidad: Math.max(Number(item.cantidad || 0) - Number(item.cantidad_recibida || 0), 0),
-          }))
-          .filter((item) => item.cantidad > 0),
+      const draft = await createRecepcionCompra(compra.id, {
+        items: pendientes.map((item) => ({
+          compra_item_id: item.id,
+          producto_id: item.producto_id,
+          descripcion: item.descripcion,
+          cantidad: item.pendiente,
+        })),
       });
+      const recepcion = draft.items?.length ? draft : await getRecepcionCompra(draft.id);
       closeModal();
-      setCompra(null);
+      setDetail(recepcion);
       await fetchRows();
     } catch (err: any) {
       setModalError(
@@ -159,64 +161,17 @@ export default function RecepcionesCompra() {
     }
   };
 
-  const runAction = async (row: RecepcionCompra, action: "confirmar" | "cancelar") => {
-    if (!window.confirm(action === "confirmar" ? "Confirmar recepcion e ingresar stock?" : "Cancelar recepcion?")) return;
-    setSaving(true);
+  const cancelDraft = async (row: RecepcionCompra) => {
+    if (!canWrite || row.estado !== "borrador" || !window.confirm("¿Cancelar la recepción " + row.numero + "?")) return;
     setActionId(row.id);
-    setModalError("");
     try {
-      if (action === "confirmar") await confirmarRecepcionCompra(row.id);
-      else await cancelarRecepcionCompra(row.id);
-      await fetchRows();
-    } catch (err: any) {
-      setModalError(
-        err?.response?.data?.message ||
-          Object.values(err?.response?.data?.errors || {})?.flat()?.[0]?.toString() ||
-          "No se pudo completar la accion.",
-      );
-    } finally {
-      setSaving(false);
-      setActionId(null);
-    }
-  };
-
-  const confirmDetailReception = async () => {
-    if (!detail) return;
-    if (!window.confirm("Confirmar recepcion e ingresar stock con las cantidades indicadas?")) return;
-
-    for (const item of detail.items || []) {
-      const cantidad = Number(detailQuantities[Number(item.id)] ?? item.cantidad ?? 0);
-      const series = (detailSeries[Number(item.id)] || "").split(/\r?\n|,/).map((serie) => serie.trim()).filter(Boolean);
-      if (item.producto?.controla_series && series.length !== cantidad) {
-        setModalError(`${item.descripcion}: registra exactamente ${cantidad} serie(s).`);
-        return;
-      }
-    }
-
-    setSaving(true);
-    setActionId(detail.id);
-    setModalError("");
-    try {
-      await confirmarRecepcionCompra(detail.id, {
-        ...receptionMeta,
-        items: (detail.items || []).map((item: any) => ({
-          recepcion_item_id: item.id,
-          cantidad: Number(detailQuantities[Number(item.id)] ?? item.cantidad ?? 0),
-          series: (detailSeries[Number(item.id)] || "").split(/\r?\n|,/).map((serie) => serie.trim()).filter(Boolean),
-        })),
-      });
+      await cancelarRecepcionCompra(row.id);
       setDetail(null);
-      setDetailQuantities({});
-      setDetailSeries({});
       await fetchRows();
     } catch (err: any) {
-      setModalError(
-        err?.response?.data?.message ||
-          Object.values(err?.response?.data?.errors || {})?.flat()?.[0]?.toString() ||
-          "No se pudo confirmar la recepcion.",
-      );
+      if (detail) throw err;
+      setError(err?.response?.data?.message || "No se pudo cancelar la recepción.");
     } finally {
-      setSaving(false);
       setActionId(null);
     }
   };
@@ -279,11 +234,11 @@ export default function RecepcionesCompra() {
                     <td className="px-4 py-3"><span className="rounded-full border px-2 py-1 text-xs font-semibold">{labelize(row.estado)}</span></td>
                     <td className="sticky right-0 bg-white px-4 py-3">
                       <div className="flex justify-end gap-2">
-                        <button onClick={() => loadDetail(row.id)} title="Ver detalle" className="rounded-lg bg-slate-100 p-2 text-slate-700"><Eye size={16} /></button>
+                        <button disabled={actionId !== null} onClick={() => loadDetail(row.id)} title="Ver detalle" className="rounded-lg bg-slate-100 p-2 text-slate-700">{actionId === row.id ? <Loader2 size={16} className="animate-spin" /> : <Eye size={16} />}</button>
                         {canWrite && row.estado === "borrador" && (
                           <>
-                            <button onClick={() => loadDetail(row.id)} title="Revisar y confirmar" className="rounded-lg bg-emerald-50 p-2 text-emerald-700"><CheckCircle2 size={16} /></button>
-                            <button onClick={() => runAction(row, "cancelar")} title="Cancelar" className="rounded-lg bg-red-50 p-2 text-red-700"><XCircle size={16} /></button>
+                            <button disabled={actionId !== null} onClick={() => loadDetail(row.id)} title="Revisar y confirmar" className="rounded-lg bg-emerald-50 p-2 text-emerald-700"><CheckCircle2 size={16} /></button>
+                            <button disabled={actionId !== null} onClick={() => cancelDraft(row)} title="Cancelar" className="rounded-lg bg-red-50 p-2 text-red-700"><XCircle size={16} /></button>
                           </>
                         )}
                       </div>
@@ -365,7 +320,7 @@ export default function RecepcionesCompra() {
                           </div>
                           <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-500">
                             <span>{row.items_count || 0} items</span>
-                            <span>{money(row.total_estimado, row.moneda?.simbolo || "S/")}</span>
+                            {puedeVerFinanzas && <span>{money(row.total_estimado, row.moneda?.simbolo || "S/")}</span>}
                             <span>{formatDate(row.fecha_compra)}</span>
                           </div>
                         </button>
@@ -386,7 +341,7 @@ export default function RecepcionesCompra() {
                     <div className="rounded-2xl bg-slate-50 p-4">
                       <p className="font-bold text-slate-900">{compra.numero}</p>
                       <p className="mt-1 text-sm text-slate-600">{compra.proveedor?.nombre || "-"}</p>
-                      <p className="mt-1 text-xs text-slate-500">Total estimado: {money(compra.total_estimado, compra.moneda?.simbolo || "S/")}</p>
+                      {puedeVerFinanzas && <p className="mt-1 text-xs text-slate-500">Total estimado: {money(compra.total_estimado, compra.moneda?.simbolo || "S/")}</p>}
                     </div>
                     <div className="mt-4 space-y-2">
                       {(compra.items || []).map((item) => {
@@ -419,81 +374,12 @@ export default function RecepcionesCompra() {
       )}
 
       {detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900">{detail.numero}</h2>
-              <button onClick={() => setDetail(null)}><XCircle /></button>
-            </div>
-            <p className="text-sm text-slate-500">Estado: {labelize(detail.estado)}</p>
-            <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-              Al confirmar, el stock aumentará y se creará automáticamente la entrada de Kardex. No debes registrarla nuevamente.
-            </div>
-            {modalError && <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{modalError}</div>}
-            {detail.estado === "borrador" && <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-semibold uppercase text-slate-500">Fecha de recepción<input type="date" value={receptionMeta.fecha_recepcion} onChange={(e) => setReceptionMeta((current) => ({ ...current, fecha_recepcion: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-900" /></label>
-              <label className="text-xs font-semibold uppercase text-slate-500">Guía de remisión del proveedor<input value={receptionMeta.guia_remision_numero} onChange={(e) => setReceptionMeta((current) => ({ ...current, guia_remision_numero: e.target.value }))} placeholder="Ej. T001-000123" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-900" /></label>
-              {puedeVerFinanzas && (<label className="text-xs font-semibold uppercase text-slate-500">Factura del proveedor<input value={receptionMeta.factura_proveedor_numero} onChange={(e) => setReceptionMeta((current) => ({ ...current, factura_proveedor_numero: e.target.value }))} placeholder="Ej. F001-000456" className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-900" /></label>)}
-              <label className="text-xs font-semibold uppercase text-slate-500">Observación<input value={receptionMeta.observacion} onChange={(e) => setReceptionMeta((current) => ({ ...current, observacion: e.target.value }))} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal text-slate-900" /></label>
-            </div>}
-            <div className="mt-4 space-y-2">
-              {(detail.items || []).map((item: any) => (
-                <div key={item.id} className="rounded-xl border border-slate-200 p-3 text-sm">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <p className="font-semibold">{item.descripcion}</p>
-                      <p className="text-slate-500">
-                        Pendiente sugerido: {item.cantidad}{puedeVerFinanzas && ` | Costo provisional: ${money(item.costo_unitario_provisional, item.moneda?.simbolo || detail.compra?.moneda?.simbolo || "S/")}`}
-                      </p>
-                    </div>
-                    {detail.estado === "borrador" ? (
-                      <label className="text-xs font-semibold uppercase text-slate-500">
-                        Recibido
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={detailQuantities[Number(item.id)] ?? Number(item.cantidad || 0)}
-                          onChange={(event) =>
-                            setDetailQuantities((current) => ({
-                              ...current,
-                              [Number(item.id)]: Number(event.target.value),
-                            }))
-                          }
-                          className="mt-1 w-28 rounded-lg border border-slate-200 px-3 py-2 text-right text-sm font-semibold text-slate-900 focus:border-blue-500 focus:outline-none"
-                        />
-                      </label>
-                    ) : null}
-                  </div>
-                  {detail.estado === "borrador" && (
-                    <label className="mt-3 block text-xs font-semibold uppercase text-slate-500">
-                      Series {item.producto?.controla_series ? "(obligatorias)" : "(opcional, una por línea)"}
-                      <textarea
-                        value={detailSeries[Number(item.id)] || ""}
-                        onChange={(event) => setDetailSeries((current) => ({ ...current, [Number(item.id)]: event.target.value }))}
-                        rows={3}
-                        placeholder="SN001\nSN002"
-                        className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal normal-case focus:border-blue-500 focus:outline-none"
-                      />
-                      <span className="mt-1 block font-normal normal-case text-slate-400">Si registras series, debe existir una por cada unidad recibida.</span>
-                    </label>
-                  )}
-                </div>
-              ))}
-            </div>
-            {detail.estado === "borrador" && (
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
-                <button onClick={() => runAction(detail, "cancelar")} disabled={saving} className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 disabled:opacity-60">
-                  Cancelar recepcion
-                </button>
-                <button onClick={confirmDetailReception} disabled={saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-                  {actionId === detail.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 size={16} />}
-                  {actionId === detail.id ? "Ingresando al Kardex..." : "Confirmar e ingresar al Kardex"}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <RecepcionModal
+          origen={{ recepcion: detail }}
+          onClose={() => setDetail(null)}
+          onCancelDraft={() => cancelDraft(detail)}
+          onConfirmed={() => { setDetail(null); void fetchRows(); }}
+        />
       )}
     </div>
   );

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "../AuthContext";
+import { hasAnyExactPermission, purchaseOperationRoles } from "../utils/permissions";
 import {
   cancelarCompra,
   confirmarCompra,
@@ -21,7 +22,7 @@ import {
   type Compra,
   type CompraItem,
 } from "../services/compra.service";
-import { confirmarRecepcionCompra, createRecepcionCompra, getRecepcionCompra } from "../services/recepcionCompra.service";
+import RecepcionModal from "../components/compras/RecepcionModal";
 import AlertasOperativasSummary from "../components/contabilidad/AlertasOperativasSummary";
 
 const perPageOptions = [5, 10, 25, 50, 100];
@@ -94,7 +95,8 @@ export default function Compras() {
   const requestId = useRef(0);
   const { user } = useAuth();
   const navigate = useNavigate();
-  const canWrite = ["SUPERADMIN", "ADMIN", "LOGISTICA", "VENTAS"].includes(user?.role || "");
+  const canWrite = purchaseOperationRoles.includes(user?.role ?? "");
+  const puedeVerFinanzas = hasAnyExactPermission(user, "contabilidad", "contabilidad.comprobantes");
 
   const [rows, setRows] = useState<Compra[]>([]);
   const [loading, setLoading] = useState(false);
@@ -111,7 +113,7 @@ export default function Compras() {
   const [detailLoadingId, setDetailLoadingId] = useState<number | null>(null);
   const [receptionLoadingId, setReceptionLoadingId] = useState<number | null>(null);
   const [receiveModal, setReceiveModal] = useState<Compra | null>(null);
-  const [receiveQuantities, setReceiveQuantities] = useState<Record<number, number>>({});
+
   const [pendingAction, setPendingAction] = useState<{ compra: Compra; action: "confirmar" | "cancelar" } | null>(null);
 
   const fetchRows = async () => {
@@ -188,60 +190,8 @@ export default function Compras() {
       const detail = await getCompra(compra.id);
       if (!hasPendingReception(detail)) return;
       setReceiveModal(detail);
-      setReceiveQuantities(
-        Object.fromEntries(
-          (detail.items || []).map((item) => [
-            item.id,
-            Math.max(numberValue(item.cantidad) - numberValue(item.cantidad_recibida), 0),
-          ]),
-        ),
-      );
     } catch (err: any) {
       setError(err?.response?.data?.message || "No se pudo cargar la recepcion.");
-    } finally {
-      setReceptionLoadingId(null);
-    }
-  };
-
-  const confirmReception = async () => {
-    if (!receiveModal) return;
-    const pendingItems = (receiveModal.items || [])
-      .map((item) => ({
-        compra_item_id: item.id,
-        producto_id: item.producto_id,
-        descripcion: item.descripcion,
-        cantidad: Number(receiveQuantities[item.id] || 0),
-        costo_unitario_provisional: item.costo_unitario_estimado,
-        moneda_id: item.moneda_id || receiveModal.moneda_id,
-      }))
-      .filter((item) => item.cantidad > 0);
-
-    if (pendingItems.length === 0) {
-      setError("Indica al menos una cantidad recibida mayor que cero.");
-      return;
-    }
-
-    setReceptionLoadingId(receiveModal.id);
-    setError("");
-    try {
-      const draft = await createRecepcionCompra(receiveModal.id, { items: pendingItems });
-      const draftDetail = draft.items?.length ? draft : await getRecepcionCompra(draft.id);
-      await confirmarRecepcionCompra(draftDetail.id, {
-        items: (draftDetail.items || []).map((item: any) => ({
-          recepcion_item_id: item.id,
-          cantidad: Number(item.cantidad || 0),
-        })),
-      });
-      setReceiveModal(null);
-      setReceiveQuantities({});
-      await fetchRows();
-      if (selectedDetail?.id === receiveModal.id) setSelectedDetail(await getCompra(receiveModal.id));
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-          Object.values(err?.response?.data?.errors || {})?.flat()?.[0]?.toString() ||
-          "No se pudo confirmar la recepcion.",
-      );
     } finally {
       setReceptionLoadingId(null);
     }
@@ -339,8 +289,8 @@ export default function Compras() {
                   <th className="px-4 py-3">Fecha</th>
                   <th className="px-4 py-3">Modalidad</th>
                   <th className="px-4 py-3">Estado</th>
-                  <th className="px-4 py-3">Moneda</th>
-                  <th className="px-4 py-3 text-right">Total estimado</th>
+                  {puedeVerFinanzas && <th className="px-4 py-3">Moneda</th>}
+                  {puedeVerFinanzas && <th className="px-4 py-3 text-right">Total estimado</th>}
                   <th className="px-4 py-3 text-center">Items</th>
                   <th className="sticky right-0 bg-slate-50 px-4 py-3 text-right">Acciones</th>
                 </tr>
@@ -348,7 +298,7 @@ export default function Compras() {
               <tbody className="divide-y divide-slate-100">
                 {loading && (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={puedeVerFinanzas ? 10 : 8} className="px-4 py-10 text-center text-slate-500">
                       <Loader2 className="mx-auto mb-2 h-6 w-6 animate-spin" />
                       Cargando compras...
                     </td>
@@ -389,8 +339,8 @@ export default function Compras() {
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3">{compra.moneda?.codigo || (Number(compra.moneda_id) === 2 ? "USD" : "PEN")}</td>
-                      <td className="px-4 py-3 text-right font-semibold">{formatMoney(compra.total_estimado, compra)}</td>
+                      {puedeVerFinanzas && <td className="px-4 py-3">{compra.moneda?.codigo || (Number(compra.moneda_id) === 2 ? "USD" : "PEN")}</td>}
+                      {puedeVerFinanzas && <td className="px-4 py-3 text-right font-semibold">{formatMoney(compra.total_estimado, compra)}</td>}
                       <td className="px-4 py-3 text-center">{compra.items_count || compra.items?.length || 0}</td>
                       <td className="sticky right-0 bg-white px-4 py-3 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)]">
                         <div className="flex justify-end gap-2">
@@ -415,9 +365,9 @@ export default function Compras() {
                           {canWrite && ["confirmada", "parcialmente_recibida"].includes(compra.estado) && hasPendingReception(compra) && (
                             <button
                               type="button"
-                              onClick={() => openReceiveModal(compra)}
+                              disabled={receptionLoadingId !== null} onClick={() => openReceiveModal(compra)}
                               className="rounded-lg border border-amber-200 bg-amber-50 p-2 text-amber-700 hover:bg-amber-100"
-                              title="Recibir cantidades pendientes"
+                              title="Recepcionar productos y series"
                             >
                               {receptionLoadingId === compra.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag size={16} />}
                             </button>
@@ -438,7 +388,7 @@ export default function Compras() {
                   ))}
                 {!loading && rows.length === 0 && (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-slate-500">
+                    <td colSpan={puedeVerFinanzas ? 10 : 8} className="px-4 py-10 text-center text-slate-500">
                       No se encontraron compras.
                     </td>
                   </tr>
@@ -491,63 +441,15 @@ export default function Compras() {
       </div>
 
       {receiveModal && (
-        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Recepcionar {receiveModal.numero}</h2>
-                <p className="text-sm text-slate-500">{receiveModal.proveedor?.nombre || "Proveedor"} · Indica lo que realmente llegó.</p>
-              </div>
-              <button type="button" onClick={() => setReceiveModal(null)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100" title="Cerrar">
-                <X size={20} />
-              </button>
-            </div>
-            <div className="max-h-[62vh] overflow-y-auto p-5">
-              <div className="mb-4 flex flex-col gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800 sm:flex-row sm:items-center sm:justify-between">
-                <span>Los items con cantidad 0 quedarán pendientes para otra recepción.</span>
-                <button
-                  type="button"
-                  onClick={() => setReceiveQuantities(Object.fromEntries((receiveModal.items || []).map((item) => [item.id, Math.max(numberValue(item.cantidad) - numberValue(item.cantidad_recibida), 0)])))}
-                  className="rounded-lg border border-blue-200 bg-white px-3 py-2 font-semibold text-blue-700 hover:bg-blue-100"
-                >
-                  Recibí todo lo pendiente
-                </button>
-              </div>
-              <div className="space-y-3">
-                {(receiveModal.items || []).filter((item) => numberValue(item.cantidad) - numberValue(item.cantidad_recibida) > 0 && item.estado !== "cancelado").map((item) => {
-                  const pendiente = Math.max(numberValue(item.cantidad) - numberValue(item.cantidad_recibida), 0);
-                  return (
-                    <div key={item.id} className="grid gap-3 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_150px_150px] sm:items-end">
-                      <div>
-                        <p className="font-semibold text-slate-900">{item.descripcion}</p>
-                        <p className="mt-1 text-xs text-slate-500">Comprado: {numberValue(item.cantidad)} · Ya recibido: {numberValue(item.cantidad_recibida)} · Pendiente: {pendiente}</p>
-                      </div>
-                      <div className="text-sm text-slate-500">Cantidad pendiente<strong className="mt-1 block text-slate-800">{pendiente}</strong></div>
-                      <label className="text-sm font-semibold text-slate-700">Recibida
-                        <input
-                          type="number"
-                          min="0"
-                          max={pendiente}
-                          step="0.01"
-                          value={receiveQuantities[item.id] ?? 0}
-                          onChange={(event) => setReceiveQuantities((current) => ({ ...current, [item.id]: Math.min(Math.max(Number(event.target.value) || 0, 0), pendiente) }))}
-                          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
-                        />
-                      </label>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-            <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:justify-end">
-              <button type="button" onClick={() => setReceiveModal(null)} disabled={receptionLoadingId === receiveModal.id} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 font-semibold text-slate-700 disabled:opacity-50">Cancelar</button>
-              <button type="button" onClick={confirmReception} disabled={receptionLoadingId === receiveModal.id} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 font-semibold text-white disabled:opacity-50">
-                {receptionLoadingId === receiveModal.id && <Loader2 size={17} className="animate-spin" />}
-                {receptionLoadingId === receiveModal.id ? "Registrando recepción..." : "Confirmar recepción"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <RecepcionModal
+          origen={{ compra: receiveModal }}
+          onClose={() => setReceiveModal(null)}
+          onConfirmed={() => {
+            setReceiveModal(null);
+            void fetchRows();
+            if (selectedDetail?.id === receiveModal.id) void openDetail(receiveModal);
+          }}
+        />
       )}
 
       {pendingAction && (
@@ -608,7 +510,7 @@ export default function Compras() {
                   <p className="text-xs font-semibold uppercase text-slate-500">Fecha</p>
                   <p className="mt-1 font-semibold text-slate-800">{formatDate(selectedDetail.fecha_compra)}</p>
                 </div>
-                <div className="rounded-xl bg-slate-50 p-3">
+                {puedeVerFinanzas && <div className="rounded-xl bg-slate-50 p-3">
                   <p className="text-xs font-semibold uppercase text-slate-500">Total estimado</p>
                   <p className="mt-1 font-semibold text-slate-800">{formatMoney(selectedDetail.total_estimado, selectedDetail)}</p>
                   {selectedDetail.comprobantes && <div className="mt-2 space-y-1 text-sm">
@@ -616,7 +518,7 @@ export default function Compras() {
                     {selectedDetail.pendiente_facturacion_estimado != null && <p>Pendiente estimado {formatMoney(selectedDetail.pendiente_facturacion_estimado, selectedDetail)}</p>}
                     {selectedDetail.comprobantes.map((factura) => <p key={factura.id}>{factura.serie}-{factura.numero} · {factura.estado}</p>)}
                   </div>}
-                </div>
+                </div>}
                 <div className="rounded-xl bg-blue-50 p-3">
                   <p className="text-xs font-semibold uppercase text-blue-600">Requerimiento / cotización</p>
                   <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-semibold">
@@ -665,8 +567,8 @@ export default function Compras() {
                         <th className="px-4 py-3">Descripcion</th>
                         <th className="px-4 py-3">Requerimiento</th>
                         <th className="px-4 py-3 text-right">Cantidad</th>
-                        <th className="px-4 py-3 text-right">Costo estimado</th>
-                        <th className="px-4 py-3 text-right">Subtotal</th>
+                        {puedeVerFinanzas && <th className="px-4 py-3 text-right">Costo estimado</th>}
+                        {puedeVerFinanzas && <th className="px-4 py-3 text-right">Subtotal</th>}
                         <th className="px-4 py-3 text-right">Recibida</th>
                       </tr>
                     </thead>
@@ -686,8 +588,8 @@ export default function Compras() {
                             ) : "-"}
                           </td>
                           <td className="px-4 py-3 text-right tabular-nums">{numberValue(item.cantidad)}</td>
-                          <td className="px-4 py-3 text-right tabular-nums">{formatMoney(item.costo_unitario_estimado, selectedDetail)}</td>
-                          <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatMoney(itemSubtotal(item), selectedDetail)}</td>
+                          {puedeVerFinanzas && <td className="px-4 py-3 text-right tabular-nums">{formatMoney(item.costo_unitario_estimado, selectedDetail)}</td>}
+                          {puedeVerFinanzas && <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatMoney(itemSubtotal(item), selectedDetail)}</td>}
                           <td className="px-4 py-3 text-right tabular-nums">{numberValue(item.cantidad_recibida)}</td>
                         </tr>
                       ))}
