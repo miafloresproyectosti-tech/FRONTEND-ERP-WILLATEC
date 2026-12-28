@@ -39,6 +39,7 @@ import {
   type LicenciaImportRow,
   type LicenciaPayload,
 } from "../../services/licencia.service";
+import { Recordatorios } from "./Recordatorios";
 import { exportarCotizacionPdf, getCotizacionesPaginated, type Cotizacion } from "../../services/cotizacion.service";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { exportExcelFile } from "../../utils/exportExcel";
@@ -62,6 +63,7 @@ interface Licencia {
   renovacionMeses: number | null;
   renovacionProgramadaPara: string | null;
   estado: "VIGENTE" | "POR VENCER" | "VENCIDO";
+  recordatorios: boolean;
   alertasCount: number;
   ultimaAlerta: string | null;
   documentos: LicenciaDocumentoApi[];
@@ -152,6 +154,7 @@ export default function Licencias() {
     renovacionProgramadaPara: licencia.renovacion_programada_para || null,
     estado: getEstado(licencia.fecha_renovacion),
     alertasCount: Number(licencia.alertas_enviadas_count || 0),
+    recordatorios: licencia.recordatorios_activos ?? true,
     ultimaAlerta: licencia.alertas_enviadas_max_sent_at || null,
     documentos: licencia.documentos || [],
     cotizaciones: licencia.cotizaciones || [],
@@ -1575,6 +1578,13 @@ export default function Licencias() {
             </div>
 
             <div className="p-6 max-h-[70vh] overflow-y-auto space-y-5">
+              <Recordatorios key={viewModal.id} recurso="licencias" id={viewModal.id} activo={viewModal.recordatorios}
+                onSaved={(recordatorios) => {
+                  const update = (item: Licencia) => item.id === viewModal.id ? { ...item, recordatorios } : item;
+                  setLicencias((items) => items.map(update));
+                  setViewModal((current) => current && update(current));
+                }}
+              />
               <table className="w-full text-sm">
                 <tbody>
                   <tr className="border-b">

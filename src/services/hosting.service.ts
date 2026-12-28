@@ -1,6 +1,7 @@
 import api from "./api";
 
 export interface HostingApi {
+  recordatorios_activos: boolean;
   id: number;
   cliente_id?: number | null;
   empresa: string;

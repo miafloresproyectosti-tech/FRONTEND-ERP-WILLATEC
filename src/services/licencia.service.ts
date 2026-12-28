@@ -1,6 +1,7 @@
 import api from "./api";
 
 export interface LicenciaApi {
+  recordatorios_activos: boolean;
   id: number;
   cliente_id?: number | null;
   empresa: string;

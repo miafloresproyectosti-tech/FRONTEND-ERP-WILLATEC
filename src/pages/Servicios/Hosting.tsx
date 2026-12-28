@@ -36,6 +36,7 @@ import {
   type HostingImportRow,
   type HostingPayload,
 } from "../../services/hosting.service";
+import { Recordatorios } from "./Recordatorios";
 import { exportarCotizacionPdf, getCotizacionesPaginated, type Cotizacion } from "../../services/cotizacion.service";
 import {
   getActiveClientesSearchCached,
@@ -68,6 +69,7 @@ interface Hosting {
   documentos: HostingDocumentoApi[];
   cotizaciones: HostingCotizacionApi[];
   estado: "VIGENTE" | "POR VENCER" | "VENCIDO";
+  recordatorios: boolean;
   alertasCount: number;
   ultimaAlerta: string | null;
   alertas: {
@@ -164,6 +166,7 @@ export default function Hosting() {
     cotizaciones: hosting.cotizaciones || [],
     estado: getEstado(hosting.fecha_renovacion),
     alertasCount: Number(hosting.alertas_enviadas_count || 0),
+    recordatorios: hosting.recordatorios_activos ?? true,
     ultimaAlerta: hosting.alertas_enviadas_max_sent_at || null,
     alertas: (hosting.alertas_enviadas || []).map((alerta: HostingAlertaEnviadaApi) => ({
       id: alerta.id,
@@ -1635,6 +1638,13 @@ const handleCotizacionSelect = (cotizacion: Cotizacion) => {
             </div>
 
             <div className="p-6 max-h-[70vh] overflow-y-auto space-y-5">
+              <Recordatorios key={viewModal.id} recurso="hostings" id={viewModal.id} activo={viewModal.recordatorios}
+                onSaved={(recordatorios) => {
+                  const update = (item: Hosting) => item.id === viewModal.id ? { ...item, recordatorios } : item;
+                  setHostings((items) => items.map(update));
+                  setViewModal((current) => current && update(current));
+                }}
+              />
               <table className="w-full text-sm">
                 <tbody>
                   <tr className="border-b">
