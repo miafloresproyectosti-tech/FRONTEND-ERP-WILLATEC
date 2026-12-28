@@ -87,6 +87,8 @@ export interface OcDocumentoAdicional {
 }
 
 export interface OcRecibida {
+  cliente_nombre?: string;
+  estado_logistico?: string;
   disponibilidad_referencial?: boolean | number | null;
   id: number;
   numero?: string;
@@ -142,6 +144,7 @@ export interface OcRecibida {
 }
 
 export interface OcRecibidaItem {
+  seleccionado?: boolean;
   id: number;
   cotizacion_item_id?: number;
   descripcion?: string;

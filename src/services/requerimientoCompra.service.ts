@@ -155,12 +155,12 @@ export async function createRequerimientoCompra(payload: RequerimientoCompraPayl
   return (response.data?.requerimiento ?? response.data) as RequerimientoCompra;
 }
 
-export async function sincronizarRequerimientosOcPendientes() {
-  const response = await api.post("/requerimientos-compra/sincronizar-oc-pendientes");
-  return response.data as {
-    message: string;
-    generados: number;
-    existentes: number;
-    omitidos: number;
-  };
+export async function getFaltantesOc(id: number): Promise<Array<{
+  oc_recibida_item_id: number;
+  descripcion: string;
+  producto_id: number | null;
+  cantidad_faltante: number;
+}>> {
+  const response = await api.get("/oc-recibidas/" + id + "/requerimientos/faltantes");
+  return response.data.faltantes;
 }

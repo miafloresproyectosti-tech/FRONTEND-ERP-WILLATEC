@@ -54,40 +54,112 @@ export const columnas = [
 export async function generarEstimacionXlsx(reporte: Reporte) {
   const { Workbook } = await import("exceljs");
   const libro = new Workbook();
-  const resumen = libro.addWorksheet("Resumen");
-  resumen.addRows([
-    ["Estimación referencial SUNAT"],
-    ["Periodo", reporte.anio, reporte.mes ?? "Anual"],
-    ["Generado", reporte.generado_en, reporte.generado_por],
-    [
-      "Tipo de cambio",
-      reporte.tipo_cambio,
-      reporte.referencial ? "Referencial" : "Ingresado",
-    ],
-    ["Comprobantes convertidos", reporte.convertidos],
-    ...grupos.map((grupo) => [secciones[grupo], reporte.totales[grupo]]),
-    ["Compras más gastos", reporte.egresos],
-    ["Resultado", reporte.resultado],
-    ["Ventas - (Compras + Gastos)"],
-    [aviso],
-  ]);
-  const agregar = (nombre: string, filas: Fila[]) => {
-    const hoja = libro.addWorksheet(nombre);
-    hoja.addRow(columnas);
-    hoja.addRows(filas.map(celdas));
-    hoja.columns.forEach((columna, indice) => {
-      columna.width = indice === 2 ? 36 : 19;
+  const azul = "FF15325A";
+  const blanco = "FFFFFFFF";
+  const suave = "FFF0F5FB";
+  const soles = '"S/ "#,##0.00;[Red]-"S/ "#,##0.00;"S/ "0.00';
+  const periodo = reporte.mes
+    ? new Date(reporte.anio, reporte.mes - 1, 1).toLocaleDateString("es-PE", { month: "long", year: "numeric" })
+    : "Año " + reporte.anio;
+  const tasa = reporte.tipo_cambio.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  const cambio = "Tipo de cambio " + (reporte.referencial ? "referencial" : "ingresado") + " · " + tasa;
+  const crearHoja = (nombre: string, anchos: number[], color: string) => {
+    const hoja = libro.addWorksheet(nombre, {
+      properties: { tabColor: { argb: color } },
+      views: [{ showGridLines: false }],
+      pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true },
     });
-    hoja.getRow(1).font = { bold: true };
+    hoja.columns = anchos.map((width) => ({ width }));
+    hoja.headerFooter.oddFooter = "&LWillatec   /   " + nombre + "&RPágina &P de &N";
+    return hoja;
   };
-  grupos.forEach((grupo) =>
-    agregar(secciones[grupo], reporte.grupos[grupo]),
-  );
-  agregar(
-    "Conversiones USD a PEN",
-    grupos
-      .flatMap((grupo) => reporte.grupos[grupo])
-      .filter((fila) => fila.moneda === "USD"),
-  );
+
+  function banda(hoja: import("exceljs").Worksheet, rango: string, texto: string | number,
+    fondo: string, color: string, tamano = 11, negrita = false, altura = 26) {
+    hoja.mergeCells(rango);
+    const celda = hoja.getCell(rango.split(":")[0]);
+    celda.value = texto;
+    celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fondo } };
+    celda.font = { name: "Calibri", size: tamano, bold: negrita, color: { argb: color } };
+    celda.alignment = { vertical: "middle", horizontal: typeof texto === "number" ? "right" : "left", indent: 1, wrapText: true };
+    hoja.getRow(Number(celda.row)).height = altura;
+    return celda;
+  }
+
+  const resumen = crearHoja("Resumen", [19, 19, 19, 19, 19, 19], azul);
+  banda(resumen, "A1:F1", "Estimación referencial SUNAT", azul, blanco, 18, true, 40);
+  banda(resumen, "A2:C2", "Período · " + periodo, suave, azul, 12, true);
+  banda(resumen, "D2:F2", cambio, suave, azul, 12, true);
+  banda(resumen, "A3:C3", "Generado el " + reporte.generado_en, blanco, azul, 10, false, 32);
+  banda(resumen, "D3:F3", "Por " + reporte.generado_por, blanco, azul, 10, false, 32);
+  banda(resumen, "A4:F4", "Comprobantes convertidos de USD a PEN: " + reporte.convertidos, blanco, azul);
+  resumen.getRow(5).height = 9;
+  banda(resumen, "A6:D6", "Concepto", azul, blanco, 11, true);
+  banda(resumen, "E6:F6", "Importe en soles", azul, blanco, 11, true).alignment = { horizontal: "right", vertical: "middle", indent: 1 };
+  const conceptos = [
+    ...grupos.map((grupo) => ({ nombre: secciones[grupo], monto: reporte.totales[grupo] })),
+    { nombre: "Compras + gastos", monto: reporte.egresos },
+    { nombre: "Resultado estimado", monto: reporte.resultado },
+  ];
+  conceptos.forEach(({ nombre, monto }, i) => {
+    const fila = i + 7;
+    const destacado = i === 4;
+    const fondo = destacado ? "FFDBEAFE" : i % 2 ? suave : blanco;
+    const color = destacado && monto < 0 ? "FF991B1B" : azul;
+    const alto = destacado ? 38 : 28;
+    banda(resumen, "A" + fila + ":D" + fila, nombre, fondo, azul, destacado ? 14 : 11, i >= 3, alto);
+    banda(resumen, "E" + fila + ":F" + fila, monto, fondo, color, destacado ? 16 : 12, i >= 3, alto).numFmt = soles;
+  });
+  banda(resumen, "A12:F12", "Resultado estimado = ventas − (compras + gastos)", suave, azul);
+  resumen.getRow(13).height = 10;
+  banda(resumen, "A14:F14", aviso, "FFFFF5D9", "FF804500", 11, false, 42);
+
+  function agregar(nombre: string, filas: Fila[], total: number | null, color: string) {
+    const hoja = crearHoja(nombre, [11, 23, 40, 16, 13, 20, 21, 22], color);
+    hoja.views = [{ state: "frozen", ySplit: 4, showGridLines: false }];
+    hoja.pageSetup.printTitlesRow = "1:4";
+    banda(hoja, "A1:H1", nombre + "   /   " + periodo, azul, blanco, 16, true, 36);
+    banda(hoja, "A2:E2", cambio + "   ·   Comprobantes: " + filas.length, suave, azul);
+    banda(hoja, "F2:H2", total === null ? "Conversión aplicada" : "Total neto en soles", suave, azul, 11, true);
+    banda(hoja, "A3:E3", "Importes originales y notas de crédito en la moneda del comprobante.", blanco, azul, 10);
+    if (total === null) {
+      banda(hoja, "F3:H3", "Neto en USD ÷ tipo de cambio", suave, azul, 11, true);
+    } else {
+      banda(hoja, "F3:H3", total, suave, azul, 14, true).numFmt = soles;
+    }
+    const encabezado = hoja.addRow([...columnas.slice(0, 7), "Neto en soles"]);
+    encabezado.height = 30;
+    encabezado.eachCell((celda, i) => {
+      celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color } };
+      celda.font = { name: "Calibri", bold: true, color: { argb: blanco } };
+      celda.alignment = { horizontal: i >= 6 ? "right" : "left", vertical: "middle", indent: 1 };
+    });
+    if (!filas.length) {
+      banda(hoja, "A5:H5", "Sin comprobantes en este período.", suave, azul, 11, false, 32);
+      return;
+    }
+    hoja.autoFilter = "A4:H" + (filas.length + 4);
+    filas.forEach((fila, indice) => {
+      const valores = celdas(fila);
+      if (fila.fecha && /^\d{4}-\d{2}-\d{2}$/.test(fila.fecha)) {
+        valores[3] = Date.parse(fila.fecha) / 86400000 + 25569;
+      }
+      const row = hoja.addRow(valores);
+      row.height = Math.max(28, 17 * Math.ceil((fila.tercero || "").length / 33));
+      row.eachCell({ includeEmpty: true }, (celda, i) => {
+        celda.font = { name: "Calibri", size: 11, bold: i === 8, color: { argb: azul } };
+        celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: indice % 2 ? suave : blanco } };
+        celda.alignment = { vertical: "middle", horizontal: i >= 6 ? "right" : "left", wrapText: i === 3, indent: 1 };
+        if (i === 4) celda.numFmt = "dd/mm/yyyy";
+        if (i === 6 || i === 7) celda.numFmt = '#,##0.00;[Red]-#,##0.00;0.00';
+        if (i === 8) celda.numFmt = soles;
+      });
+    });
+  }
+
+  const colores = { venta: "FF08785F", compra: "FF2056A5", gasto: "FF6745A5" };
+  grupos.forEach((grupo) => agregar(secciones[grupo], reporte.grupos[grupo], reporte.totales[grupo], colores[grupo]));
+  const conversiones = grupos.flatMap((grupo) => reporte.grupos[grupo]).filter((fila) => fila.moneda === "USD");
+  agregar("Conversiones USD a PEN", conversiones, null, "FF126A80");
   return libro.xlsx.writeBuffer();
 }

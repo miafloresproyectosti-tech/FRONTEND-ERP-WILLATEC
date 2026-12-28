@@ -5085,7 +5085,7 @@ function DetailModal({
                         ) : (
                           <>
                             <td className="px-4 py-3">
-                              {item.entregado || (item.stock_cubierto ?? item.comprado) ? (
+                              {item.seleccionado === false ? "Fuera de la OC" : item.entregado || (item.stock_cubierto ?? item.comprado) ? (
                                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
                                   <CheckCircle size={15} />{item.entregado ? "Entregado" : Number(item.cantidad_pendiente_preparacion) === 0 ? "En preparación" : "Cubierto"}
                                 </span>

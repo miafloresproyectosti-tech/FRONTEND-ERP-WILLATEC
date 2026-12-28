@@ -22,7 +22,7 @@ export default function OcAtencionesPanel({ oc, onChanged }: { oc: OcRecibida; o
 
   const load = async () => { setLoading(true); setError(""); try { setRows(await getOcRecibidaAtenciones(oc.id)); } catch (err) { setError(message(err)); } finally { setLoading(false); } };
   useEffect(() => { void load(); }, [oc.id]);
-  const pending = useMemo(() => { const used = new Map<number, number>(); rows.filter((row) => row.estado !== "cancelado").forEach((row) => row.items?.forEach((item) => used.set(Number(item.oc_recibida_item_id), (used.get(Number(item.oc_recibida_item_id)) || 0) + Number(item.cantidad || 0)))); return Object.fromEntries((oc.items || []).map((item) => [item.id, Math.max(Number(item.cantidad_recibida || 0) - (used.get(item.id) || 0), 0)])); }, [oc.items, rows]);
+  const pending = useMemo(() => { const used = new Map<number, number>(); rows.filter((row) => row.estado !== "cancelado").forEach((row) => row.items?.forEach((item) => used.set(Number(item.oc_recibida_item_id), (used.get(Number(item.oc_recibida_item_id)) || 0) + Number(item.cantidad || 0)))); return Object.fromEntries((oc.items || []).filter((item) => item.seleccionado !== false).map((item) => [item.id, Math.max(Number(item.cantidad_recibida || 0) - (used.get(item.id) || 0), 0)])); }, [oc.items, rows]);
   const limite = (item: OcRecibidaItem) => Math.min(
     pending[item.id] ?? 0,
     Number(item.cantidad_preparable ?? (item.comprado ? pending[item.id] : 0)),
@@ -43,7 +43,7 @@ export default function OcAtencionesPanel({ oc, onChanged }: { oc: OcRecibida; o
     try {
       const actual = await onChanged();
       await load();
-      setQuantities(Object.fromEntries((actual.items ?? []).map((item) => {
+      setQuantities(Object.fromEntries((actual.items ?? []).filter((item) => item.seleccionado !== false).map((item) => {
         const faltan = Number(item.cantidad_pendiente_preparacion ?? pending[item.id] ?? 0);
         const disponible = Number(item.cantidad_preparable ?? (item.comprado ? faltan : 0));
         return [item.id, disponible >= faltan ? faltan : 0];
@@ -78,7 +78,7 @@ export default function OcAtencionesPanel({ oc, onChanged }: { oc: OcRecibida; o
   };
 
   const save = async () => {
-    const items = (oc.items ?? []).map((item) => ({
+    const items = (oc.items ?? []).filter((item) => item.seleccionado !== false).map((item) => ({
       oc_recibida_item_id: item.id,
       cantidad: Number(quantities[item.id] || 0),
       producto_serie_ids: series[item.id] || [],
@@ -86,6 +86,7 @@ export default function OcAtencionesPanel({ oc, onChanged }: { oc: OcRecibida; o
     if (!items.length) return setError("Ingresa al menos una cantidad disponible.");
     const usadas = new Set<number>();
     for (const linea of oc.items ?? []) {
+      if (linea.seleccionado === false) continue;
       const cantidad = quantities[linea.id] || 0;
       if (!cantidad) continue;
       if (cantidad < 0 || cantidad > limite(linea)) return setError(linea.descripcion + ": la cantidad supera el stock que puedes preparar.");
@@ -145,7 +146,7 @@ export default function OcAtencionesPanel({ oc, onChanged }: { oc: OcRecibida; o
         {oc.disponibilidad_referencial ? "Stock suficiente para la orden. Se volverá a comprobar al preparar." : "Falta stock para completar la orden. Puedes preparar las líneas con unidades disponibles."}
       </p>
     )}
-    {loading ? <div className="p-6 text-center text-slate-500"><Loader2 className="mx-auto animate-spin"/>Cargando...</div> : creating ? <div className="space-y-3">{(oc.items ?? []).map((item) => {
+    {loading ? <div className="p-6 text-center text-slate-500"><Loader2 className="mx-auto animate-spin"/>Cargando...</div> : creating ? <div className="space-y-3">{(oc.items ?? []).filter((item) => item.seleccionado !== false).map((item) => {
       const disponible = limite(item);
       const faltan = pending[item.id] ?? 0;
       const cantidad = quantities[item.id] || 0;

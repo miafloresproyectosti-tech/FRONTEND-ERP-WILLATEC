@@ -25,6 +25,7 @@ export default function TransferenciasComprobante({
     user?.role?.toLowerCase() === "superadmin" ||
     (user?.role?.toLowerCase() === "admin" &&
       hasPermission("contabilidad.comprobantes.transferencias.aprobar"));
+  const [consultado, setConsultado] = useState(false);
   const [historial, setHistorial] = useState<Solicitud[]>([]);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState("");
@@ -40,7 +41,10 @@ export default function TransferenciasComprobante({
     api
       .get<Solicitud[]>(url)
       .then(({ data }) => {
-        if (activo) setHistorial(data);
+        if (activo) {
+          setHistorial(data);
+          setConsultado(true);
+        }
       })
       .catch(() => {
         if (activo)
@@ -84,7 +88,7 @@ export default function TransferenciasComprobante({
 
   if (comprobante.tipo_operacion === "venta") return null;
   const habilitarSolicitud =
-    puedeSolicitar && !pendiente && comprobante.estado !== "anulado";
+    consultado && puedeSolicitar && !pendiente && comprobante.estado !== "anulado";
   return (
     <section className="space-y-2 rounded-xl border p-3 text-sm">
       <h3 className="font-semibold">Transferencias contables</h3>
@@ -104,6 +108,10 @@ export default function TransferenciasComprobante({
           comprobante.cuenta_por_pagar_id ||
           "sin generar"}
       </p>
+      {consultado && !pendiente && !puedeSolicitar && (
+        <p className="rounded-lg bg-blue-50 p-3 text-blue-900">Contabilidad debe solicitar el cambio. {puedeResolver ? "Cuando haya una solicitud pendiente, podrás aprobarla o rechazarla aquí." : "La revisión requiere un administrador autorizado."}</p>
+      )}
+      {pendiente && !puedeResolver && <p className="rounded-lg bg-amber-50 p-3">Solicitud pendiente de revisión por Administración.</p>}
       {historial.map((solicitud) => (
         <p key={solicitud.id}>
           {solicitud.origen} → {solicitud.destino} · {solicitud.estado} ·{" "}
@@ -113,7 +121,7 @@ export default function TransferenciasComprobante({
       ))}
       {(habilitarSolicitud || (pendiente && puedeResolver)) && (
         <label className="block">
-          Motivo
+          Motivo {habilitarSolicitud ? "(mínimo 5 caracteres)" : "(opcional)"}
           <textarea
             className="block w-full rounded border p-2"
             maxLength={2000}
@@ -124,18 +132,19 @@ export default function TransferenciasComprobante({
       )}
       {habilitarSolicitud && (
         <button
+          className="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50"
           disabled={cargando || motivo.trim().length < 5}
           onClick={() => guardar()}
         >
-          Solicitar transferencia
+          Solicitar transferencia a {destino === "compra" ? "Compras" : "Gastos"}
         </button>
       )}
       {pendiente && puedeResolver && (
         <div className="flex gap-4">
-          <button disabled={cargando} onClick={() => guardar("aprobada")}>
+          <button className="rounded-lg bg-emerald-700 px-3 py-2 font-semibold text-white" disabled={cargando} onClick={() => guardar("aprobada")}>
             Aprobar transferencia
           </button>
-          <button disabled={cargando} onClick={() => guardar("rechazada")}>
+          <button className="rounded-lg border border-red-200 px-3 py-2 font-semibold text-red-700" disabled={cargando} onClick={() => guardar("rechazada")}>
             Rechazar transferencia
           </button>
         </div>

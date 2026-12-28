@@ -21,6 +21,7 @@ export interface CompraDraftItem {
   cantidad: number;
   cantidadMaxima?: number;
   costo_unitario_estimado?: number | null;
+  costoReferencial?: boolean;
   moneda_id?: number | null;
   requerimientoNumero?: string;
 }
@@ -130,7 +131,7 @@ export function CompraFormModal({
     setSelectedProveedor(null);
     setShowProveedorOptions(false);
     setModalidad("directa");
-    setMonedaId(Number(initialItems.find((item) => item.moneda_id)?.moneda_id || 1));
+    setMonedaId(Number(initialItems.find((item) => item.costoReferencial && item.moneda_id)?.moneda_id || initialItems.find((item) => item.moneda_id)?.moneda_id || 1));
     setFechaCompra(today);
     setObservacion("");
     setOcEmitidas([]);
@@ -206,7 +207,9 @@ export function CompraFormModal({
       }, 0),
     [items],
   );
-  const hasRequirementItems = items.some((item) => Boolean(item.requerimiento_compra_item_id));
+  const monedaFija = items.find((item) => item.costoReferencial && item.moneda_id)?.moneda_id;
+  const requiereCostoManual = items.some((item) => item.requerimiento_compra_item_id && !item.costoReferencial);
+  const permiteCostos = user?.role !== "LOGISTICA" || hasPermission("contabilidad") || hasPermission("contabilidad.comprobantes");
 
   if (!open) return null;
 
@@ -307,6 +310,16 @@ export function CompraFormModal({
       return;
     }
 
+    if (validItems.some((item) => item.costoReferencial && item.moneda_id && Number(item.moneda_id) !== monedaId)) {
+      setError("Separa los requerimientos por moneda para no sumar soles y dólares en una misma compra.");
+      return;
+    }
+    const sinCosto = validItems.find((item) => item.requerimiento_compra_item_id && !item.costoReferencial && !(Number(item.costo_unitario_estimado) > 0));
+    if (permiteCostos && sinCosto) {
+      setError("Ingresa un costo unitario mayor a cero para " + sinCosto.descripcion + ".");
+      return;
+    }
+
     // La validacion y separacion del excedente debe hacerla el backend.
     // Si el frontend separa primero el item adicional, se pierde la relacion
     // con el requerimiento y una sobrecompra podria evadir la autorizacion.
@@ -317,7 +330,7 @@ export function CompraFormModal({
       descripcion: item.descripcion,
       cantidad: item.cantidad,
       costo_unitario_estimado: item.costo_unitario_estimado,
-      moneda_id: item.moneda_id || monedaId,
+      moneda_id: monedaId,
     }));
 
     const payload: CompraPayload = {
@@ -485,7 +498,7 @@ export function CompraFormModal({
               <select
                 value={monedaId}
                 onChange={(event) => setMonedaId(Number(event.target.value))}
-                disabled={hasRequirementItems}
+                disabled={Boolean(monedaFija) || !permiteCostos}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
               >
                 {monedaOptions.map((option) => (
@@ -494,8 +507,10 @@ export function CompraFormModal({
                   </option>
                 ))}
               </select>
-              {hasRequirementItems && (
-                <p className="mt-1 text-xs text-slate-400">Referencial desde la cotizacion. Se regulariza despues.</p>
+              {monedaFija ? (
+                <p className="mt-1 text-xs text-slate-400">Moneda del costo de referencia.</p>
+              ) : requiereCostoManual && permiteCostos && (
+                <p className="mt-1 text-xs text-slate-500">Selecciona la moneda del proveedor.</p>
               )}
             </div>
 
@@ -622,11 +637,15 @@ export function CompraFormModal({
                               event.target.value === "" ? null : Number(event.target.value),
                             )
                           }
-                          disabled={Boolean(item.requerimiento_compra_item_id)}
-                          className="w-32 rounded-lg border border-slate-200 px-3 py-2 text-right focus:border-blue-500 focus:outline-none disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+                          disabled={Boolean(item.costoReferencial) || !permiteCostos}
+                          aria-label={"Costo unitario de " + item.descripcion}
+                          placeholder="0.00"
+                          className="w-32 rounded-lg border border-slate-300 px-3 py-2 text-right focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
                         />
                         {item.requerimiento_compra_item_id && (
-                          <div className="mt-1 text-right text-xs text-slate-400">Automatico desde cotizacion</div>
+                          <div className="mt-1 text-right text-xs text-slate-500">
+                            {!permiteCostos ? "Acceso restringido" : item.costoReferencial ? "Costo de referencia" : "Ingresa el costo por unidad"}
+                          </div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right font-semibold text-slate-800">

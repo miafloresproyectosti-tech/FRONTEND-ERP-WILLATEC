@@ -1,3 +1,6 @@
+import { getOcRecibidas } from "../services/ordenCompra.service";
+import { getProductosPaginated } from "../services/producto.service";
+import { getFaltantesOc, type RequerimientoCompraPayload, type RequerimientoOrigen, type RequerimientoPrioridad } from "../services/requerimientoCompra.service";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -20,7 +23,7 @@ import {
   getRequerimientoCompra,
   getRequerimientosCompra,
   createRequerimientoCompra,
-  sincronizarRequerimientosOcPendientes,
+
   type RequerimientoCompra,
   type RequerimientoCompraItem,
 } from "../services/requerimientoCompra.service";
@@ -106,6 +109,7 @@ const itemToCompraDraft = (requerimiento: RequerimientoCompra, item: Requerimien
     cantidad: saldo,
     cantidadMaxima: saldo,
     costo_unitario_estimado: costoEstimado > 0 ? costoEstimado : null,
+    costoReferencial: costoEstimado > 0,
     moneda_id: monedaId,
     requerimientoNumero: requerimiento.numero,
   };
@@ -134,14 +138,6 @@ export default function RequerimientosCompra() {
   const [compraModalOpen, setCompraModalOpen] = useState(false);
   const [compraInitialItems, setCompraInitialItems] = useState<CompraDraftItem[]>([]);
   const [manualModalOpen, setManualModalOpen] = useState(false);
-  const [savingRequest, setSavingRequest] = useState(false);
-  const [syncingOc, setSyncingOc] = useState(false);
-  const [manualForm, setManualForm] = useState({
-    origen_tipo: "manual",
-    prioridad: "normal",
-    observacion: "",
-    items: [{ descripcion: "", cantidad_requerida: 1 }],
-  });
 
   const summary = useMemo(() => rows.reduce(
     (result, row) => {
@@ -187,26 +183,6 @@ export default function RequerimientosCompra() {
     const timer = window.setTimeout(fetchRows, 250);
     return () => window.clearTimeout(timer);
   }, [estado, origen, page, perPage, search]);
-
-  useEffect(() => {
-    if (!canWrite) return;
-
-    let active = true;
-    setSyncingOc(true);
-
-    sincronizarRequerimientosOcPendientes()
-      .then(() => {
-        if (active) void fetchRows();
-      })
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) setSyncingOc(false);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [canWrite]);
 
   const openDetail = async (requerimiento: RequerimientoCompra) => {
     setDetailLoadingId(requerimiento.id);
@@ -307,47 +283,6 @@ export default function RequerimientosCompra() {
     void fetchRows();
   };
 
-  const saveManualRequest = async () => {
-    const items = manualForm.items
-      .map((item) => ({
-        descripcion: item.descripcion.trim(),
-        cantidad_requerida: numberValue(item.cantidad_requerida),
-      }))
-      .filter((item) => item.descripcion && item.cantidad_requerida > 0);
-
-    if (items.length === 0) {
-      setError("Agrega al menos un item con descripcion y cantidad.");
-      return;
-    }
-
-    setSavingRequest(true);
-    setError("");
-    try {
-      await createRequerimientoCompra({
-        origen_tipo: manualForm.origen_tipo as any,
-        prioridad: manualForm.prioridad as any,
-        observacion: manualForm.observacion || null,
-        items,
-      });
-      setManualModalOpen(false);
-      setManualForm({
-        origen_tipo: "manual",
-        prioridad: "normal",
-        observacion: "",
-        items: [{ descripcion: "", cantidad_requerida: 1 }],
-      });
-      await fetchRows();
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-          Object.values(err?.response?.data?.errors || {})?.flat()?.[0]?.toString() ||
-          "No se pudo crear el requerimiento.",
-      );
-    } finally {
-      setSavingRequest(false);
-    }
-  };
-
   return (
     <div className="min-h-screen bg-slate-50 p-3 sm:p-6">
       <div className="mx-auto max-w-7xl space-y-5">
@@ -358,12 +293,7 @@ export default function RequerimientosCompra() {
             <p className="mt-1 max-w-2xl text-sm text-slate-500">
               Gestiona faltantes reales y agrupa items pendientes en compras sin mover stock.
             </p>
-            {syncingOc && (
-              <p className="mt-1 inline-flex items-center gap-2 text-xs font-semibold text-blue-700">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Sincronizando faltantes de OC pendientes...
-              </p>
-            )}
+
           </div>
 
           {canWrite && (
@@ -828,133 +758,146 @@ export default function RequerimientosCompra() {
         onCreated={clearSelectionAndRefresh}
       />
 
-      {manualModalOpen && (
-        <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">Nuevo requerimiento</h2>
-                <p className="text-sm text-slate-500">No modifica stock ni Kardex.</p>
-              </div>
-              <button onClick={() => setManualModalOpen(false)} className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">
-                Cerrar
-              </button>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="text-sm font-semibold text-slate-700">Origen</label>
-                <select
-                  value={manualForm.origen_tipo}
-                  onChange={(event) => setManualForm((current) => ({ ...current, origen_tipo: event.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-                >
-                  {origenOptions.filter((option) => option.value !== "todos").map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-sm font-semibold text-slate-700">Prioridad</label>
-                <select
-                  value={manualForm.prioridad}
-                  onChange={(event) => setManualForm((current) => ({ ...current, prioridad: event.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-                >
-                  {["baja", "normal", "alta", "urgente"].map((option) => (
-                    <option key={option} value={option}>
-                      {labelize(option)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <label className="text-sm font-semibold text-slate-700">Observacion</label>
-              <textarea
-                value={manualForm.observacion}
-                onChange={(event) => setManualForm((current) => ({ ...current, observacion: event.target.value }))}
-                className="mt-1 min-h-20 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm"
-              />
-            </div>
-
-            <div className="mt-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-semibold text-slate-900">Items</h3>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setManualForm((current) => ({
-                      ...current,
-                      items: [...current.items, { descripcion: "", cantidad_requerida: 1 }],
-                    }))
-                  }
-                  className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-700"
-                >
-                  Agregar item
-                </button>
-              </div>
-              {manualForm.items.map((item, index) => (
-                <div key={index} className="grid gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[1fr_120px_auto]">
-                  <input
-                    value={item.descripcion}
-                    onChange={(event) =>
-                      setManualForm((current) => ({
-                        ...current,
-                        items: current.items.map((row, rowIndex) =>
-                          rowIndex === index ? { ...row, descripcion: event.target.value } : row,
-                        ),
-                      }))
-                    }
-                    placeholder="Descripcion"
-                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="number"
-                    min={0.01}
-                    step={0.01}
-                    value={item.cantidad_requerida}
-                    onChange={(event) =>
-                      setManualForm((current) => ({
-                        ...current,
-                        items: current.items.map((row, rowIndex) =>
-                          rowIndex === index ? { ...row, cantidad_requerida: Number(event.target.value) } : row,
-                        ),
-                      }))
-                    }
-                    className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setManualForm((current) => ({
-                        ...current,
-                        items: current.items.filter((_, rowIndex) => rowIndex !== index),
-                      }))
-                    }
-                    disabled={manualForm.items.length === 1}
-                    className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600 disabled:opacity-40"
-                  >
-                    Quitar
-                  </button>
-                </div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              disabled={savingRequest}
-              onClick={saveManualRequest}
-              className="mt-5 w-full rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {savingRequest ? "Guardando..." : "Guardar requerimiento"}
-            </button>
-          </div>
-        </div>
-      )}
+      {manualModalOpen && <NuevoRequerimiento cerrar={() => setManualModalOpen(false)} refrescar={fetchRows} />}
     </div>
   );
+}
+type LineaSolicitud = RequerimientoCompraPayload["items"][number] & { limite?: number };
+type Opcion = { id: number; nombre: string; detalle: string };
+
+function NuevoRequerimiento({ cerrar, refrescar }: { cerrar: () => void; refrescar: () => void }) {
+  const [origen, setOrigen] = useState<RequerimientoOrigen>("manual");
+  const [prioridad, setPrioridad] = useState<RequerimientoPrioridad>("normal");
+  const [observacion, setObservacion] = useState("");
+  const [orden, setOrden] = useState<Opcion | null>(null);
+  const [items, setItems] = useState<LineaSolicitud[]>([]);
+  const [texto, setTexto] = useState("");
+  const [lista, setLista] = useState<Opcion[]>([]);
+  const [estado, setEstado] = useState("Buscando…");
+  const [error, setError] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const esOc = origen === "oc_cliente";
+  const campo = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
+  useEffect(() => {
+    if (orden) return;
+    let vigente = true;
+    const timer = setTimeout(async () => {
+      try {
+        const params = { search: texto, perPage: 15 };
+        const opciones = esOc
+          ? (await getOcRecibidas(params)).data
+            .filter((oc) => !["cancelado", "atendido"].includes(oc.estado) && oc.estado_logistico !== "entregado")
+            .map((oc) => ({ id: oc.id, nombre: oc.numero || "OC #" + oc.id, detalle: oc.cliente_nombre || oc.cotizacion?.cliente_nombre || "" }))
+          : (await getProductosPaginated(params)).data.map((p) => ({ id: p.id, nombre: p.nombre, detalle: p.sku || "#" + p.id }));
+        if (vigente) {
+          setLista(opciones);
+          setEstado(opciones.length ? "" : "Sin resultados. Prueba otra búsqueda.");
+        }
+      } catch {
+        if (vigente) setEstado("No se pudo consultar el listado. Vuelve a buscar.");
+      }
+    }, 300);
+    return () => { vigente = false; clearTimeout(timer); };
+  }, [esOc, texto, orden]);
+
+  function buscar(valor: string) {
+    setTexto(valor);
+    setLista([]);
+    setEstado("Buscando…");
+  }
+
+  async function elegir(op: Opcion) {
+    setError("");
+    if (!esOc) {
+      setItems((actual) => [...actual, { producto_id: op.id, descripcion: op.nombre, cantidad_requerida: 1 }]);
+      return;
+    }
+    setOrden(op);
+    setOcupado(true);
+    try {
+      const faltantes = await getFaltantesOc(op.id);
+      setItems(faltantes.map((f) => ({
+        descripcion: f.descripcion, producto_id: f.producto_id, oc_recibida_item_id: f.oc_recibida_item_id,
+        cantidad_requerida: Number(f.cantidad_faltante), limite: Number(f.cantidad_faltante),
+      })));
+    } catch {
+      setError("No se pudieron cargar los faltantes. Vuelve a seleccionar la OC.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function guardar() {
+    setOcupado(true);
+    setError("");
+    try {
+      await createRequerimientoCompra({
+        origen_tipo: origen, prioridad, observacion: observacion.trim() || null, oc_recibida_id: orden?.id,
+        items: items.map(({ producto_id, oc_recibida_item_id, descripcion, cantidad_requerida }) => ({
+          producto_id, oc_recibida_item_id, descripcion: descripcion.trim(), cantidad_requerida,
+        })),
+      });
+      cerrar();
+      refrescar();
+    } catch (err: any) {
+      setError(err.response?.data?.message || "No se pudo guardar el requerimiento.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm">
+    <form role="dialog" aria-label="Nuevo requerimiento" onSubmit={(e) => { e.preventDefault(); if (!ocupado && items.length) void guardar(); }}
+      className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 text-sm text-slate-900 shadow-2xl">
+      <button type="button" disabled={ocupado} className="float-right p-2" onClick={cerrar}>Cerrar</button>
+      <h2 className="text-lg font-bold">Nuevo requerimiento</h2>
+      <p className="mb-4 text-slate-500">No modifica stock ni Kardex.</p>
+      <fieldset disabled={ocupado} className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <label>Origen<select className={campo} value={origen} onChange={(e) => {
+            setOrigen(e.target.value as RequerimientoOrigen);
+            setOrden(null);
+            setItems([]);
+            setError("");
+            buscar("");
+          }}>{origenOptions.slice(1).map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></label>
+          <label>Prioridad<select value={prioridad} className={campo} onChange={(e) => setPrioridad(e.target.value as RequerimientoPrioridad)}>
+            {Object.keys(prioridadClasses).map((v) => <option key={v} value={v}>{labelize(v)}</option>)}
+          </select></label>
+        </div>
+        {orden ? <div className="rounded-lg bg-blue-50 p-3">
+          <button type="button" className="float-right font-semibold text-blue-700" onClick={() => { setOrden(null); setItems([]); setError(""); buscar(""); }}>Cambiar OC</button>
+          <strong>{orden.nombre} · {orden.detalle}</strong>
+          <p>{ocupado ? "Procesando…" : items.length ? "Ajusta las cantidades o quita líneas del pedido." : "Sin faltantes pendientes para solicitar."}</p>
+        </div> : <div>
+          <label>{esOc ? "OC de cliente" : "Productos internos"}
+            <input type="search" className={campo} placeholder={esOc ? "Buscar por número de OC o cliente" : "Buscar por nombre o SKU"}
+              value={texto} onChange={(e) => buscar(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }} />
+          </label>
+          <div className="mt-1 max-h-40 overflow-y-auto rounded-lg border border-slate-200">
+            {estado && <p className="p-3 text-slate-500">{estado}</p>}
+            {lista.map((op) => <button key={op.id} type="button" disabled={!esOc && items.some((x) => x.producto_id === op.id)}
+              className="flex w-full justify-between gap-3 border-b border-slate-100 p-2 text-left hover:bg-blue-50 disabled:opacity-40"
+              onClick={() => void elegir(op)}>{op.nombre}<span className="text-xs text-slate-500">{op.detalle}</span></button>)}
+          </div>
+          {!esOc && <button type="button" className="mt-2 font-semibold text-blue-700" onClick={() => setItems([...items, { descripcion: "", cantidad_requerida: 1 }])}>+ Agregar producto sin catálogo</button>}
+        </div>}
+        {items.length > 0 && <h3 className="font-semibold">Productos y cantidades</h3>}
+        {items.map((item, i) => {
+          const cambiar = (datos: Partial<LineaSolicitud>) => setItems(items.map((row, pos) => pos === i ? { ...row, ...datos } : row));
+          return <div key={i} className="grid items-center gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_110px_auto]">
+            {esOc || item.producto_id ? <div><strong>{item.descripcion}</strong>
+              <p className="text-xs text-slate-500">{item.producto_id ? "Interno #" + item.producto_id : "Línea de OC"}{esOc && " · Faltan " + item.limite}</p></div>
+              : <input required maxLength={255} pattern=".*\S.*" className={campo} placeholder="Descripción" value={item.descripcion} onChange={(e) => cambiar({ descripcion: e.target.value })} />}
+            <label className="text-xs">Cantidad<input required type="number" min="0.01" max={item.limite} step="0.01" className={campo} value={item.cantidad_requerida || ""}
+              onChange={(e) => cambiar({ cantidad_requerida: Number(e.target.value) })} /></label>
+            <button type="button" disabled={esOc && items.length === 1} className="p-2 text-red-700 disabled:opacity-30" onClick={() => setItems(items.filter((_, pos) => pos !== i))}>Quitar</button>
+          </div>;
+        })}
+        <label className="block">Observación<textarea className={campo} rows={2} value={observacion} onChange={(e) => setObservacion(e.target.value)} /></label>
+        {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-700">{error}</p>}
+        <button disabled={!items.length || ocupado} className="w-full rounded-xl bg-blue-700 p-3 font-semibold text-white disabled:opacity-50">{ocupado ? "Procesando…" : "Guardar requerimiento"}</button>
+      </fieldset>
+    </form>
+  </div>;
 }

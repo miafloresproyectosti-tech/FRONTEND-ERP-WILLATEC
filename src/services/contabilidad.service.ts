@@ -104,6 +104,10 @@ export interface CuentaPorCobrar {
 
 export interface Banco { id: number; nombre: string; activo: boolean; }
 export interface Cheque {
+  moneda?: { simbolo?: string; codigo?: string } | null;
+  creado_por?: { nombres?: string; apellidos?: string } | null;
+  evidencia_path?: string | null;
+  evidencia_nombre?: string | null;
   id: number;
   banco_id: number;
   numero: string;
@@ -118,7 +122,7 @@ export interface Cheque {
   banco?: Banco;
   proveedor?: any;
   aplicaciones?: Array<{ cuenta_por_pagar_id?: number; compra_id?: number; monto_aplicado?: number | string }>;
-  cuentas_por_pagar?: Array<{ id: number; compra?: { numero?: string } | null; comprobante?: { serie?: string; numero?: string } | null }>;
+  cuentas_por_pagar?: Array<{ id: number; pivot?: { monto_aplicado?: string | number; compra_id?: number | null }; compra?: { numero?: string } | null; comprobante?: { serie?: string; numero?: string } | null }>;
 }
 
 const normalizePagination = <T>(payload: any): Pagination<T> => ({
@@ -216,8 +220,11 @@ export async function getCuentaPorPagar(id: number | string) {
   return response.data as CuentaPorPagar;
 }
 
-export async function registrarPago(cuentaId: number | string, payload: any) {
-  const response = await api.post(`/contabilidad/cuentas-por-pagar/${cuentaId}/pagos`, payload);
+export async function registrarPago(cuentaId: number | string, payload: Record<string, unknown>) {
+  const url = "/contabilidad/cuentas-por-pagar/" + cuentaId + "/pagos";
+  const response = payload.constancia instanceof File
+    ? await api.postForm(url, payload)
+    : await api.post(url, payload);
   return response.data as CuentaPorPagar;
 }
 
@@ -251,9 +258,19 @@ export async function getCuentaPorCobrar(id: number | string) {
   return response.data as CuentaPorCobrar;
 }
 
-export async function registrarCobro(cuentaId: number | string, payload: any) {
-  const response = await api.post(`/contabilidad/cuentas-por-cobrar/${cuentaId}/cobros`, payload);
+export async function registrarCobro(cuentaId: number | string, payload: Record<string, unknown>) {
+  const url = "/contabilidad/cuentas-por-cobrar/" + cuentaId + "/cobros";
+  const response = payload.constancia instanceof File
+    ? await api.postForm(url, payload)
+    : await api.post(url, payload);
   return response.data as CuentaPorCobrar;
+}
+
+export async function ampliarPlazoCobro(id: number, fecha_nueva: string, motivo: string, cuota?: number) {
+  const { data } = await api.post<CuentaPorCobrar>("/contabilidad/cuentas-por-cobrar/" + id + "/ampliar-vencimiento", {
+    fecha_nueva, motivo, cuota,
+  });
+  return data;
 }
 
 export async function actualizarSeguimientoCuentaPorCobrar(cuentaId: number | string, payload: any) {

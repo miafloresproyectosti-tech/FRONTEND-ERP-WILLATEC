@@ -1,0 +1,36 @@
+.sidebar-nav {
+  --scroll-thumb: #41516b;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+
+.sidebar-nav:hover,
+.sidebar-nav:focus-within {
+  --scroll-thumb: #627694;
+}
+
+@supports selector(::-webkit-scrollbar) {
+  .sidebar-nav {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  .sidebar-nav::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  .sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sidebar-nav::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border: 1px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+  }
+
+  .sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background-color: #879bb8;
+  }
+}
