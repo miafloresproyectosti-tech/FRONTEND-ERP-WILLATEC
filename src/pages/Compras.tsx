@@ -1,3 +1,4 @@
+import DetalleAbastecimiento from "../components/compras/DetalleAbastecimiento";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -474,150 +475,93 @@ export default function Compras() {
         </div>
       )}
 
-      {selectedDetail && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">{selectedDetail.numero}</h2>
-                <p className="text-sm text-slate-500">
-                  {selectedDetail.proveedor?.nombre || "-"} - {labelize(selectedDetail.estado)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedDetail(null)}
-                className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
-              >
-                Cerrar
-              </button>
+      {selectedDetail && !pendingAction && (
+        <DetalleAbastecimiento tipo="compra" numero={selectedDetail.numero}
+          estado={labelize(selectedDetail.estado)} color={estadoClasses[selectedDetail.estado] || estadoClasses.borrador}
+          subtitulo={selectedDetail.proveedor?.nombre || "Proveedor sin identificar"}
+          cerrar={() => setSelectedDetail(null)}
+          acciones={canWrite && selectedDetail.estado === "borrador" && (
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => runAction(selectedDetail, "cancelar")}
+                className="min-h-11 flex-1 rounded-lg border border-red-200 px-3 font-semibold text-red-700 hover:bg-red-50 sm:flex-none">Cancelar compra</button>
+              <button type="button" onClick={() => runAction(selectedDetail, "confirmar")}
+                className="min-h-11 flex-1 rounded-lg bg-blue-700 px-4 font-semibold text-white hover:bg-blue-800 sm:flex-none">Confirmar compra</button>
             </div>
-            <div className="max-h-[70vh] overflow-y-auto p-5">
-              <div className="mb-4 grid gap-3 sm:grid-cols-5">
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-slate-500">Modalidad</p>
-                  <p className="mt-1 font-semibold text-slate-800">{labelize(selectedDetail.modalidad)}</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-slate-500">OC proveedor</p>
-                  {selectedDetail.oc_emitida ? (
-                    <button type="button" onClick={() => navigate(`/ordenes-compra/emitidas/${selectedDetail.oc_emitida?.id}`)} className="mt-1 font-semibold text-blue-700 hover:underline">
-                      {selectedDetail.oc_emitida.numero || "-"}
-                    </button>
-                  ) : <p className="mt-1 font-semibold text-slate-800">-</p>}
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-slate-500">Fecha</p>
-                  <p className="mt-1 font-semibold text-slate-800">{formatDate(selectedDetail.fecha_compra)}</p>
-                </div>
-                {puedeVerFinanzas && <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-slate-500">Total estimado</p>
-                  <p className="mt-1 font-semibold text-slate-800">{formatMoney(selectedDetail.total_estimado, selectedDetail)}</p>
-                  {selectedDetail.comprobantes && <div className="mt-2 space-y-1 text-sm">
-                    <p>Facturado {selectedDetail.total_facturado == null ? "Sin importe comparable" : formatMoney(selectedDetail.total_facturado, selectedDetail)}</p>
-                    {selectedDetail.pendiente_facturacion_estimado != null && <p>Pendiente estimado {formatMoney(selectedDetail.pendiente_facturacion_estimado, selectedDetail)}</p>}
-                    {selectedDetail.comprobantes.map((factura) => <p key={factura.id}>{factura.serie}-{factura.numero} · {factura.estado}</p>)}
-                  </div>}
-                </div>}
-                <div className="rounded-xl bg-blue-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-blue-600">Requerimiento / cotización</p>
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-semibold">
-                    {selectedDetail.items?.find((item) => item.requerimiento_compra_item?.requerimiento)?.requerimiento_compra_item?.requerimiento?.id ? (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/compras/requerimientos?requerimiento_id=${selectedDetail.items?.find((item) => item.requerimiento_compra_item?.requerimiento)?.requerimiento_compra_item?.requerimiento?.id}`)}
-                        className="text-blue-800 hover:underline"
-                      >
-                        {selectedDetail.items?.find((item) => item.requerimiento_compra_item?.requerimiento)?.requerimiento_compra_item?.requerimiento?.numero || "Ver requerimiento"}
-                      </button>
-                    ) : null}
-                    {selectedDetail.items?.find((item) => item.requerimiento_compra_item?.requerimiento?.oc_recibida)?.requerimiento_compra_item?.requerimiento?.oc_recibida?.cotizacion_id ? (
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/cotizaciones/${selectedDetail.items?.find((item) => item.requerimiento_compra_item?.requerimiento?.oc_recibida)?.requerimiento_compra_item?.requerimiento?.oc_recibida?.cotizacion_id}/view`)}
-                        className="text-blue-800 hover:underline"
-                      >
-                        Cotización {selectedDetail.items.find((item) => item.requerimiento_compra_item?.requerimiento?.oc_recibida)?.requerimiento_compra_item?.requerimiento?.oc_recibida?.cotizacion?.numero || "#" + selectedDetail.items.find((item) => item.requerimiento_compra_item?.requerimiento?.oc_recibida)?.requerimiento_compra_item?.requerimiento?.oc_recibida?.cotizacion_id}
-                      </button>
-                    ) : null}
-                    {!selectedDetail.items?.some((item) => item.requerimiento_compra_item?.requerimiento) && <span>-</span>}
-                  </div>
-                </div>
+          )}>
+          {puedeVerFinanzas && (
+            <dl className="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-blue-950 sm:grid-cols-3">
+              <div className="col-span-2 min-w-0 border-b border-blue-200 pb-3 sm:col-span-1 sm:border-b-0 sm:pb-0">
+                <dt className="text-xs font-medium">Total estimado</dt>
+                <dd className="mt-1 text-xl font-bold tabular-nums">{formatMoney(selectedDetail.total_estimado, selectedDetail)}</dd>
               </div>
-
-              {selectedDetail.estado === "confirmada" && (
-                <div className="mb-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                  <ShoppingBag size={18} />
-                  Compra confirmada. Pendiente de recepcion fisica; stock y Kardex aun no cambian.
-                </div>
-              )}
-
-              {selectedDetail.observacion && (
-                <div className="mb-4 rounded-xl border border-slate-200 p-4 text-sm text-slate-700">
-                  <p className="mb-1 text-xs font-semibold uppercase text-slate-500">Observacion</p>
-                  {selectedDetail.observacion}
-                </div>
-              )}
-
-              <div className="overflow-hidden rounded-xl border border-slate-200">
-                <div className="overflow-x-auto">
-                  <table className="min-w-[760px] w-full text-sm">
-                    <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                      <tr>
-                        <th className="px-4 py-3">Descripcion</th>
-                        <th className="px-4 py-3">Requerimiento</th>
-                        <th className="px-4 py-3 text-right">Cantidad</th>
-                        {puedeVerFinanzas && <th className="px-4 py-3 text-right">Costo estimado</th>}
-                        {puedeVerFinanzas && <th className="px-4 py-3 text-right">Subtotal</th>}
-                        <th className="px-4 py-3 text-right">Recibida</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {(selectedDetail.items || []).map((item) => (
-                        <tr key={item.id}>
-                          <td className="px-4 py-3 font-medium text-slate-800">{item.descripcion}</td>
-                          <td className="px-4 py-3 text-slate-600">
-                            {item.requerimiento_compra_item?.requerimiento ? (
-                              <button
-                                type="button"
-                                onClick={() => navigate(`/compras/requerimientos?requerimiento_id=${item.requerimiento_compra_item?.requerimiento?.id}`)}
-                                className="text-blue-700 hover:underline"
-                              >
-                                {item.requerimiento_compra_item.requerimiento.numero || "-"}
-                              </button>
-                            ) : "-"}
-                          </td>
-                          <td className="px-4 py-3 text-right tabular-nums">{numberValue(item.cantidad)}</td>
-                          {puedeVerFinanzas && <td className="px-4 py-3 text-right tabular-nums">{formatMoney(item.costo_unitario_estimado, selectedDetail)}</td>}
-                          {puedeVerFinanzas && <td className="px-4 py-3 text-right font-semibold tabular-nums">{formatMoney(itemSubtotal(item), selectedDetail)}</td>}
-                          <td className="px-4 py-3 text-right tabular-nums">{numberValue(item.cantidad_recibida)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+              <div className="min-w-0 sm:border-l sm:border-blue-200 sm:pl-4">
+                <dt className="text-xs font-medium">Facturado</dt>
+                <dd className="mt-1 text-base font-bold tabular-nums">{selectedDetail.total_facturado == null ? "Sin importe comparable" : formatMoney(selectedDetail.total_facturado, selectedDetail)}</dd>
               </div>
+              <div className="min-w-0 border-l border-blue-200 pl-3 sm:pl-4">
+                <dt className="text-xs font-medium">Por facturar (estimado)</dt>
+                <dd className="mt-1 text-base font-bold tabular-nums">{selectedDetail.pendiente_facturacion_estimado == null ? "Sin definir" : formatMoney(selectedDetail.pendiente_facturacion_estimado, selectedDetail)}</dd>
+              </div>
+            </dl>
+          )}
+          <dl className="grid min-w-0 grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-3">
+            <div><dt className="text-xs text-slate-500">Fecha de compra</dt><dd className="mt-1 font-semibold">{formatDate(selectedDetail.fecha_compra)}</dd></div>
+            <div><dt className="text-xs text-slate-500">Modalidad</dt><dd className="mt-1 font-semibold">{labelize(selectedDetail.modalidad)}</dd></div>
+            <div className="col-span-2 sm:col-span-1"><dt className="text-xs text-slate-500">OC del proveedor</dt>
+              <dd className="mt-1 font-semibold">{selectedDetail.oc_emitida ? (
+                <button type="button" onClick={() => navigate("/ordenes-compra/emitidas/" + selectedDetail.oc_emitida?.id)} className="text-blue-700 hover:underline">
+                  {selectedDetail.oc_emitida.numero || "Ver orden"}
+                </button>) : "Sin vincular"}</dd>
             </div>
-            {canWrite && selectedDetail.estado === "borrador" && (
-              <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
-                <button
-                  type="button"
-                  onClick={() => runAction(selectedDetail, "cancelar")}
-                  className="rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-100"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => runAction(selectedDetail, "confirmar")}
-                  className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800"
-                >
-                  Confirmar compra
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+          </dl>
+          {selectedDetail.estado === "confirmada" && <p className="flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-blue-900">
+            <ShoppingBag size={17} className="mt-0.5 shrink-0" />Pendiente de recepción física. El stock y el Kardex se actualizarán al confirmar la recepción.
+          </p>}
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <h3 className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 font-bold">
+              Productos de la compra
+              <span className="text-xs font-medium text-slate-500">{selectedDetail.items?.length || 0} {selectedDetail.items?.length === 1 ? "línea" : "líneas"}</span>
+            </h3>
+            <div className="divide-y divide-slate-200">
+              {(selectedDetail.items || []).map((item) => {
+                const req = item.requerimiento_compra_item?.requerimiento;
+                const recibida = numberValue(item.cantidad_recibida);
+                const solicitada = numberValue(item.cantidad);
+                const completa = solicitada > 0 && recibida >= solicitada;
+                return (
+                  <article key={item.id} className="grid min-w-0 grid-cols-1 items-center gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto]">
+                    <div className="min-w-0">
+                      <h4 className="text-base font-bold">{item.descripcion}</h4>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
+                        {req && <button type="button" onClick={() => navigate("/compras/requerimientos?requerimiento_id=" + req.id)} className="py-1 text-blue-700 hover:underline">{req.numero || "Ver requerimiento"}</button>}
+                        {req?.oc_recibida?.cotizacion_id && <button type="button" onClick={() => navigate("/cotizaciones/" + req.oc_recibida?.cotizacion_id + "/view")}
+                          className="py-1 text-blue-700 hover:underline">Cotización {req.oc_recibida.cotizacion?.numero || "#" + req.oc_recibida.cotizacion_id}</button>}
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center gap-2 text-xs tabular-nums">
+                        <span className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-slate-700">Cantidad pedida <strong>{solicitada}</strong></span>
+                        <span className={"rounded-lg px-2.5 py-1.5 " + (completa ? "bg-emerald-50 text-emerald-800" : "bg-blue-50 text-blue-800")}>
+                          Recibido <strong>{recibida} de {solicitada}</strong>
+                        </span>
+                      </div>
+                    </div>
+                    {puedeVerFinanzas && <dl className="grid min-w-0 grid-cols-2 gap-3 border-t border-slate-100 pt-3 tabular-nums sm:max-w-80 sm:border-0 sm:pt-0 sm:text-right">
+                      <div><dt className="text-xs text-slate-500">Costo unitario estimado</dt><dd className="mt-1 font-medium">{formatMoney(item.costo_unitario_estimado, selectedDetail)}</dd></div>
+                      <div><dt className="text-xs text-slate-500">Subtotal</dt><dd className="mt-1 font-bold">{formatMoney(itemSubtotal(item), selectedDetail)}</dd></div>
+                    </dl>}
+                  </article>
+                );
+              })}
+              {!selectedDetail.items?.length && <p className="p-4 text-slate-500">Sin productos registrados.</p>}
+            </div>
+          </section>
+          {puedeVerFinanzas && Boolean(selectedDetail.comprobantes?.length) && <section className="rounded-xl border border-slate-200 bg-white p-4">
+            <h3 className="mb-2 font-bold">Comprobantes vinculados</h3>
+            {selectedDetail.comprobantes?.map((factura) => <p key={factura.id} className="flex flex-wrap justify-between gap-2 border-t py-2">
+              <strong>{factura.serie}-{factura.numero}</strong><span className="text-slate-600">{labelize(factura.estado)}</span>
+            </p>)}
+          </section>}
+          {selectedDetail.observacion && <p className="whitespace-pre-wrap text-slate-600"><strong>Observación: </strong>{selectedDetail.observacion}</p>}
+        </DetalleAbastecimiento>
       )}
 
     </div>

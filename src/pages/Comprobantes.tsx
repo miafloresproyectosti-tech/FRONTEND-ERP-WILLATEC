@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Ban, Eye, FileSearch, Loader2, ReceiptText, Search, Upload, XCircle } from "lucide-react";
+import { ArrowLeftRight, ChevronDown, FileText, X, Ban, Eye, FileSearch, Loader2, ReceiptText, Search, Upload, XCircle } from "lucide-react";
 
 import {
   createComprobante,
@@ -14,7 +14,6 @@ import {
 } from "../services/contabilidad.service";
 import { getCompras, type Compra } from "../services/compra.service";
 import { useAuth } from "../AuthContext";
-import AlertasOperativasSummary from "../components/contabilidad/AlertasOperativasSummary";
 import TransferenciasComprobante from "../components/contabilidad/TransferenciasComprobante";
 import { definirVencimientoComprobante } from "../services/contabilidad.service";
 
@@ -64,6 +63,7 @@ export default function Comprobantes() {
   const [perPage, setPerPage] = useState(10);
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
+  const [errorVencimiento, setErrorVencimiento] = useState("");
   const [detail, setDetail] = useState<Comprobante | null>(null);
   const [xmlPreview, setXmlPreview] = useState<any>(null);
   const [selectedLinkId, setSelectedLinkId] = useState("");
@@ -221,6 +221,8 @@ export default function Comprobantes() {
 
   const openDetail = async (row: Comprobante) => {
     setError("");
+    setFechaDefinida("");
+    setErrorVencimiento("");
     try { setDetail(await getComprobante(row.id)); }
     catch (err: any) { setError(err?.response?.data?.message || "No se pudo cargar el detalle del comprobante."); }
   };
@@ -323,7 +325,6 @@ export default function Comprobantes() {
         <div className="flex gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
           {operaciones.map((item) => <button key={item} onClick={() => { setTipoOperacion(item); setPage(1); }} className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${tipoOperacion === item ? "bg-blue-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{item === "gasto" ? "Gastos" : labelize(item)}</button>)}
         </div>
-        <AlertasOperativasSummary codes={["compra_sin_comprobante", "recepcion_sin_factura_proveedor"]} />
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={transferenciaPendiente} onChange={(evento) => { setTransferenciaPendiente(evento.target.checked); setPage(1); }} />
           Solo comprobantes con transferencia pendiente
@@ -519,41 +520,159 @@ export default function Comprobantes() {
         </form>
       </div>}
       {detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-lg font-bold">{detail.serie}-{detail.numero}</h2>
-              <button onClick={() => setDetail(null)}><XCircle /></button>
-            </div>
-            <div className="space-y-2">
-              <p className="text-sm">Vencimiento: {detail.fecha_vencimiento || "Pendiente de definir"}</p>
-              {canWrite && !detail.fecha_vencimiento && detail.estado !== "anulado" && <form className="flex flex-wrap gap-2" onSubmit={async (evento) => {
+        <DetalleComprobante key={detail.id} documento={detail} cerrar={() => setDetail(null)}
+          actualizando={saving} alCambiar={() => { setDetail(null); void fetchRows(); }}>
+          {canWrite && !detail.fecha_vencimiento && detail.estado !== "anulado" && (
+            <form className="grid min-w-0 grid-cols-1 items-end gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3 sm:grid-cols-[1fr_auto]"
+              onSubmit={async (evento) => {
                 evento.preventDefault();
+                if (saving) return;
                 setSaving(true);
-                setError("");
+                setErrorVencimiento("");
                 try {
                   setDetail(await definirVencimientoComprobante(detail.id, fechaDefinida));
                   setFechaDefinida("");
                   await fetchRows();
                 } catch (fallo: unknown) {
                   const respuesta = fallo as { response?: { data?: { message?: string } } };
-                  setError(respuesta.response?.data?.message || "No se pudo guardar el vencimiento.");
+                  setErrorVencimiento(respuesta.response?.data?.message || "No se pudo guardar el vencimiento.");
                 } finally {
                   setSaving(false);
                 }
-              }}><label>Fecha de vencimiento <input type="date" required value={fechaDefinida} onChange={(evento) => setFechaDefinida(evento.target.value)} className="rounded border p-2" /></label><button disabled={saving}>Guardar vencimiento</button>{error && <p role="alert">{error}</p>}</form>}
-              {detail.tipo_operacion !== "venta" && <TransferenciasComprobante key={detail.id} comprobante={detail} alCambiar={() => { setDetail(null); void fetchRows(); }} />}
-              {detail.archivo_url && <a href={detail.archivo_url} target="_blank" rel="noreferrer" className="mb-3 inline-flex rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100">Ver PDF adjunto</a>}
-              {(detail.items || []).map((item) => (
-                <div key={item.id} className="rounded-xl border p-3 text-sm">
-                  <p className="font-semibold">{item.descripcion}</p>
-                  <p className="text-slate-500">Cantidad: {item.cantidad} | Total: {money(item.total, detail.moneda?.simbolo || "S/")}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+              }}>
+              <label className="min-w-0 font-semibold text-blue-950">Definir fecha de vencimiento
+                <input type="date" required disabled={saving} value={fechaDefinida} onChange={(evento) => setFechaDefinida(evento.target.value)}
+                  className="mt-1.5 block h-11 w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 text-base font-normal focus:border-blue-600 focus:ring-2 focus:ring-blue-100 sm:text-sm" />
+              </label>
+              <button disabled={saving || !fechaDefinida} className="min-h-11 rounded-lg bg-blue-700 px-4 font-semibold text-white hover:bg-blue-800 disabled:opacity-50">{saving ? "Guardando…" : "Guardar vencimiento"}</button>
+              {errorVencimiento && <p className="text-red-700 sm:col-span-2" role="alert">{errorVencimiento}</p>}
+            </form>
+          )}
+        </DetalleComprobante>
       )}
     </div>
+  );
+}
+
+function DetalleComprobante({ documento, cerrar, actualizando, alCambiar, children }: {
+  documento: Comprobante;
+  cerrar: () => void;
+  actualizando: boolean;
+  alCambiar: () => void;
+  children: React.ReactNode;
+}) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const modal = dialogo.current;
+    modal?.showModal();
+    return () => modal?.close();
+  }, []);
+
+  const venta = documento.tipo_operacion === "venta";
+  const gasto = documento.tipo_operacion === "gasto";
+  const tercero = venta
+    ? documento.cliente?.nombre || documento.receptor_nombre
+    : documento.proveedor?.nombre || documento.emisor_nombre;
+  const contraparte = venta ? documento.emisor_nombre : documento.receptor_nombre;
+  const cuenta = venta
+    ? documento.cuenta_por_cobrar?.id || documento.cuenta_por_cobrar_id
+    : documento.cuenta_por_pagar?.id || documento.cuenta_por_pagar_id;
+  const moneda = documento.moneda?.simbolo || documento.moneda?.codigo || "S/";
+  const fecha = (valor?: string | null) => valor ? valor.slice(0, 10).split("-").reverse().join("/") : "Sin definir";
+  const items = documento.items || [];
+  const tipo = ({ "01": "Factura", "03": "Boleta", "07": "Nota de crédito", "08": "Nota de débito" } as Record<string, string>)[documento.tipo_comprobante]
+    || labelize(documento.tipo_comprobante?.toLowerCase());
+  const datos = [
+    ["Fecha de emisión", fecha(documento.fecha_emision)],
+    ["Vencimiento", fecha(documento.fecha_vencimiento)],
+    ["Condición de pago", documento.condicion_pago ? labelize(documento.condicion_pago).replace("Credito", "Crédito").replace("Dias", "días") : "Sin definir"],
+    [venta ? "Cuenta por cobrar" : "Cuenta por pagar", cuenta ? (venta ? "CxC #" : "CxP #") + cuenta : "Sin generar"],
+    ...(contraparte ? [[venta ? "Emisor" : "Receptor", contraparte]] : []),
+    ...(gasto && documento.categoria_gasto ? [["Categoría", labelize(documento.categoria_gasto)]] : []),
+    ...(gasto && documento.centro_costo ? [["Centro de costo", documento.centro_costo]] : []),
+    ...(documento.compra?.numero ? [["Compra vinculada", documento.compra.numero]] : []),
+    ...(documento.oc_recibida?.numero ? [["OC de cliente", documento.oc_recibida.numero]] : []),
+  ];
+
+  return (
+    <dialog ref={dialogo} aria-labelledby="titulo-comprobante" onCancel={(evento) => { evento.preventDefault(); if (!actualizando) cerrar(); }}
+      className="fixed inset-0 m-auto max-h-[94dvh] w-[96vw] max-w-3xl overflow-hidden rounded-2xl bg-white p-0 text-sm text-slate-900 shadow-2xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm">
+      <div className="flex max-h-[94dvh] min-w-0 flex-col">
+        <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+          <span className="hidden rounded-xl bg-blue-50 p-3 text-blue-700 sm:block"><ReceiptText size={24} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-slate-500">{labelize(documento.tipo_operacion)} · {tipo}</p>
+            <h2 id="titulo-comprobante" className="break-words text-xl font-bold">{[documento.serie, documento.numero].filter(Boolean).join("-") || "Comprobante #" + documento.id}</h2>
+          </div>
+          <button type="button" disabled={actualizando} aria-label="Cerrar detalle del comprobante" onClick={cerrar} className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={22} /></button>
+        </header>
+        <div className="min-h-0 space-y-4 overflow-y-auto overscroll-contain bg-slate-50 p-3 sm:p-5">
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-blue-50 p-4 text-blue-950">
+              <div className="min-w-0 flex-1 basis-52">
+                <p className="mb-1 text-xs font-semibold">{venta ? "Cliente" : "Proveedor"}</p>
+                <h3 className="break-words text-base font-bold">{tercero || "Sin identificar"}</h3>
+                <span className={"mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold " + (documento.estado === "anulado" ? "bg-slate-200 text-slate-700" : "bg-emerald-100 text-emerald-800")}>{labelize(documento.estado)}</span>
+              </div>
+              <div className="min-w-0 sm:text-right">
+                <p className="text-xs font-medium">Total del comprobante {documento.moneda?.codigo && "(" + documento.moneda.codigo + ")"}</p>
+                <p className="mt-1 break-words text-2xl font-bold tabular-nums sm:text-3xl">{money(documento.total, moneda)}</p>
+              </div>
+            </div>
+            <dl className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
+              {datos.map(([campo, valor]) => <div key={campo} className={"min-w-0 " + (["Emisor", "Receptor", "Centro de costo"].includes(campo) ? "col-span-2" : "")}>
+                <dt className="text-xs text-slate-500">{campo}</dt>
+                <dd className="mt-1 break-words font-semibold">{valor}</dd>
+              </div>)}
+            </dl>
+          </section>
+          {children}
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <h3 className="flex items-center justify-between gap-2 px-4 py-3 font-bold">
+              Productos y servicios <span className="text-xs font-medium text-slate-500">{items.length} {items.length === 1 ? "línea" : "líneas"}</span>
+            </h3>
+            {items.length ? <table className="w-full table-fixed text-left text-sm">
+              <thead className="border-y border-slate-200 bg-slate-50 text-xs text-slate-600">
+                <tr>
+                  <th scope="col" className="px-3 py-2.5 sm:px-4">Descripción</th>
+                  <th scope="col" className="hidden w-28 px-3 py-2.5 text-right sm:table-cell">Cantidad</th>
+                  <th scope="col" className="w-[40%] px-3 py-2.5 text-right sm:w-44 sm:px-4">Importe</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((item, indice) => {
+                  const cantidad = item.cantidad == null ? "—" : Number(item.cantidad).toLocaleString("es-PE", { maximumFractionDigits: 6 });
+                  return <tr key={item.id ?? indice} className="align-top hover:bg-slate-50">
+                    <th scope="row" className="px-3 py-3 text-left font-medium [overflow-wrap:anywhere] sm:px-4">
+                      {item.descripcion || "Sin descripción"}
+                      <span className="mt-1 block text-xs font-normal text-slate-500 sm:hidden">Cantidad: {cantidad}</span>
+                    </th>
+                    <td className="hidden break-words px-3 py-3 text-right tabular-nums sm:table-cell">{cantidad}</td>
+                    <td className="break-words px-3 py-3 text-right font-semibold tabular-nums sm:px-4">{item.total == null ? "—" : money(item.total, moneda)}</td>
+                  </tr>;
+                })}
+              </tbody>
+            </table> : <p className="border-t px-4 py-4 text-slate-500">El comprobante no tiene líneas de detalle registradas.</p>}
+          </section>
+          {!venta && (
+            <details className="group rounded-xl border border-slate-200 bg-white">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 p-3 font-semibold text-blue-800 sm:px-4">
+                <ArrowLeftRight size={17} className="shrink-0" />
+                <span className="flex-1">Transferencias contables · {gasto ? "Gasto a Compra" : "Compra a Gasto"}</span>
+                <ChevronDown size={18} className="shrink-0 transition-transform group-open:rotate-180" />
+              </summary>
+              <div className="p-3 pt-0 [overflow-wrap:anywhere] [&_textarea]:max-w-full [&_button]:whitespace-normal [&_button]:break-words">
+                <TransferenciasComprobante comprobante={documento} alCambiar={alCambiar} />
+              </div>
+            </details>
+          )}
+        </div>
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
+          {documento.archivo_url && <a href={documento.archivo_url} target="_blank" rel="noreferrer"
+            className="mr-auto inline-flex min-h-11 items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 font-semibold text-blue-700 hover:bg-blue-100"><FileText size={17} />Ver PDF adjunto</a>}
+          <button type="button" disabled={actualizando} onClick={cerrar} className="min-h-11 rounded-lg bg-blue-700 px-5 font-semibold text-white hover:bg-blue-800 disabled:opacity-50">Cerrar</button>
+        </footer>
+      </div>
+    </dialog>
   );
 }

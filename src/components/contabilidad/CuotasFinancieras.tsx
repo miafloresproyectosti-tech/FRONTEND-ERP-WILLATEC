@@ -108,7 +108,7 @@ export default function CuotasFinancieras({
 
   if (alAsignar && !editable && !cuotas.length && !error && !ocupado) return null;
   return (
-    <section className="space-y-2 rounded-xl border p-3 text-sm">
+    <section className="min-w-0 space-y-2 rounded-xl border border-slate-200 p-3 text-sm sm:p-4">
       <h3 className="font-semibold">
         {alAsignar
           ? "Distribución por cuotas, en moneda de la cuenta"
@@ -118,27 +118,29 @@ export default function CuotasFinancieras({
       {ocupado && <p role="status">Consultando cuotas…</p>}
       {cuotas.map((cuota) => (
         <div className="space-y-1 border-b pb-2" key={cuota.numero}>
-          <p>
-            Cuota {cuota.numero} · {cuota.vencimiento} · {cuota.estado}
-          </p>
-          <p>
-            Original {cuota.importe.toFixed(2)} · Abonado{" "}
-            {cuota.abonado.toFixed(2)} · Saldo {cuota.saldo.toFixed(2)}
-          </p>
-          {alAsignar && cuota.saldo > 0 && (
-            <label>
-              Aplicar a cuota {cuota.numero}{" "}
-              <input
-                type="number"
-                min="0"
-                max={cuota.saldo}
-                step="0.01"
-                value={asignadas[cuota.numero] || ""}
-                onChange={(e) => asignar(cuota.numero, e.target.value)}
-                className="rounded border p-1"
-              />
-            </label>
-          )}
+          <div className="grid min-w-0 items-center gap-2 py-2 sm:grid-cols-[1fr_150px]">
+            <div className="min-w-0">
+              <p className="flex flex-wrap items-center gap-2">
+                <strong>Cuota {cuota.numero}</strong>
+                <span className="text-xs text-slate-600">Vence {cuota.vencimiento.slice(0,10).split("-").reverse().join("/")}</span>
+                <span className="rounded-full bg-slate-100 px-2 py-1 text-xs capitalize">{cuota.estado}</span>
+              </p>
+              <p className="mt-1 flex flex-wrap gap-x-3 text-xs tabular-nums text-slate-600">
+                <span>Importe {Number(cuota.importe).toFixed(2)}</span>
+                <span>Abonado {Number(cuota.abonado).toFixed(2)}</span>
+                <strong className="text-slate-900">Saldo {Number(cuota.saldo).toFixed(2)}</strong>
+              </p>
+            </div>
+            {alAsignar && cuota.saldo > 0 && (
+              <label className="block min-w-0 text-xs font-semibold">
+                Aplicar a cuota {cuota.numero}
+                <input type="number" inputMode="decimal" min="0" max={cuota.saldo} step="0.01" placeholder="0.00"
+                  value={asignadas[cuota.numero] || ""}
+                  onChange={(e) => asignar(cuota.numero, e.target.value)}
+                  className="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-right text-base font-normal focus:border-blue-600 sm:text-sm" />
+              </label>
+            )}
+          </div>
           {!alAsignar &&
             cuota.movimientos.map((movimiento) => (
               <p key={movimiento.movimiento_id}>
@@ -151,14 +153,14 @@ export default function CuotasFinancieras({
       {editable && !ocupado && !cuotas.length && saldo > 0 && consultado && (
         <div className="space-y-3">
           <p className="text-slate-600">El saldo de <strong>{saldo.toFixed(2)}</strong> se divide en cuotas mensuales. El primer vencimiento fija el día de pago de cada mes.</p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="font-medium">Número de cuotas
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="min-w-0 font-medium">Número de cuotas
               <input type="number" min={1} max={120} step={1} placeholder="Ej. 3"
-                className="mt-1 block w-full rounded-lg border px-3 py-2" value={cantidad}
+                className="mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm" value={cantidad}
                 onChange={(e) => setCantidad(e.target.value)} />
             </label>
-            <label className="font-medium">Primer vencimiento
-              <input type="date" className="mt-1 block w-full rounded-lg border px-3 py-2"
+            <label className="min-w-0 font-medium">Primer vencimiento
+              <input type="date" className="mt-1 block min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm"
                 value={primeraFecha} onChange={(e) => setPrimeraFecha(e.target.value)} />
             </label>
           </div>
@@ -166,7 +168,7 @@ export default function CuotasFinancieras({
             <p role="alert" className="text-red-700">Ingresa entre 1 y {Math.min(120, Math.round(saldo * 100))} cuotas. Cada cuota debe ser de al menos 0.01.</p>}
           {borrador.length > 0 && <>
             <div className="max-h-56 overflow-y-auto rounded-lg border border-slate-200">
-              <table aria-label="Vista previa del cronograma" className="w-full text-left text-sm tabular-nums">
+              <table aria-label="Vista previa del cronograma" className="w-full text-left text-xs tabular-nums sm:text-sm">
                 <thead className="sticky top-0 bg-slate-100 text-xs text-slate-600">
                   <tr><th className="p-2">Cuota</th><th className="p-2">Vencimiento</th><th className="p-2 text-right">Importe</th></tr>
                 </thead>

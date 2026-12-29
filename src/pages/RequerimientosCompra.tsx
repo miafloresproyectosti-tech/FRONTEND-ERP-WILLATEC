@@ -1,3 +1,4 @@
+import DetalleAbastecimiento from "../components/compras/DetalleAbastecimiento";
 import { getOcRecibidas } from "../services/ordenCompra.service";
 import { getProductosPaginated } from "../services/producto.service";
 import { getFaltantesOc, type RequerimientoCompraPayload, type RequerimientoOrigen, type RequerimientoPrioridad } from "../services/requerimientoCompra.service";
@@ -87,6 +88,8 @@ const userName = (user?: { nombres?: string | null; apellidos?: string | null; e
 
 const itemSaldoCompra = (item: RequerimientoCompraItem) =>
   Math.max(0, numberValue(item.cantidad_requerida) - numberValue(item.cantidad_comprada));
+
+const pendienteDeCompra = (item: RequerimientoCompraItem) => itemSaldoCompra(item) > 0 && item.estado !== "cancelado";
 
 const itemKey = (requerimiento: RequerimientoCompra, item: RequerimientoCompraItem) => `${requerimiento.id}-${item.id}`;
 
@@ -223,7 +226,7 @@ export default function RequerimientosCompra() {
   };
 
   const selectPendingItemsFromDetail = (requerimiento: RequerimientoCompra) => {
-    const pendingItems = (requerimiento.items || []).filter((item) => itemSaldoCompra(item) > 0 && item.estado !== "cancelado");
+    const pendingItems = (requerimiento.items || []).filter(pendienteDeCompra);
 
     setSelectedItems((current) => {
       const next = { ...current };
@@ -250,7 +253,7 @@ export default function RequerimientosCompra() {
   };
 
   const createPurchaseFromAllDetail = (requerimiento: RequerimientoCompra) => {
-    const pendingItems = (requerimiento.items || []).filter((item) => itemSaldoCompra(item) > 0 && item.estado !== "cancelado");
+    const pendingItems = (requerimiento.items || []).filter(pendienteDeCompra);
     if (pendingItems.length === 0) return;
 
     openCompraWithItems(pendingItems.map((item) => itemToCompraDraft(requerimiento, item)));
@@ -258,6 +261,7 @@ export default function RequerimientosCompra() {
 
   const createPurchaseFromDetailSelection = (requerimiento: RequerimientoCompra) => {
     const detailItems = (requerimiento.items || [])
+      .filter(pendienteDeCompra)
       .map((item) => selectedItems[itemKey(requerimiento, item)])
       .filter(Boolean);
 
@@ -266,17 +270,22 @@ export default function RequerimientosCompra() {
     openCompraWithItems(detailItems);
   };
 
+  const enlaceOrigen = "rounded-lg border border-blue-200 bg-white px-3 py-2 font-semibold text-blue-700 hover:bg-blue-50";
   const detailSelectedCount = (requerimiento: RequerimientoCompra | null) =>
     requerimiento
-      ? (requerimiento.items || []).filter((item) => Boolean(selectedItems[itemKey(requerimiento, item)])).length
+      ? (requerimiento.items || []).filter((item) => pendienteDeCompra(item) && Boolean(selectedItems[itemKey(requerimiento, item)])).length
       : 0;
 
   const detailPendingCount = (requerimiento: RequerimientoCompra | null) =>
     requerimiento
-      ? (requerimiento.items || []).filter((item) => itemSaldoCompra(item) > 0 && item.estado !== "cancelado").length
+      ? (requerimiento.items || []).filter(pendienteDeCompra).length
       : 0;
 
+  const pendientes = detailPendingCount(selectedDetail);
+  const seleccionados = detailSelectedCount(selectedDetail);
+
   const clearSelectionAndRefresh = () => {
+    setSelectedDetail(null);
     setSelectedItems({});
     setCompraInitialItems([]);
     setCompraModalOpen(false);
@@ -575,179 +584,83 @@ export default function RequerimientosCompra() {
         </div>
       </div>
 
-      {selectedDetail && (
-        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/50 p-3 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-              <div>
-                <h2 className="text-lg font-bold text-slate-900">{selectedDetail.numero}</h2>
-                <p className="text-sm text-slate-500">
-                  {labelize(selectedDetail.origen_tipo)} - {labelize(selectedDetail.estado)}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                {canWrite && detailPendingCount(selectedDetail) > 0 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => clearDetailSelection(selectedDetail)}
-                      className="hidden rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 sm:inline-flex"
-                    >
-                      Limpiar items
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => selectPendingItemsFromDetail(selectedDetail)}
-                      className="hidden rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-100 sm:inline-flex"
-                    >
-                      Seleccionar pendientes
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setSelectedDetail(null)}
-                  className="rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
-                >
-                  Cerrar
+      {selectedDetail && !compraModalOpen && (
+        <DetalleAbastecimiento tipo="requerimiento" numero={selectedDetail.numero}
+          estado={labelize(selectedDetail.estado)} color={estadoClasses[selectedDetail.estado] || estadoClasses.pendiente}
+          subtitulo={"Requerimiento de compra · " + labelize(selectedDetail.origen_tipo)}
+          cerrar={() => setSelectedDetail(null)}
+          acciones={canWrite && pendientes > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p aria-live="polite" className="w-full text-sm text-slate-600 sm:w-auto">
+                <strong className="text-slate-900">{seleccionados} de {pendientes}</strong> productos pendientes seleccionados
+              </p>
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                <button type="button" onClick={() => createPurchaseFromAllDetail(selectedDetail)}
+                  className="min-h-11 flex-1 rounded-lg border border-blue-200 px-3 font-semibold text-blue-700 hover:bg-blue-50 sm:flex-none">Comprar todo</button>
+                <button type="button" disabled={!seleccionados} onClick={() => createPurchaseFromDetailSelection(selectedDetail)}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 font-semibold text-white hover:bg-blue-800 disabled:bg-slate-200 disabled:text-slate-500 sm:flex-none">
+                  <PackagePlus size={17} className="hidden sm:block" />Crear compra ({seleccionados})
                 </button>
               </div>
             </div>
-            <div className="max-h-[70vh] overflow-y-auto p-5">
-              <div className="mb-4 grid gap-3 sm:grid-cols-4">
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-slate-500">OC cliente</p>
-                  {selectedDetail.oc_recibida?.id ? (
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/ordenes-compra/recibidas/${selectedDetail.oc_recibida?.id}`)}
-                      className="mt-1 font-semibold text-blue-700 hover:underline"
-                    >
-                      {selectedDetail.oc_recibida.numero || "Ver OC"}
-                    </button>
-                  ) : (
-                    <p className="mt-1 font-semibold text-slate-800">-</p>
-                  )}
-                </div>
-                <div className="rounded-xl bg-blue-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-blue-600">Cotización origen</p>
-                  {selectedDetail.oc_recibida?.cotizacion_id ? (
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/cotizaciones/${selectedDetail.oc_recibida?.cotizacion_id}/view`)}
-                      className="mt-1 font-semibold text-blue-800 hover:underline"
-                    >
-                      {selectedDetail.oc_recibida.cotizacion?.numero || `#${selectedDetail.oc_recibida.cotizacion_id}`}
-                    </button>
-                  ) : (
-                    <p className="mt-1 font-semibold text-slate-800">-</p>
-                  )}
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-slate-500">Prioridad</p>
-                  <p className="mt-1 font-semibold text-slate-800">{labelize(selectedDetail.prioridad)}</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <p className="text-xs font-semibold uppercase text-slate-500">Solicitado por</p>
-                  <p className="mt-1 font-semibold text-slate-800">{userName(selectedDetail.solicitado_por as any)}</p>
-                </div>
-              </div>
-              <div className="space-y-3">
-                {(selectedDetail.items || []).map((item) => (
-                  <div key={item.id} className="rounded-xl border border-slate-200 p-4">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="flex min-w-0 gap-3">
-                        {canWrite && (
-                          <input
-                            type="checkbox"
-                            checked={Boolean(selectedItems[itemKey(selectedDetail, item)])}
-                            disabled={itemSaldoCompra(item) <= 0 || item.estado === "cancelado"}
-                            onChange={() => toggleItem(selectedDetail, item)}
-                            className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
-                            title="Seleccionar para compra"
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <h3 className="font-semibold text-slate-900">{item.descripcion}</h3>
-                          <p className="text-sm text-slate-500">
-                            {item.producto?.sku || item.producto?.codigo || item.producto_externo?.codigo || "Sin codigo"}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {item.producto_externo_id && !item.producto_id && (
-                          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">
-                            Producto externo
-                          </span>
-                        )}
-                        <span className={`w-fit rounded-full border px-2 py-1 text-xs font-semibold ${estadoClasses[item.estado] || estadoClasses.pendiente}`}>
-                          {labelize(item.estado)}
-                        </span>
-                      </div>
-                    </div>
-                    {item.producto_externo_id && !item.producto_id && (
-                      <p className="mt-3 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-700">
-                        Al recepcionar la compra, el sistema lo enlazara automaticamente al inventario interno.
-                      </p>
-                    )}
-                    <div className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                      <div>
-                        <p className="text-xs uppercase text-slate-400">Requerida</p>
-                        <p className="font-semibold">{numberValue(item.cantidad_requerida)}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs uppercase text-slate-400">Comprada</p>
-                        <p className="font-semibold">{numberValue(item.cantidad_comprada)}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs uppercase text-slate-400">Recibida</p>
-                        <p className="font-semibold">{numberValue(item.cantidad_recibida)}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs uppercase text-slate-400">Saldo compra</p>
-                        <p className="font-semibold">{itemSaldoCompra(item)}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+          )}>
+          <dl className="grid grid-cols-2 gap-4 rounded-xl border border-blue-100 bg-blue-50 p-4 text-blue-950 sm:grid-cols-4">
+            <div><dt className="text-xs">Por comprar</dt><dd className="mt-1 text-lg font-bold">{pendientes} {pendientes === 1 ? "producto" : "productos"}</dd></div>
+            <div><dt className="text-xs">Prioridad</dt><dd className="mt-1 font-bold">{labelize(selectedDetail.prioridad)}</dd></div>
+            <div className="col-span-2"><dt className="text-xs">Solicitado por</dt><dd className="mt-1 font-semibold">{userName(selectedDetail.solicitado_por)}</dd></div>
+          </dl>
+          {(selectedDetail.oc_recibida?.id || selectedDetail.oc_recibida?.cotizacion_id) && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-slate-600">Origen</span>
+              {selectedDetail.oc_recibida?.id && <button type="button" className={enlaceOrigen}
+                onClick={() => navigate("/ordenes-compra/recibidas/" + selectedDetail.oc_recibida?.id)}>OC cliente · {selectedDetail.oc_recibida.numero || selectedDetail.oc_recibida.id}</button>}
+              {selectedDetail.oc_recibida?.cotizacion_id && <button type="button" className={enlaceOrigen}
+                onClick={() => navigate("/cotizaciones/" + selectedDetail.oc_recibida?.cotizacion_id + "/view")}>Cotización · {selectedDetail.oc_recibida.cotizacion?.numero || selectedDetail.oc_recibida.cotizacion_id}</button>}
             </div>
-            {canWrite && (
-              <div className="flex flex-col gap-2 border-t border-slate-200 bg-slate-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="text-sm text-slate-600">
-                  {detailSelectedCount(selectedDetail)} de {detailPendingCount(selectedDetail)} item(s) pendientes seleccionados
-                </div>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={() => selectPendingItemsFromDetail(selectedDetail)}
-                    disabled={detailPendingCount(selectedDetail) === 0}
-                    className="inline-flex items-center justify-center rounded-xl border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Seleccionar todos
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => createPurchaseFromDetailSelection(selectedDetail)}
-                    disabled={detailSelectedCount(selectedDetail) === 0}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300"
-                  >
-                    <PackagePlus size={16} />
-                    Crear compra seleccionada
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => createPurchaseFromAllDetail(selectedDetail)}
-                    disabled={detailPendingCount(selectedDetail) === 0}
-                    className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    Comprar todos
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+          )}
+          {selectedDetail.observacion && <p className="whitespace-pre-wrap text-slate-600"><strong>Observación: </strong>{selectedDetail.observacion}</p>}
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-2 sm:px-4">
+              <h3 className="font-bold">Productos del requerimiento</h3>
+              {canWrite && pendientes > 0 && <button type="button"
+                onClick={() => seleccionados === pendientes ? clearDetailSelection(selectedDetail) : selectPendingItemsFromDetail(selectedDetail)}
+                className="min-h-10 rounded-lg px-2 font-semibold text-blue-700 hover:bg-blue-50">
+                {seleccionados === pendientes ? "Quitar selección" : "Seleccionar pendientes"}
+              </button>}
+            </div>
+            <div className="divide-y divide-slate-200">
+              {(selectedDetail.items || []).map((item) => {
+                const marcado = pendienteDeCompra(item) && Boolean(selectedItems[itemKey(selectedDetail, item)]);
+                const disponible = pendienteDeCompra(item);
+                const externo = item.producto_externo_id && !item.producto_id;
+                return (
+                  <label key={item.id} className={"block min-w-0 space-y-3 p-3 sm:p-4 " + (marcado ? "bg-blue-50/60" : canWrite && disponible ? "cursor-pointer hover:bg-slate-50" : "")}>
+                    <span className="flex flex-wrap items-start gap-3">
+                      {canWrite && <input type="checkbox" checked={marcado} disabled={!disponible}
+                        aria-label={"Seleccionar " + item.descripcion} onChange={() => toggleItem(selectedDetail, item)}
+                        className="mt-1 h-5 w-5 shrink-0 rounded accent-blue-700 disabled:opacity-40" />}
+                      <span className="min-w-0 flex-1 basis-36">
+                        <strong className="block text-base">{item.descripcion}</strong>
+                        <span className="text-xs text-slate-500">{item.producto?.sku || item.producto?.codigo || item.producto_externo?.codigo || "Sin código"}</span>
+                      </span>
+                      <span className={"rounded-full border px-2.5 py-1 text-xs font-semibold " + (estadoClasses[item.estado] || estadoClasses.pendiente)}>{labelize(item.estado)}</span>
+                    </span>
+                    {externo && <span className="block text-xs text-indigo-700">Producto externo · Se vinculará al inventario interno al recibir la compra.</span>}
+                    <span className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      {[
+                        ["Solicitado", numberValue(item.cantidad_requerida)], ["Comprado", numberValue(item.cantidad_comprada)],
+                        ["Recibido", numberValue(item.cantidad_recibida)], ["Por comprar", item.estado === "cancelado" ? 0 : itemSaldoCompra(item)],
+                      ].map(([titulo, valor]) => <span key={titulo} className={"min-w-0 rounded-lg px-3 py-2 " + (titulo === "Por comprar" ? "bg-blue-100 text-blue-950" : "bg-slate-50 text-slate-700")}>
+                        <span className="block text-xs">{titulo}</span><strong className="text-base tabular-nums">{Number(valor).toLocaleString("es-PE", { maximumFractionDigits: 4 })}</strong>
+                      </span>)}
+                    </span>
+                  </label>
+                );
+              })}
+              {!selectedDetail.items?.length && <p className="p-4 text-slate-500">Sin productos registrados.</p>}
+            </div>
+          </section>
+        </DetalleAbastecimiento>
       )}
 
       <CompraFormModal

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Landmark, XCircle, Eye, Paperclip, CheckCircle2, FileUp, Loader2, Plus, Search, Trash2 } from "lucide-react";
+import { Info, X, ChevronDown, ReceiptText, Landmark, XCircle, Eye, Paperclip, CheckCircle2, FileUp, Loader2, Plus, Search, Trash2 } from "lucide-react";
 import { normalizeStorageImageUrl } from "../utils/storageImage";
 import PageSizeSelect from "../components/ui/PageSizeSelect";
 import { useAuth } from "../AuthContext";
@@ -165,7 +165,7 @@ export default function Cheques() {
         });
         if (linked?.proveedor?.tiene_credito && Number(linked.saldo) > 0) {
           setForm((current) => String(linked.id) === current.cuenta_por_pagar_id
-            ? { ...current, monto: current.monto || String(linked.saldo) }
+            ? { ...current, monto: current.monto || formatoMonto(Number(linked.saldo)) }
             : current);
         }
       } catch {
@@ -179,18 +179,34 @@ export default function Cheques() {
 
   const selectedAccount = accounts.find((account) => String(account.id) === form.cuenta_por_pagar_id);
 
+  const registro = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!open || !canWrite) return;
+    const modal = registro.current;
+    modal?.showModal();
+    return () => modal?.close();
+  }, [open, canWrite]);
+
+  const campo = "block h-11 w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 text-base font-normal text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 sm:text-sm";
+  const documento = (cuenta: CuentaPorPagar) => [cuenta.comprobante?.serie, cuenta.comprobante?.numero].filter(Boolean).join("-") || cuenta.compra?.numero || "CxP #" + cuenta.id;
+  const formatoMonto = (valor: number) => valor.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const importe = (cuenta: CuentaPorPagar, valor: number | string) => [cuenta.moneda?.simbolo || cuenta.moneda?.codigo, formatoMonto(Number(valor))].filter(Boolean).join(" ");
+  const otrasCuentas = selectedAccount ? accounts.filter((cuenta) => cuenta.id !== selectedAccount.id &&
+    cuenta.proveedor?.id === selectedAccount.proveedor?.id && cuenta.moneda?.id === selectedAccount.moneda?.id) : [];
+  const total = Number(form.monto.replace(/,/g, ""));
+  const extras = Object.entries(additionalAccounts).filter(([id, amount]) => id !== form.cuenta_por_pagar_id && Number(amount) > 0);
+  const distribuido = extras.reduce((sum, [, amount]) => sum + Number(amount), 0);
+  const principal = Math.round((total - distribuido) * 100) / 100;
+
   const selectAccount = (value: string) => {
     setAdditionalAccounts({});
     const account = accounts.find((item) => String(item.id) === value);
-    setForm((current) => ({ ...current, cuenta_por_pagar_id: value, monto: account ? String(account.saldo) : "" }));
+    setForm((current) => ({ ...current, cuenta_por_pagar_id: value, monto: account ? formatoMonto(Number(account.saldo)) : "" }));
   };
 
   const save = async () => {
     if (!form.banco_id || !form.numero.trim() || !form.monto || !selectedAccount || !form.fecha_emision || !form.fecha_cheque) { setFormError("Completa los campos obligatorios y selecciona una cuenta elegible."); return; }
     setFormError(""); setSuccess("");
-    const total = Number(form.monto.replace(/,/g, ""));
-    const extras = Object.entries(additionalAccounts).filter(([id, amount]) => id !== form.cuenta_por_pagar_id && Number(amount) > 0);
-    const principal = Math.round((total - extras.reduce((sum, [, amount]) => sum + Number(amount), 0)) * 100) / 100;
     const excedeOtraCuenta = extras.some(([id, amount]) =>
       Number(amount) > Number(accounts.find((account) => String(account.id) === id)?.saldo ?? 0)
     );
@@ -257,6 +273,124 @@ export default function Cheques() {
   if (window.confirm("¿Eliminar este cheque?")) void handleRowAction(() => deleteCheque(row.id), "Cheque eliminado.");
 }} className="rounded-lg bg-red-50 p-2 text-red-700"><Trash2 size={16} /></button>}</div></td></tr>)}</tbody></table></div><div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 text-sm text-slate-600"><span>Total: {totalRows}</span><div className="flex items-center gap-2"><button disabled={loading || page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border px-3 py-1 disabled:opacity-40">Anterior</button><span>{page}/{lastPage}</span><button disabled={loading || page >= lastPage} onClick={() => setPage(page + 1)} className="rounded-lg border px-3 py-1 disabled:opacity-40">Siguiente</button></div></div></div>
     {detalleCheque && <DetalleCheque cheque={detalleCheque} cerrar={() => setDetalleCheque(null)} />}
-    {open && canWrite && <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4"><div role="dialog" aria-modal="true" aria-labelledby="cheque-titulo" className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl"><div className="mb-4 flex items-center justify-between"><h2 id="cheque-titulo" className="text-lg font-bold">Registrar cheque físico</h2><button disabled={saving} onClick={() => setOpen(false)}>Cerrar</button></div><p className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">El registro no paga la CxP. El pago se genera recién al marcar el cheque como cobrado.</p>{formError && <p role="alert" className="mb-3 rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}{catalogLoading && <p role="status" className="mb-3 text-sm text-slate-500">Cargando bancos y cuentas…</p>}<div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Banco<div className="mt-1 flex gap-2"><select value={form.banco_id} onChange={(e) => setForm({ ...form, banco_id: e.target.value })} className="w-full rounded-xl border p-2.5"><option value="">Selecciona</option>{banks.map((bank) => <option key={bank.id} value={bank.id}>{bank.nombre}</option>)}</select>{canCreateBank && <button type="button" onClick={addBank} className="rounded-xl border border-blue-200 px-3 text-blue-700" title="Agregar banco">+</button>}</div></label><label className="text-sm">Número<input value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} className="mt-1 w-full rounded-xl border p-2.5" /></label><label className="text-sm">Monto<input type="text" inputMode="decimal" value={form.monto} onChange={(e) => setForm({ ...form, monto: e.target.value.replace(/[^\d.,]/g, "").replace(/,/g, "") })} onBlur={() => { const value = Number(form.monto.replace(/,/g, "")); if (Number.isFinite(value)) setForm((current) => ({ ...current, monto: value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) })); }} className="mt-1 w-full rounded-xl border p-2.5" /></label><label className="text-sm sm:col-span-2">Cuenta por pagar<input type="search" aria-label="Buscar cuenta por pagar" placeholder="Buscar proveedor o comprobante" value={accountSearch} onChange={(e) => setAccountSearch(e.target.value)} className="mt-1 w-full rounded-xl border p-2.5" /><select value={form.cuenta_por_pagar_id} onChange={(e) => selectAccount(e.target.value)} className="mt-1 w-full rounded-xl border p-2.5"><option value="">Selecciona una CxP de proveedor con crédito</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.comprobante ? `${account.comprobante.serie}-${account.comprobante.numero}` : account.compra?.numero || `CxP #${account.id}`} · {account.proveedor?.nombre || "Proveedor"} · Saldo {Number(account.saldo).toLocaleString("en-US", { minimumFractionDigits: 2 })}</option>)}</select></label><label className="text-sm">Fecha de emisión<input type="date" value={form.fecha_emision} onChange={(e) => setForm({ ...form, fecha_emision: e.target.value })} className="mt-1 w-full rounded-xl border p-2.5" /></label><label className="text-sm">Fecha de vencimiento<input type="date" value={form.fecha_cheque} onChange={(e) => setForm({ ...form, fecha_cheque: e.target.value })} className="mt-1 w-full rounded-xl border p-2.5" /></label>{selectedAccount && <div className="sm:col-span-2 rounded-xl border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-900">Proveedor: <strong>{selectedAccount.proveedor?.nombre}</strong> · Saldo disponible: <strong>{Number(selectedAccount.saldo).toLocaleString("es-PE", { minimumFractionDigits: 2 })}</strong><span className="mt-1 block">Compra: {selectedAccount.compra?.numero || "Sin compra asociada"}. El monto se cargó automáticamente y puedes ajustarlo sin superar el saldo.</span></div>}{selectedAccount && <details className="sm:col-span-2 rounded-xl border p-3"><summary>Distribuir entre otras facturas</summary><p className="my-2 text-xs">Indica el importe para cada cuenta adicional. El resto se aplica a la cuenta principal.</p>{accounts.filter((account) => account.id !== selectedAccount.id && account.proveedor?.id === selectedAccount.proveedor?.id && account.moneda?.id === selectedAccount.moneda?.id).map((account) => <label key={account.id} className="my-2 block text-sm">{account.comprobante ? `${account.comprobante.serie}-${account.comprobante.numero}` : account.compra?.numero || `CxP #${account.id}`}<input type="number" min="0" step="0.01" max={Number(account.saldo)} value={additionalAccounts[account.id] || ""} onChange={(event) => setAdditionalAccounts((current) => ({ ...current, [account.id]: event.target.value }))} className="ml-2 rounded border p-1" /></label>)}</details>}<label className="text-sm sm:col-span-2">Observación<textarea value={form.observacion} onChange={(e) => setForm({ ...form, observacion: e.target.value })} className="mt-1 w-full rounded-xl border p-2.5" rows={3} /></label></div><div className="mt-5 flex justify-end gap-2"><button disabled={saving} onClick={() => setOpen(false)} className="rounded-xl border px-4 py-2">Cancelar</button><button disabled={saving || catalogLoading} onClick={save} className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 font-semibold text-white disabled:opacity-50">{saving && <Loader2 className="animate-spin" size={16} />}Guardar cheque</button></div></div></div>}
+    {open && canWrite && (
+      <dialog ref={registro} aria-labelledby="cheque-titulo" onCancel={(e) => { e.preventDefault(); if (!saving) setOpen(false); }}
+        className="fixed inset-0 m-auto max-h-[94dvh] w-[96vw] max-w-3xl overflow-hidden rounded-2xl bg-white p-0 text-sm text-slate-900 shadow-2xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm">
+        <form className="flex max-h-[94dvh] min-w-0 flex-col" onSubmit={(e) => { e.preventDefault(); if (!saving && !catalogLoading) void save(); }}>
+          <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+            <span className="hidden rounded-xl bg-blue-50 p-3 text-blue-700 sm:block"><Landmark size={23} /></span>
+            <div className="min-w-0 flex-1">
+              <h2 id="cheque-titulo" className="text-lg font-bold">Registrar cheque físico</h2>
+              <p className="text-xs leading-5 text-slate-600 sm:text-sm">El saldo se reducirá cuando marques el cheque como <strong>cobrado</strong>.</p>
+            </div>
+            <button type="button" aria-label="Cerrar registro de cheque" disabled={saving} onClick={() => setOpen(false)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={21} /></button>
+          </header>
+          <div className="min-h-0 overflow-y-auto overscroll-contain bg-slate-50 p-3 sm:p-5">
+            <fieldset disabled={saving} className="min-w-0 space-y-4">
+              <section className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+                <h3 className="flex items-center gap-2 font-bold"><ReceiptText size={18} className="text-blue-700" />Cuenta por pagar</h3>
+                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[2fr_3fr]">
+                  <label className="min-w-0 font-medium">Buscar proveedor o documento
+                    <span className="relative mt-1.5 block">
+                      <Search size={17} className="pointer-events-none absolute left-3 top-3.5 text-slate-400" />
+                      <input type="search" placeholder="Nombre o número" value={accountSearch} onChange={(e) => setAccountSearch(e.target.value)} className={campo + " pl-9"} />
+                    </span>
+                  </label>
+                  <label className="min-w-0 font-medium">Cuenta principal
+                    <select required disabled={catalogLoading} value={form.cuenta_por_pagar_id} onChange={(e) => selectAccount(e.target.value)} className={campo + " mt-1.5 truncate"}>
+                      <option value="">{catalogLoading ? "Buscando cuentas…" : accounts.length ? "Selecciona una cuenta" : "Sin cuentas disponibles"}</option>
+                      {accounts.map((cuenta) => <option key={cuenta.id} value={cuenta.id}>{documento(cuenta)} · {cuenta.proveedor?.nombre || "Proveedor"} · {importe(cuenta, cuenta.saldo)}</option>)}
+                    </select>
+                  </label>
+                </div>
+                {selectedAccount ? (
+                  <dl className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3 text-blue-950">
+                    <div className="min-w-0 flex-1 basis-44">
+                      <dt className="text-xs font-medium">Proveedor</dt>
+                      <dd className="break-words font-bold">{selectedAccount.proveedor?.nombre || "Sin identificar"}</dd>
+                      <dd className="mt-0.5 break-words text-xs">{documento(selectedAccount)} · Vence {fechaCheque(selectedAccount.fecha_vencimiento)}</dd>
+                    </div>
+                    <div className="min-w-0 sm:text-right">
+                      <dt className="text-xs font-medium">Saldo de la cuenta principal</dt>
+                      <dd className="break-words text-xl font-bold tabular-nums">{importe(selectedAccount, selectedAccount.saldo)}</dd>
+                    </div>
+                  </dl>
+                ) : <p role="status" className="flex items-start gap-2 text-xs leading-5 text-slate-600">
+                  {catalogLoading ? <Loader2 size={16} className="shrink-0 animate-spin" /> : <Info size={16} className="mt-0.5 shrink-0" />}
+                  {catalogLoading ? "Consultando bancos y cuentas…" : "Solo se muestran cuentas con saldo pendiente de proveedores con crédito habilitado."}
+                </p>}
+              </section>
+              <section className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+                <h3 className="flex items-center gap-2 font-bold"><Landmark size={18} className="text-blue-700" />Datos del cheque</h3>
+                <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <label htmlFor="banco-cheque" className="font-medium">Banco</label>
+                    <div className="mt-1.5 flex min-w-0 gap-2">
+                      <select id="banco-cheque" required value={form.banco_id} onChange={(e) => setForm({ ...form, banco_id: e.target.value })} className={campo + " flex-1"}>
+                        <option value="">Selecciona un banco</option>
+                        {banks.map((bank) => <option key={bank.id} value={bank.id}>{bank.nombre}</option>)}
+                      </select>
+                      {canCreateBank && <button type="button" onClick={addBank} className="rounded-lg border border-blue-200 bg-blue-50 px-3 text-blue-700 hover:bg-blue-100" title="Agregar banco" aria-label="Agregar banco"><Plus size={17} /></button>}
+                    </div>
+                  </div>
+                  <label className="min-w-0 font-medium">Número de cheque
+                    <input required placeholder="Ej. 0012564" value={form.numero} onChange={(e) => setForm({ ...form, numero: e.target.value })} className={campo + " mt-1.5"} />
+                  </label>
+                  <label className="min-w-0 font-medium">Fecha de emisión
+                    <input required type="date" value={form.fecha_emision} onChange={(e) => setForm({ ...form, fecha_emision: e.target.value })} className={campo + " mt-1.5"} />
+                  </label>
+                  <label className="min-w-0 font-medium">Fecha de vencimiento del cheque
+                    <input required type="date" value={form.fecha_cheque} onChange={(e) => setForm({ ...form, fecha_cheque: e.target.value })} className={campo + " mt-1.5"} />
+                  </label>
+                </div>
+                <label className="block min-w-0 font-medium">Monto del cheque
+                  <span className="relative mt-1.5 block">
+                    <span className="absolute left-3 top-3 font-semibold text-slate-500">{selectedAccount?.moneda?.simbolo || selectedAccount?.moneda?.codigo}</span>
+                    <input required type="text" inputMode="decimal" placeholder="0.00" value={form.monto}
+                      onChange={(e) => setForm({ ...form, monto: e.target.value.replace(/[^\d.]/g, "") })}
+                      onBlur={() => {
+                        const valor = Number(form.monto.replace(/,/g, ""));
+                        if (form.monto && Number.isFinite(valor)) setForm((actual) => ({ ...actual, monto: formatoMonto(valor) }));
+                      }} className={campo + " pl-14 text-right font-semibold tabular-nums"} />
+                  </span>
+                  <span className="mt-1 block text-xs font-normal text-slate-500">Se completa con el saldo de la cuenta. Puedes ajustarlo para un pago parcial.</span>
+                </label>
+                {selectedAccount && otrasCuentas.length > 0 && <details className="group rounded-lg border border-slate-200">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-3 font-semibold text-blue-800">
+                    Distribuir entre otras facturas <ChevronDown size={17} className="shrink-0 group-open:rotate-180" />
+                  </summary>
+                  <div className="space-y-3 px-3 pb-3">
+                    <p className="text-xs leading-5 text-slate-600">Indica cuánto corresponde a cada factura del mismo proveedor y moneda. El resto se aplica a la cuenta principal.</p>
+                    {otrasCuentas.map((cuenta) => (
+                      <label key={cuenta.id} className="grid min-w-0 grid-cols-1 items-center gap-2 border-t pt-2 sm:grid-cols-[1fr_150px]">
+                        <span className="min-w-0 break-words font-semibold">{documento(cuenta)}<span className="block text-xs font-normal text-slate-600">Saldo: {importe(cuenta, cuenta.saldo)}</span></span>
+                        <input type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" max={Number(cuenta.saldo)}
+                          value={additionalAccounts[cuenta.id] || ""} onChange={(e) => setAdditionalAccounts((actual) => ({ ...actual, [cuenta.id]: e.target.value }))} className={campo + " text-right"} />
+                      </label>
+                    ))}
+                  </div>
+                </details>}
+                {selectedAccount && distribuido > 0 && <div className="space-y-1 rounded-lg bg-blue-50 p-3 text-blue-950">
+                  <p className="flex flex-wrap justify-between gap-1">Otras facturas <strong>{importe(selectedAccount, distribuido)}</strong></p>
+                  <p className="flex flex-wrap justify-between gap-1">Cuenta principal <strong>{importe(selectedAccount, principal)}</strong></p>
+                </div>}
+                <label className="block font-medium">Observación <span className="font-normal text-slate-500">(opcional)</span>
+                  <textarea value={form.observacion} placeholder="Ej. Entregar el cheque al proveedor el viernes" onChange={(e) => setForm({ ...form, observacion: e.target.value })} className="mt-1.5 block min-h-16 w-full resize-y rounded-lg border border-slate-300 px-3 py-2 text-base font-normal focus:border-blue-600 focus:ring-2 focus:ring-blue-100 sm:text-sm" rows={2} />
+                </label>
+              </section>
+            </fieldset>
+          </div>
+          <footer className="max-h-[35dvh] shrink-0 space-y-2 overflow-y-auto border-t border-slate-200 bg-white p-3 sm:px-5">
+            {formError && <p role="alert" className="break-words rounded-lg bg-red-50 p-2 text-red-800">{formError}</p>}
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" disabled={saving} onClick={() => setOpen(false)} className="min-h-11 rounded-lg border border-slate-300 px-4 font-semibold hover:bg-slate-50">Cancelar</button>
+              <button type="submit" disabled={saving || catalogLoading} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 font-semibold text-white hover:bg-blue-800 disabled:opacity-50 sm:flex-none">
+                {saving && <Loader2 className="animate-spin" size={16} />}{saving ? "Guardando…" : "Guardar cheque"}
+              </button>
+            </div>
+          </footer>
+        </form>
+      </dialog>
+    )}
   </div></div>;
 }

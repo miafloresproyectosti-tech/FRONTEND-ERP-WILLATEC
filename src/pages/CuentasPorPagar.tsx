@@ -4,9 +4,8 @@ import CuotasFinancieras, { type AsignacionCuota } from "../components/contabili
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import TransferenciasComprobante from "../components/contabilidad/TransferenciasComprobante";
-import { ArrowLeftRight, Paperclip, ClipboardPaste, Trash2, Banknote, CreditCard, Building2, UserRound, CalendarClock, Eye, HandCoins, Landmark, Loader2, Pencil, Search, XCircle } from "lucide-react";
+import { ReceiptText, History, X, ArrowLeftRight, Paperclip, ClipboardPaste, Trash2, Banknote, CreditCard, Building2, UserRound, CalendarClock, Eye, HandCoins, Landmark, Loader2, Pencil, Search, XCircle } from "lucide-react";
 import { useAuth } from "../AuthContext";
-import AlertasOperativasSummary from "../components/contabilidad/AlertasOperativasSummary";
 
 import {
   getCuentaPorPagar,
@@ -117,9 +116,7 @@ export default function CuentasPorPagar() {
     return () => window.clearTimeout(timer);
   }, [page, perPage, search, estado, tipoOperacion, anio, mes]);
 
-  useEffect(() => {
-    if (tracking) setTrackingForm((current) => ({ ...current, condicion_pago: tracking.condicion_pago || "contado" }));
-  }, [tracking]);
+
 
   const openDetail = async (row: CuentaPorPagar) => {
     setError("");
@@ -233,10 +230,35 @@ export default function CuentasPorPagar() {
     }
   };
 
+  const dialogoSeguimiento = useRef<HTMLDialogElement>(null);
+  const [errorSeguimiento, setErrorSeguimiento] = useState("");
+  const seguimientoId = tracking?.id;
+  useEffect(() => {
+    if (!seguimientoId) return;
+    const modal = dialogoSeguimiento.current;
+    modal?.showModal();
+    return () => modal?.close();
+  }, [seguimientoId]);
+
+  const campoSeguimiento = "mt-1.5 block h-11 w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-3 text-base font-normal text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 sm:text-sm";
+  const abrirSeguimiento = (cuenta: CuentaPorPagar) => {
+    setErrorSeguimiento("");
+    setTracking(cuenta);
+    setTrackingForm({
+      estado_operativo: cuenta.estado_operativo || "registrado",
+      condicion_pago: cuenta.condicion_pago || cuenta.comprobante?.condicion_pago || "contado",
+      fecha_estimada_pago: cuenta.fecha_estimada_pago?.slice(0, 10) || "",
+      detraccion_monto_programado: String(cuenta.detraccion_monto_programado ?? ""),
+      detraccion_fecha_programada: cuenta.detraccion_fecha_programada?.slice(0, 10) || "",
+    });
+  };
+
   const saveTracking = async () => {
-    if (!tracking) return; setSaving(true); setError("");
+    if (!tracking || saving) return;
+    setSaving(true);
+    setErrorSeguimiento("");
     try { await actualizarSeguimientoCuentaPorPagar(tracking.id, trackingForm); setTracking(null); await fetchRows(); }
-    catch (err: any) { setError(err?.response?.data?.message || "No se pudo actualizar el seguimiento."); }
+    catch (err: any) { setErrorSeguimiento(err?.response?.data?.message || "No se pudo actualizar el seguimiento."); }
     finally { setSaving(false); }
   };
 
@@ -267,7 +289,6 @@ export default function CuentasPorPagar() {
           <p className="text-sm text-slate-500">Control de facturas de proveedor, saldos y pagos parciales.</p>
         </div>
         <div className="flex gap-2 rounded-2xl border bg-white p-2">{[["compra", "Compras"], ["gasto", "Gastos"]].map(([value, label]) => <button key={value} onClick={() => { setTipoOperacion(value); setPage(1); }} className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold ${tipoOperacion === value ? "bg-blue-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{label}</button>)}</div>
-        <AlertasOperativasSummary codes={["cxp_vencida", "cxp_por_vencer", "compra_sin_comprobante", "recepcion_sin_factura_proveedor", "cheques_por_cobrar", "cheques_sin_entregar"]} />
         {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
         {success && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{success}</div>}
         <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:grid-cols-[1fr_160px_120px]">
@@ -290,7 +311,7 @@ export default function CuentasPorPagar() {
                         <ArrowLeftRight size={15} />{tipoOperacion === "compra" ? "Pasar a Gastos" : "Pasar a Compras"}
                       </button>
                     )}
-                    <button aria-label="Ver detalle" title="Ver detalle" onClick={() => openDetail(row)} className="rounded-lg bg-slate-100 p-2"><Eye size={16} /></button>{canWrite && <button title="Seguimiento" onClick={() => { setTracking(row); setTrackingForm({ estado_operativo: row.estado_operativo || "registrado", fecha_estimada_pago: row.fecha_estimada_pago || "", detraccion_monto_programado: String(row.detraccion_monto_programado || ""), detraccion_fecha_programada: row.detraccion_fecha_programada || "" }); }} className="rounded-lg bg-blue-50 p-2 text-blue-700"><Pencil size={16} /></button>}{canManageCheques && tipoOperacion === "compra" && Boolean(row.proveedor?.tiene_credito) && !["pagada", "anulada"].includes(row.estado) && (row.cheques || []).some((cheque) => !["anulado", "devuelto"].includes(cheque.estado)) ? <button aria-label="Cheque vinculado" title={`Cheque ${(row.cheques || []).find((cheque) => !["anulado", "devuelto"].includes(cheque.estado))?.numero || "vinculado"}`} onClick={() => navigate("/contabilidad/cheques")} className="rounded-lg bg-violet-600 p-2 text-white"><Landmark size={16} /></button> : canManageCheques && tipoOperacion === "compra" && Boolean(row.proveedor?.tiene_credito) && !["pagada", "anulada"].includes(row.estado) && <button aria-label="Enlazar cheque" title="Enlazar cheque opcional" onClick={() => navigate(`/contabilidad/cheques?cuenta_por_pagar_id=${row.id}`)} className="rounded-lg bg-violet-50 p-2 text-violet-700"><Landmark size={16} /></button>}{canWrite && !row.cheques?.some((cheque) => ["registrado", "entregado"].includes(cheque.estado)) && !["pagada", "anulada"].includes(row.estado) && <button disabled={!(Number(row.saldo) > 0)} aria-label="Registrar pago" title={Number(row.saldo) > 0 ? "Registrar pago" : "Sin saldo pendiente"} onClick={() => openPayment(row)} className="rounded-lg bg-emerald-50 p-2 text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"><HandCoins size={16} /></button>}</div></td>
+                    <button aria-label="Ver detalle" title="Ver detalle" onClick={() => openDetail(row)} className="rounded-lg bg-slate-100 p-2"><Eye size={16} /></button>{canWrite && <button title="Seguimiento" onClick={() => abrirSeguimiento(row)} className="rounded-lg bg-blue-50 p-2 text-blue-700"><Pencil size={16} /></button>}{canManageCheques && tipoOperacion === "compra" && Boolean(row.proveedor?.tiene_credito) && !["pagada", "anulada"].includes(row.estado) && (row.cheques || []).some((cheque) => !["anulado", "devuelto"].includes(cheque.estado)) ? <button aria-label="Cheque vinculado" title={`Cheque ${(row.cheques || []).find((cheque) => !["anulado", "devuelto"].includes(cheque.estado))?.numero || "vinculado"}`} onClick={() => navigate("/contabilidad/cheques")} className="rounded-lg bg-violet-600 p-2 text-white"><Landmark size={16} /></button> : canManageCheques && tipoOperacion === "compra" && Boolean(row.proveedor?.tiene_credito) && !["pagada", "anulada"].includes(row.estado) && <button aria-label="Enlazar cheque" title="Enlazar cheque opcional" onClick={() => navigate(`/contabilidad/cheques?cuenta_por_pagar_id=${row.id}`)} className="rounded-lg bg-violet-50 p-2 text-violet-700"><Landmark size={16} /></button>}{canWrite && !row.cheques?.some((cheque) => ["registrado", "entregado"].includes(cheque.estado)) && !["pagada", "anulada"].includes(row.estado) && <button disabled={!(Number(row.saldo) > 0)} aria-label="Registrar pago" title={Number(row.saldo) > 0 ? "Registrar pago" : "Sin saldo pendiente"} onClick={() => openPayment(row)} className="rounded-lg bg-emerald-50 p-2 text-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"><HandCoins size={16} /></button>}</div></td>
                   </tr>
                 ))}
               </tbody>
@@ -454,31 +475,229 @@ export default function CuentasPorPagar() {
           </form>
         </div>
       )}
-      {detail && <Modal title={`Detalle CxP #${detail.id}`} onClose={() => setDetail(null)}>
-        {detail?.calendario_cuotas?.length ? (
-          <section className="mb-4 space-y-2 rounded-xl border p-3">
-            <h3 className="font-semibold">Calendario de devolución</h3>
-            {detail.calendario_cuotas.map((cuota) => (
-              <p key={cuota.numero} className="text-sm">
-                Cuota {cuota.numero} · {formatDate(cuota.vencimiento)} · {money(cuota.importe, detail.moneda?.simbolo)} · Sin asignación histórica
-              </p>
-            ))}
-          </section>
-        ) : null}
-        {<div className="space-y-2">{detail && <dl className="grid grid-cols-2 gap-2 rounded-xl border p-3 text-sm"><div><dt>Comprobante</dt><dd>{detail.comprobante ? `${detail.comprobante.serie}-${detail.comprobante.numero}` : "Pendiente"}</dd></div><div><dt>Emisión</dt><dd>{detail.fecha_emision || detail.comprobante?.fecha_emision || "Pendiente"}</dd></div><div><dt>Vencimiento</dt><dd>{detail.fecha_vencimiento || "Pendiente de definir"}</dd></div><div><dt>Moneda y total</dt><dd>{detail.moneda?.codigo} {detail.total}</dd></div><div><dt>Importe aplicado</dt><dd>{detail.monto_pagado}</dd></div><div><dt>Saldo</dt><dd>{detail.saldo}</dd></div><div><dt>Estado financiero</dt><dd>{detail.estado}</dd></div><div><dt>Condición</dt><dd>{detail.comprobante?.condicion_pago || "Pendiente"}</dd></div></dl>}{detail && <CuotasFinancieras key={detail.id} tipo="pagar" id={detail.id} saldo={Number(detail.saldo)} editable={canWrite} />}<HistorialFinanciero key={detail?.id} movimientos={detail?.pagos || []} tipo="pagos" editable={canWrite} /></div>}
-      </Modal>}
-      {tracking && <Modal title="Seguimiento de compra" onClose={() => setTracking(null)}><div className="space-y-3"><label className="block text-sm font-medium">Estado operativo<select value={trackingForm.estado_operativo} onChange={(e) => setTrackingForm((f) => ({ ...f, estado_operativo: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2">{["registrado", "observado", "programado_para_pago", "reprogramacion_pago", "vencido", "cancelado"].map((v) => <option key={v} value={v}>{labelize(v)}</option>)}</select></label><label className="block text-sm font-medium">Condición de pago<select value={trackingForm.condicion_pago} onChange={(e) => setTrackingForm((f) => ({ ...f, condicion_pago: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2">{condicionesPago.map((v) => <option key={v} value={v}>{labelize(v)}</option>)}</select></label><label className="block text-sm font-medium">Fecha estimada de pago<input type="date" value={trackingForm.fecha_estimada_pago} onChange={(e) => setTrackingForm((f) => ({ ...f, fecha_estimada_pago: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2" /></label><div className="grid grid-cols-2 gap-3"><label className="text-sm font-medium">Detracción programada<input type="number" min="0" step="0.01" value={trackingForm.detraccion_monto_programado} onChange={(e) => setTrackingForm((f) => ({ ...f, detraccion_monto_programado: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2" /></label><label className="text-sm font-medium">Fecha detracción<input type="date" value={trackingForm.detraccion_fecha_programada} onChange={(e) => setTrackingForm((f) => ({ ...f, detraccion_fecha_programada: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2" /></label></div><button type="button" onClick={() => { setExtending(tracking); setExtensionForm({ fecha_nueva: tracking.fecha_estimada_pago || tracking.fecha_vencimiento || "", motivo: "" }); setTracking(null); }} className="flex w-full items-center justify-center gap-2 rounded-xl border border-violet-200 px-4 py-2.5 font-semibold text-violet-700"><CalendarClock size={17} />Ampliar vencimiento</button><button onClick={saveTracking} disabled={saving} className="w-full rounded-xl bg-blue-700 px-4 py-2.5 font-semibold text-white disabled:opacity-50">Guardar seguimiento</button></div></Modal>}
-      {extending && <Modal title="Ampliar vencimiento" onClose={() => setExtending(null)}><div className="space-y-3"><div className="rounded-xl bg-slate-50 p-3 text-sm">Vencimiento actual: <strong>{formatDate(extending.fecha_vencimiento)}</strong></div><label className="block text-sm font-medium">Nueva fecha<input type="date" min={new Date().toISOString().slice(0, 10)} value={extensionForm.fecha_nueva} onChange={(e) => setExtensionForm((f) => ({ ...f, fecha_nueva: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2" /></label><label className="block text-sm font-medium">Motivo de la ampliación<textarea value={extensionForm.motivo} onChange={(e) => setExtensionForm((f) => ({ ...f, motivo: e.target.value }))} rows={3} className="mt-1 w-full rounded-xl border px-3 py-2" placeholder="Ej.: proveedor aprobó una ampliación de 15 días" /></label>{(extending.prorrogas || []).length > 0 && <div className="rounded-xl border p-3"><p className="mb-2 text-sm font-semibold">Historial</p>{(extending.prorrogas || []).map((item) => <p key={item.id} className="text-xs text-slate-600">{formatDate(item.fecha_anterior)} → {formatDate(item.fecha_nueva)} · {item.motivo}</p>)}</div>}<button onClick={saveExtension} disabled={saving} className="w-full rounded-xl bg-violet-700 px-4 py-2.5 font-semibold text-white disabled:opacity-50">{saving ? "Guardando..." : "Confirmar ampliación"}</button></div></Modal>}
-      {detail && canManageCheques && detail.proveedor?.tiene_credito && !["pagada", "anulada"].includes(detail.estado) && (
-        <button
-          type="button"
-          onClick={() => navigate(`/contabilidad/cheques?cuenta_por_pagar_id=${detail.id}`)}
-          className="fixed bottom-5 right-5 z-[60] rounded-xl bg-blue-700 px-4 py-3 text-sm font-semibold text-white shadow-xl hover:bg-blue-800"
-        >
-          Registrar cheque para esta CxP
-        </button>
+      {detail && (
+        <DetalleCuentaPorPagar
+          key={detail.id}
+          cuenta={detail}
+          editable={canWrite}
+          cerrar={() => setDetail(null)}
+          registrarCheque={canManageCheques && detail.proveedor?.tiene_credito && !["pagada", "anulada"].includes(detail.estado)
+            ? () => navigate("/contabilidad/cheques?cuenta_por_pagar_id=" + detail.id)
+            : undefined}
+        />
       )}
+      {tracking && (
+        <dialog ref={dialogoSeguimiento} aria-labelledby="titulo-seguimiento-compra"
+          onCancel={(e) => { e.preventDefault(); if (!saving) setTracking(null); }}
+          className="fixed inset-0 m-auto max-h-[94dvh] w-[95vw] max-w-2xl overflow-hidden rounded-2xl bg-white p-0 text-sm text-slate-900 shadow-2xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm">
+          <form className="flex max-h-[94dvh] min-w-0 flex-col" onSubmit={(e) => { e.preventDefault(); void saveTracking(); }}>
+            <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+              <span className="hidden rounded-xl bg-blue-50 p-3 text-blue-700 sm:block"><ReceiptText size={23} /></span>
+              <div className="min-w-0 flex-1">
+                <h2 id="titulo-seguimiento-compra" className="text-lg font-bold">Seguimiento de {tipoOperacion === "gasto" ? "gasto" : "compra"}</h2>
+                <p className="break-words text-slate-600">
+                  <strong>{[tracking.comprobante?.serie, tracking.comprobante?.numero].filter(Boolean).join("-") || tracking.compra?.numero || "CxP #" + tracking.id}</strong>
+                  {" · "}{tracking.beneficiario || tracking.proveedor?.nombre || tracking.compra?.proveedor?.nombre || tracking.comprobante?.emisor_nombre || "Sin proveedor"}
+                </p>
+              </div>
+              <button type="button" aria-label="Cerrar seguimiento" disabled={saving} onClick={() => setTracking(null)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={21} /></button>
+            </header>
+            <div className="min-h-0 overflow-y-auto overscroll-contain bg-slate-50 p-3 sm:p-5">
+              <fieldset disabled={saving} className="min-w-0 space-y-4">
+                <dl className="grid grid-cols-2 gap-3 rounded-xl border border-blue-100 bg-blue-50 p-3 text-blue-950 sm:p-4">
+                  <div className="min-w-0">
+                    <dt className="text-xs font-medium sm:text-sm">Saldo por pagar</dt>
+                    <dd className="mt-1 break-words text-lg font-bold tabular-nums sm:text-xl">{money(tracking.saldo, tracking.moneda?.simbolo || tracking.moneda?.codigo || "S/")}</dd>
+                  </div>
+                  <div className="min-w-0 border-l border-blue-200 pl-3 sm:pl-5">
+                    <dt className="text-xs font-medium sm:text-sm">Vencimiento actual</dt>
+                    <dd className={"mt-1 text-lg font-bold tabular-nums sm:text-xl " + (tracking.estado === "vencida" ? "text-red-700" : "")}>
+                      {tracking.fecha_vencimiento?.slice(0, 10).split("-").reverse().join("/") || "Sin definir"}
+                    </dd>
+                  </div>
+                </dl>
+                <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+                  <h3 className="flex items-center gap-2 font-bold"><CalendarClock size={18} className="text-blue-700" />Programación del pago</h3>
+                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label className="min-w-0 font-medium">Estado operativo
+                      <select value={trackingForm.estado_operativo} onChange={(e) => setTrackingForm((f) => ({ ...f, estado_operativo: e.target.value }))} className={campoSeguimiento}>
+                        {["registrado", "observado", "programado_para_pago", "reprogramacion_pago", "vencido", "cancelado"].map((v) =>
+                          <option key={v} value={v}>{v === "reprogramacion_pago" ? "Reprogramación de pago" : labelize(v)}</option>)}
+                      </select>
+                    </label>
+                    <label className="min-w-0 font-medium">Condición de pago
+                      <select value={trackingForm.condicion_pago} onChange={(e) => setTrackingForm((f) => ({ ...f, condicion_pago: e.target.value }))} className={campoSeguimiento}>
+                        {condicionesPago.map((v) => <option key={v} value={v}>{labelize(v).replace("Credito", "Crédito").replace("Dias", "días").replace("Dev", "· Devolución")}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="grid min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2">
+                    <label className="min-w-0 font-medium">Fecha estimada de pago
+                      <input type="date" value={trackingForm.fecha_estimada_pago} onChange={(e) => setTrackingForm((f) => ({ ...f, fecha_estimada_pago: e.target.value }))} className={campoSeguimiento} />
+                    </label>
+                    <button type="button" onClick={() => {
+                      setExtending(tracking);
+                      setExtensionForm({ fecha_nueva: (tracking.fecha_estimada_pago || tracking.fecha_vencimiento || "").slice(0, 10), motivo: "" });
+                      setTracking(null);
+                    }} className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-3 py-2 font-semibold text-violet-800 hover:bg-violet-100">
+                      <CalendarClock size={17} />Ampliar vencimiento
+                    </button>
+                  </div>
+                  <p className="text-xs leading-5 text-slate-600">La fecha estimada indica cuándo planeas pagar. Si el proveedor aprobó una prórroga, usa «Ampliar vencimiento».</p>
+                </section>
+                <section className="rounded-xl border border-slate-200 bg-white p-3 sm:p-4">
+                  <h3 className="flex flex-wrap items-center gap-2 font-bold"><Landmark size={18} className="text-blue-700" />Detracción <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">Opcional</span></h3>
+                  <p className="mb-3 mt-1 text-xs leading-5 text-slate-600">Si corresponde, indica el importe y la fecha prevista del depósito en el Banco de la Nación.</p>
+                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label className="min-w-0 font-medium">Monto programado
+                      <input type="number" inputMode="decimal" min="0" step="0.01" placeholder="0.00" value={trackingForm.detraccion_monto_programado} onChange={(e) => setTrackingForm((f) => ({ ...f, detraccion_monto_programado: e.target.value }))} className={campoSeguimiento} />
+                    </label>
+                    <label className="min-w-0 font-medium">Fecha de depósito
+                      <input type="date" value={trackingForm.detraccion_fecha_programada} onChange={(e) => setTrackingForm((f) => ({ ...f, detraccion_fecha_programada: e.target.value }))} className={campoSeguimiento} />
+                    </label>
+                  </div>
+                </section>
+              </fieldset>
+            </div>
+            <footer className="max-h-[35dvh] shrink-0 space-y-2 overflow-y-auto border-t border-slate-200 bg-white p-3 sm:px-6">
+              {errorSeguimiento && <p role="alert" className="break-words rounded-lg bg-red-50 p-2 text-red-800">{errorSeguimiento}</p>}
+              <div className="flex flex-wrap justify-end gap-2">
+                <button type="button" disabled={saving} onClick={() => setTracking(null)} className="min-h-11 rounded-lg border border-slate-300 px-4 font-semibold hover:bg-slate-50">Cancelar</button>
+                <button type="submit" disabled={saving} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-blue-700 px-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-50 sm:flex-none sm:px-5">
+                  {saving ? <Loader2 size={17} className="animate-spin" /> : <Pencil size={16} className="hidden sm:block" />}
+                  {saving ? "Guardando…" : "Guardar seguimiento"}
+                </button>
+              </div>
+            </footer>
+          </form>
+        </dialog>
+      )}
+      {extending && <Modal title="Ampliar vencimiento" onClose={() => setExtending(null)}><div className="space-y-3"><div className="rounded-xl bg-slate-50 p-3 text-sm">Vencimiento actual: <strong>{formatDate(extending.fecha_vencimiento)}</strong></div><label className="block text-sm font-medium">Nueva fecha<input type="date" min={new Date().toISOString().slice(0, 10)} value={extensionForm.fecha_nueva} onChange={(e) => setExtensionForm((f) => ({ ...f, fecha_nueva: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2" /></label><label className="block text-sm font-medium">Motivo de la ampliación<textarea value={extensionForm.motivo} onChange={(e) => setExtensionForm((f) => ({ ...f, motivo: e.target.value }))} rows={3} className="mt-1 w-full rounded-xl border px-3 py-2" placeholder="Ej.: proveedor aprobó una ampliación de 15 días" /></label>{(extending.prorrogas || []).length > 0 && <div className="rounded-xl border p-3"><p className="mb-2 text-sm font-semibold">Historial</p>{(extending.prorrogas || []).map((item) => <p key={item.id} className="text-xs text-slate-600">{formatDate(item.fecha_anterior)} → {formatDate(item.fecha_nueva)} · {item.motivo}</p>)}</div>}<button onClick={saveExtension} disabled={saving} className="w-full rounded-xl bg-violet-700 px-4 py-2.5 font-semibold text-white disabled:opacity-50">{saving ? "Guardando..." : "Confirmar ampliación"}</button></div></Modal>}
+
     </div>
+  );
+}
+
+function DetalleCuentaPorPagar({ cuenta, editable, cerrar, registrarCheque }: {
+  cuenta: CuentaPorPagar;
+  editable: boolean;
+  cerrar: () => void;
+  registrarCheque?: () => void;
+}) {
+  const dialogo = useRef<HTMLDialogElement>(null);
+  const [seccion, setSeccion] = useState<"cuotas" | "pagos">("cuotas");
+  useEffect(() => {
+    const modal = dialogo.current;
+    modal?.showModal();
+    return () => modal?.close();
+  }, []);
+
+  const devolucion = cuenta.tipo_cuenta === "devolucion";
+  const proveedor = cuenta.beneficiario || cuenta.proveedor?.nombre || cuenta.compra?.proveedor?.nombre || cuenta.comprobante?.emisor_nombre;
+  const documento = [cuenta.comprobante?.serie, cuenta.comprobante?.numero].filter(Boolean).join("-");
+  const simbolo = cuenta.moneda?.simbolo || cuenta.moneda?.codigo || "S/";
+  const vencida = cuenta.estado === "vencida";
+  const fecha = (valor?: string | null) => valor ? valor.slice(0, 10).split("-").reverse().join("/") : "Sin definir";
+  const colorEstado = vencida ? "bg-red-100 text-red-800" : cuenta.estado === "pagada"
+    ? "bg-emerald-100 text-emerald-800" : cuenta.estado === "anulada" ? "bg-slate-200 text-slate-700" : "bg-amber-100 text-amber-900";
+  const calendario = cuenta.calendario_cuotas || [];
+  const pagos = cuenta.pagos || [];
+
+  return (
+    <dialog ref={dialogo} aria-labelledby="titulo-detalle-cxp" onCancel={cerrar}
+      className="fixed inset-0 m-auto max-h-[94dvh] w-[96vw] max-w-3xl overflow-hidden rounded-2xl bg-white p-0 text-sm text-slate-900 shadow-2xl backdrop:bg-slate-950/50 backdrop:backdrop-blur-sm">
+      <div className="flex max-h-[94dvh] min-w-0 flex-col">
+        <header className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+          <span className="hidden rounded-xl bg-blue-50 p-3 text-blue-700 sm:block"><ReceiptText size={23} /></span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-slate-500">Cuenta por pagar #{cuenta.id}{devolucion && " · Devolución"}</p>
+            <h2 id="titulo-detalle-cxp" className="break-words text-lg font-bold sm:text-xl">{proveedor || (devolucion ? "Beneficiario pendiente" : "Proveedor sin identificar")}</h2>
+            <p className="break-words text-slate-600">
+              {cuenta.compra?.numero && <strong className="mr-2">{cuenta.compra.numero}</strong>}
+              {documento || (devolucion ? "DEV-" + cuenta.id : "Comprobante pendiente")}
+            </p>
+          </div>
+          <button type="button" aria-label="Cerrar detalle de cuenta por pagar" onClick={cerrar}
+            className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={22} /></button>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="space-y-4 p-4 sm:px-6 sm:py-5">
+            <dl className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-blue-950 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <dt className="font-medium">Saldo por pagar</dt>
+                  <dd className="mt-1 break-words text-2xl font-bold tabular-nums sm:text-3xl">{money(cuenta.saldo, simbolo)}</dd>
+                </div>
+                <div className="text-right">
+                  <dt className="sr-only">Estado financiero</dt>
+                  <dd className={"inline-block rounded-full px-3 py-1 text-xs font-bold " + colorEstado}>{labelize(cuenta.estado)}</dd>
+                  {vencida && Number(cuenta.dias_retraso) > 0 && <dd className="mt-1 text-xs font-semibold text-red-700">{cuenta.dias_retraso} {Number(cuenta.dias_retraso) === 1 ? "día de retraso" : "días de retraso"}</dd>}
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-2 gap-3 border-t border-blue-200 pt-3">
+                <div><dt className="text-xs">Importe total</dt><dd className="mt-1 break-words font-semibold tabular-nums">{money(cuenta.total, simbolo)}</dd></div>
+                <div><dt className="text-xs">Importe pagado</dt><dd className="mt-1 break-words font-semibold tabular-nums">{money(cuenta.monto_pagado, simbolo)}</dd></div>
+              </div>
+            </dl>
+            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                ["Emisión", fecha(cuenta.fecha_emision || cuenta.comprobante?.fecha_emision)],
+                ["Vencimiento", fecha(cuenta.fecha_vencimiento)],
+                ["Condición de pago", labelize(cuenta.condicion_pago || cuenta.comprobante?.condicion_pago || "Sin definir")],
+                ["Moneda", cuenta.moneda?.codigo || simbolo],
+              ].map(([campo, valor]) => (
+                <div key={campo} className="min-w-0">
+                  <dt className="text-xs text-slate-500">{campo}</dt>
+                  <dd className={"mt-1 break-words font-semibold " + (campo === "Vencimiento" && vencida ? "text-red-700" : "")}>{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+          <div role="group" aria-label="Información de la cuenta por pagar" className="sticky top-0 z-10 grid grid-cols-2 border-b border-slate-200 bg-white px-2 sm:px-6">
+            {([
+              ["cuotas", "Cuotas", CalendarClock],
+              ["pagos", "Historial de pagos", History],
+            ] as const).map(([id, titulo, Icono]) => (
+              <button key={id} type="button" aria-pressed={seccion === id} onClick={() => setSeccion(id)}
+                className={"flex min-h-11 items-center justify-center gap-2 border-b-2 py-2 text-xs font-semibold sm:text-sm " +
+                  (seccion === id ? "border-blue-700 text-blue-700" : "border-transparent text-slate-600 hover:bg-slate-50")}>
+                <Icono className="hidden sm:block" size={17} />{titulo}
+                {id === "pagos" && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{pagos.length}</span>}
+              </button>
+            ))}
+          </div>
+          <div className="min-w-0 bg-slate-50 p-3 sm:px-6 sm:py-4">
+            <div hidden={seccion !== "cuotas"} className="min-w-0 space-y-3">
+              {calendario.length > 0 && (
+                <section className="rounded-xl border border-slate-200 bg-white p-4">
+                  <h3 className="font-bold">Calendario de devolución</h3>
+                  <p className="mb-2 mt-1 text-xs text-slate-600">Los pagos anteriores no están asignados a estas cuotas.</p>
+                  {calendario.map((cuota) => (
+                    <div key={cuota.numero} className="flex flex-wrap justify-between gap-2 border-t py-2">
+                      <span>Cuota {cuota.numero} · {fecha(cuota.vencimiento)}</span>
+                      <strong className="tabular-nums">{money(cuota.importe, simbolo)}</strong>
+                    </div>
+                  ))}
+                </section>
+              )}
+              <div className="min-w-0 rounded-xl bg-white">
+                <CuotasFinancieras tipo="pagar" id={cuenta.id} saldo={Number(cuenta.saldo)} editable={editable} />
+              </div>
+            </div>
+            <div hidden={seccion !== "pagos"} className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 [overflow-wrap:anywhere]">
+              <HistorialFinanciero movimientos={pagos} tipo="pagos" editable={editable} />
+            </div>
+          </div>
+        </div>
+        <footer className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-200 bg-white p-3 sm:px-6">
+          <button type="button" onClick={cerrar} className="min-h-11 rounded-lg border border-slate-300 px-4 font-semibold hover:bg-slate-50">Cerrar</button>
+          {registrarCheque && <button type="button" onClick={registrarCheque}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 font-semibold text-white hover:bg-blue-800">
+            <Landmark size={17} />Registrar cheque
+          </button>}
+        </footer>
+      </div>
+    </dialog>
   );
 }
 
