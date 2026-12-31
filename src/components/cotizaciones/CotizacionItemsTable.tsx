@@ -10,6 +10,7 @@ interface Props{
   modoDistribucion: "POR_ITEM" | "POR_CANTIDAD";
   simboloMoneda: string;
   monedaId: number;
+  monedaCodigo: string | null;
   tipoCambioSolesADolar: number;
 
   readOnly: boolean;
@@ -38,6 +39,7 @@ export function CotizacionItemsTable ({
   modoDistribucion,
   simboloMoneda, 
   monedaId,
+  monedaCodigo,
   tipoCambioSolesADolar,
   estadoCotizacionId, 
   setEstadoCotizacionId,
@@ -269,7 +271,7 @@ return (
                     <p className="font-semibold uppercase text-gray-400">Ganancia</p>
                     <p className={`mt-1 font-bold ${ganancia > 0 ? 'text-green-700' : 'text-red-700'}`}>
                       {formatMoney(ganancia, simboloMoneda)}
-                      {monedaId === 2 && <span className="ml-2 text-emerald-600">{formatGananciaSoles(ganancia)}</span>}
+                      {	monedaCodigo === "USD" && <span className="ml-2 text-emerald-600">{formatGananciaSoles(ganancia)}</span>}
                     </p>
                   </div>
                 )}
@@ -371,7 +373,7 @@ return (
           <col style={{ width: '90px' }} />
           {isOwnCotizacion && <col style={{ width: '60px' }} />}
           <col style={{ width: '90px' }} />
-          {isOwnCotizacion && <col style={{ width: monedaId === 2 ? '116px' : '90px' }} />}
+          {isOwnCotizacion && <col style={{ width: monedaCodigo === "USD" ? '116px' : '90px' }} />}
           <col style={{ width: '96px' }} />
           <col style={{ width: '64px' }} />
         </colgroup>
@@ -631,7 +633,7 @@ return (
                             return (
                               <div className={gananciaDestino > 0 ? "text-green-700" : "text-red-700"}>
                                 <div>{formatMoney(gananciaDestino, simboloMoneda)}</div>
-                                {monedaId === 2 && (
+                                {monedaCodigo === "USD" && (
                                   <div className="mt-0.5 text-[10px] leading-none text-emerald-600">
                                     {formatGananciaSoles(gananciaDestino)}
                                   </div>
@@ -644,7 +646,7 @@ return (
                       ) : (
                         <div className={ganancia > 0 ? 'text-green-700' : 'text-red-700'}>
                           <div>{formatMoney(ganancia, simboloMoneda)}</div>
-                          {monedaId === 2 && (
+                          {monedaCodigo === "USD" && (
                             <div className="mt-0.5 text-[10px] leading-none text-emerald-600">
                               {formatGananciaSoles(ganancia)}
                             </div>

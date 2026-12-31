@@ -1,0 +1,256 @@
+﻿
+  src\pages\CotizacionDetail.tsx:211:) => {
+  src\pages\CotizacionDetail.tsx:212:  const sourceValue = getProductoPrecioBase(producto);
+  src\pages\CotizacionDetail.tsx:213:
+> src\pages\CotizacionDetail.tsx:214:  const sourceMonedaId = producto.moneda_id ?? getMonedaId(monedas, "USD");
+  src\pages\CotizacionDetail.tsx:215:
+  src\pages\CotizacionDetail.tsx:216:  const sourceCodigo = getMonedaCodigo(monedas, sourceMonedaId);
+  src\pages\CotizacionDetail.tsx:217:
+  src\pages\CotizacionDetail.tsx:218:  const targetCodigo = getMonedaCodigo(monedas, targetMonedaId);
+  src\pages\CotizacionDetail.tsx:219:
+  src\pages\CotizacionDetail.tsx:406:      nombre: string;
+  src\pages\CotizacionDetail.tsx:407:      incluye_igv: boolean;
+  src\pages\CotizacionDetail.tsx:408:      formato_pdf?: string;
+> src\pages\CotizacionDetail.tsx:409:      moneda_id?: number;
+  src\pages\CotizacionDetail.tsx:410:      codigo_moneda?: string;
+  src\pages\CotizacionDetail.tsx:411:    }[]
+  src\pages\CotizacionDetail.tsx:412:  >([]);
+  src\pages\CotizacionDetail.tsx:413:  const [plataformas, setPlataformas] = useState<
+  src\pages\CotizacionDetail.tsx:414:    { id: number; nombre: string }[]
+  src\pages\CotizacionDetail.tsx:417:  const [monedasLoading, setMonedasLoading] = useState(true);
+  src\pages\CotizacionDetail.tsx:418:  const [monedasError, setMonedasError] = useState(false);
+  src\pages\CotizacionDetail.tsx:419:
+> src\pages\CotizacionDetail.tsx:420:  const [monedaId, setMonedaId] = useState<number>(0);
+  src\pages\CotizacionDetail.tsx:421:
+  src\pages\CotizacionDetail.tsx:422:  const monedaPenId = getMonedaId(monedas, "PEN");
+  src\pages\CotizacionDetail.tsx:423:  const monedaUsdId = getMonedaId(monedas, "USD");
+  src\pages\CotizacionDetail.tsx:424:  const [tipoCambioSolesADolar, setTipoCambioSolesADolar] =
+  src\pages\CotizacionDetail.tsx:425:    useState<number>(3.3);
+  src\pages\CotizacionDetail.tsx:443:    (plantilla) => Number(plantilla.id) === Number(plantillaId),
+  src\pages\CotizacionDetail.tsx:444:  );
+  src\pages\CotizacionDetail.tsx:445:  const isAlquilerPlantilla = isPlantillaAlquiler(selectedPlantilla);
+> src\pages\CotizacionDetail.tsx:446:  const plantillaMonedaId = detectPlantillaMonedaId( selectedPlantilla, monedas);
+> src\pages\CotizacionDetail.tsx:447:  const currentMonedaId = plantillaMonedaId ?? monedaId;
+> src\pages\CotizacionDetail.tsx:448:  const currentMonedaCodigo = getMonedaCodigo( monedas, currentMonedaId);
+  src\pages\CotizacionDetail.tsx:449:  const currentIncludeIgv = plantillaIncluyeIgv( plantillaId, selectedPlantilla);
+> src\pages\CotizacionDetail.tsx:450:  const simboloMoneda = getMonedaSimbolo( monedas, currentMonedaId);
+> src\pages\CotizacionDetail.tsx:451:  const monedasReady = !monedasLoading && !monedasError && monedaPenId !== null && monedaUsdId !== null;
+  src\pages\CotizacionDetail.tsx:452:
+  src\pages\CotizacionDetail.tsx:453:  // Las cotizaciones nuevas pueden partir de una oportunidad y recibir una
+  src\pages\CotizacionDetail.tsx:454:  // configuracion inicial segun su canal. El usuario conserva la posibilidad
+  src\pages\CotizacionDetail.tsx:455:  // de cambiar estos valores antes de guardar.
+  src\pages\CotizacionDetail.tsx:456:  useEffect(() => {
+  src\pages\CotizacionDetail.tsx:980:    setEstadoCotizacionId(Number(cotizacion.estado_cotizacion_id));
+  src\pages\CotizacionDetail.tsx:981:  }, [cotizacion]);
+  src\pages\CotizacionDetail.tsx:982:
+> src\pages\CotizacionDetail.tsx:983:  const handleSetMonedaId = (id: number) => {
+> src\pages\CotizacionDetail.tsx:984:    if (id === monedaId) return;
+  src\pages\CotizacionDetail.tsx:985:    // Durante la carga inicial, solo cambiar el id sin convertir precios
+  src\pages\CotizacionDetail.tsx:986:    if (isInitialLoad) {
+> src\pages\CotizacionDetail.tsx:987:      setMonedaId(id);
+  src\pages\CotizacionDetail.tsx:988:      return;
+  src\pages\CotizacionDetail.tsx:989:    }
+  src\pages\CotizacionDetail.tsx:990:    if (isCotizacionReadOnly) {
+> src\pages\CotizacionDetail.tsx:991:      setMonedaId(id);
+  src\pages\CotizacionDetail.tsx:992:      return;
+  src\pages\CotizacionDetail.tsx:993:    }
+  src\pages\CotizacionDetail.tsx:994:
+  src\pages\CotizacionDetail.tsx:995:    // convertir todos los montos usando el tipo de cambio correcto según dirección
+  src\pages\CotizacionDetail.tsx:996:    const convertirMultiplicador = (() => {
+  src\pages\CotizacionDetail.tsx:997:      // de PEN(1) a USD(2) => dividir por tipoCambioSolesADolar
+> src\pages\CotizacionDetail.tsx:998:      if (monedaId === 1 && id === 2) return 1 / tipoCambioSolesADolar;
+  src\pages\CotizacionDetail.tsx:999:      // de USD(2) a PEN(1) => multiplicar por tipoCambioDolarASoles
+> src\pages\CotizacionDetail.tsx:1000:      if (monedaId === 2 && id === 1) return tipoCambioDolarASoles;
+  src\pages\CotizacionDetail.tsx:1001:      return 1;
+  src\pages\CotizacionDetail.tsx:1002:    })();
+  src\pages\CotizacionDetail.tsx:1003:
+  src\pages\CotizacionDetail.tsx:1004:    setItems((prev) =>
+  src\pages\CotizacionDetail.tsx:1005:      prev.map((item) => ({
+  src\pages\CotizacionDetail.tsx:1036:      })),
+  src\pages\CotizacionDetail.tsx:1037:    );
+  src\pages\CotizacionDetail.tsx:1038:
+> src\pages\CotizacionDetail.tsx:1039:    setMonedaId(id);
+  src\pages\CotizacionDetail.tsx:1040:  };
+  src\pages\CotizacionDetail.tsx:1041:
+  src\pages\CotizacionDetail.tsx:1042:  const normalizeItemProveedores = (
+  src\pages\CotizacionDetail.tsx:1043:    item: {
+  src\pages\CotizacionDetail.tsx:1044:      proveedores?: ItemForm["proveedores"];
+  src\pages\CotizacionDetail.tsx:1157:    setValidezDias(
+  src\pages\CotizacionDetail.tsx:1158:      Number(source.validez_dias ?? baseCotizacion?.validez_dias ?? 30),
+  src\pages\CotizacionDetail.tsx:1159:    );
+> src\pages\CotizacionDetail.tsx:1160:    setMonedaId(Number(source.moneda_id ?? baseCotizacion?.moneda_id ?? 1));
+  src\pages\CotizacionDetail.tsx:1161:    setModoDistribucion(
+  src\pages\CotizacionDetail.tsx:1162:      source.modo_distribucion ||
+  src\pages\CotizacionDetail.tsx:1163:        baseCotizacion?.modo_distribucion ||
+  src\pages\CotizacionDetail.tsx:1164:        "POR_ITEM",
+  src\pages\CotizacionDetail.tsx:1165:    );
+  src\pages\CotizacionDetail.tsx:1278:  const buildItemFromExternalSource = (
+  src\pages\CotizacionDetail.tsx:1279:    source: Partial<CotizacionItem>,
+  src\pages\CotizacionDetail.tsx:1280:  ): CotizacionItem => {
+> src\pages\CotizacionDetail.tsx:1281:    const sourceMonedaId = source.moneda_id ?? currentMonedaId;
+  src\pages\CotizacionDetail.tsx:1282:    const sourceIncluyeIgv = source.precio_incluye_igv ?? false;
+  src\pages\CotizacionDetail.tsx:1283:    const costoBase = convertirPrecioExternoAPlantilla(
+  src\pages\CotizacionDetail.tsx:1284:      source.costo_base ?? source.costo_unitario ?? 0,
+  src\pages\CotizacionDetail.tsx:1285:      sourceMonedaId,
+  src\pages\CotizacionDetail.tsx:1286:      sourceIncluyeIgv,
+> src\pages\CotizacionDetail.tsx:1287:      currentMonedaId,
+  src\pages\CotizacionDetail.tsx:1288:      currentIncludeIgv,
+  src\pages\CotizacionDetail.tsx:1289:      tipoCambioSolesADolar,
+  src\pages\CotizacionDetail.tsx:1290:      tipoCambioDolarASoles,
+  src\pages\CotizacionDetail.tsx:1291:      monedas
+  src\pages\CotizacionDetail.tsx:1292:    );
+  src\pages\CotizacionDetail.tsx:1299:              proveedor.precio,
+  src\pages\CotizacionDetail.tsx:1300:              sourceMonedaId,
+  src\pages\CotizacionDetail.tsx:1301:              sourceIncluyeIgv,
+> src\pages\CotizacionDetail.tsx:1302:              currentMonedaId,
+  src\pages\CotizacionDetail.tsx:1303:              currentIncludeIgv,
+  src\pages\CotizacionDetail.tsx:1304:              tipoCambioSolesADolar,
+  src\pages\CotizacionDetail.tsx:1305:              tipoCambioDolarASoles,
+  src\pages\CotizacionDetail.tsx:1306:              monedas
+  src\pages\CotizacionDetail.tsx:1307:            ),
+  src\pages\CotizacionDetail.tsx:1336:      orden: items.length + 1,
+  src\pages\CotizacionDetail.tsx:1337:      producto_id: source.producto_id,
+  src\pages\CotizacionDetail.tsx:1338:      producto_externo_id: source.producto_externo_id,
+> src\pages\CotizacionDetail.tsx:1339:      moneda_id: source.moneda_id,
+  src\pages\CotizacionDetail.tsx:1340:      precio_incluye_igv: source.precio_incluye_igv,
+  src\pages\CotizacionDetail.tsx:1341:      plantilla_origen_id: source.plantilla_origen_id,
+  src\pages\CotizacionDetail.tsx:1342:      plantilla_origen_nombre: source.plantilla_origen_nombre,
+  src\pages\CotizacionDetail.tsx:1343:      plantilla_ultimo_uso_nombre: source.plantilla_ultimo_uso_nombre,
+  src\pages\CotizacionDetail.tsx:1344:      estado_cotizacion_item_id: undefined,
+  src\pages\CotizacionDetail.tsx:1803:      setPlataformaId(Number(data.plataforma_id));
+  src\pages\CotizacionDetail.tsx:1804:      setFecha(getLocalDateString(data.fecha || data.created_at));
+  src\pages\CotizacionDetail.tsx:1805:      setValidezDias(Number(data.validez_dias) || 30);
+> src\pages\CotizacionDetail.tsx:1806:      setMonedaId(Number(data.moneda_id || 1));
+  src\pages\CotizacionDetail.tsx:1807:      setModoDistribucion(data.modo_distribucion);
+  src\pages\CotizacionDetail.tsx:1808:      setTitulo(data.titulo);
+  src\pages\CotizacionDetail.tsx:1809:      setFormaPago(data.forma_pago || "CRÉDITO 30 DÍAS");
+  src\pages\CotizacionDetail.tsx:1810:      setAdelanto(Boolean(data.adelanto));
+  src\pages\CotizacionDetail.tsx:1811:      setAdelantoPorcentaje(
+  src\pages\CotizacionDetail.tsx:2589:    const tipoCambio = tipoCambioSolesADolar || 1;
+  src\pages\CotizacionDetail.tsx:2590:
+  src\pages\CotizacionDetail.tsx:2591:    return Number(
+> src\pages\CotizacionDetail.tsx:2592:      (currentMonedaId === 2 ? valor * tipoCambio : valor).toFixed(2),
+  src\pages\CotizacionDetail.tsx:2593:    );
+  src\pages\CotizacionDetail.tsx:2594:  };
+  src\pages\CotizacionDetail.tsx:2595:
+  src\pages\CotizacionDetail.tsx:2596:  const toMoneyValue = (value: number | string | null | undefined) =>
+  src\pages\CotizacionDetail.tsx:2597:    Number(Number(value || 0).toFixed(2));
+  src\pages\CotizacionDetail.tsx:2694:      cliente_id: clienteId ?? 0,
+  src\pages\CotizacionDetail.tsx:2695:      plantilla_id: plantillaId,
+  src\pages\CotizacionDetail.tsx:2696:      plataforma_id: plataformaId,
+> src\pages\CotizacionDetail.tsx:2697:      moneda_id: currentMonedaId,
+  src\pages\CotizacionDetail.tsx:2698:      modo_distribucion: modoDistribucion,
+  src\pages\CotizacionDetail.tsx:2699:      fecha: fecha || getLocalDateString(),
+  src\pages\CotizacionDetail.tsx:2700:      titulo: titulo,
+  src\pages\CotizacionDetail.tsx:2701:      forma_pago: formaPago,
+  src\pages\CotizacionDetail.tsx:2702:      adelanto: adelanto,
+  src\pages\CotizacionDetail.tsx:3464:
+  src\pages\CotizacionDetail.tsx:3465:    const precioCatalogo = calcularPrecioProductoCatalogo(
+  src\pages\CotizacionDetail.tsx:3466:      producto,
+> src\pages\CotizacionDetail.tsx:3467:      currentMonedaId,
+  src\pages\CotizacionDetail.tsx:3468:      currentIncludeIgv,
+  src\pages\CotizacionDetail.tsx:3469:      tipoCambioSolesADolar,
+  src\pages\CotizacionDetail.tsx:3470:      tipoCambioDolarASoles,
+  src\pages\CotizacionDetail.tsx:3471:      monedas
+  src\pages\CotizacionDetail.tsx:3472:    );
+  src\pages\CotizacionDetail.tsx:3488:      cotizacion_id: currentCotizacionId || 0,
+  src\pages\CotizacionDetail.tsx:3489:      producto_id: producto.id,
+  src\pages\CotizacionDetail.tsx:3490:      producto_externo_id: undefined,
+> src\pages\CotizacionDetail.tsx:3491:      moneda_id: currentMonedaId,
+  src\pages\CotizacionDetail.tsx:3492:      precio_incluye_igv: currentIncludeIgv,
+  src\pages\CotizacionDetail.tsx:3493:      estado_cotizacion_item_id: undefined,
+  src\pages\CotizacionDetail.tsx:3494:      aplica_costos_adicionales: true,
+  src\pages\CotizacionDetail.tsx:3495:      destino_entrega: "",
+  src\pages\CotizacionDetail.tsx:3496:      destinos_entrega: [],
+  src\pages\CotizacionDetail.tsx:3520:  };
+  src\pages\CotizacionDetail.tsx:3521:
+  src\pages\CotizacionDetail.tsx:3522:  const handleExternalSuggestionSelection = (suggestion: ItemForm) => {
+> src\pages\CotizacionDetail.tsx:3523:    const sourceMonedaId = suggestion.moneda_id ?? currentMonedaId;
+  src\pages\CotizacionDetail.tsx:3524:    const sourceIncluyeIgv = suggestion.precio_incluye_igv ?? false;
+  src\pages\CotizacionDetail.tsx:3525:    const costoBase = convertirPrecioExternoAPlantilla(
+  src\pages\CotizacionDetail.tsx:3526:      suggestion.costo_base ?? suggestion.costo_unitario ?? 0,
+  src\pages\CotizacionDetail.tsx:3527:      sourceMonedaId,
+  src\pages\CotizacionDetail.tsx:3528:      sourceIncluyeIgv,
+> src\pages\CotizacionDetail.tsx:3529:      currentMonedaId,
+  src\pages\CotizacionDetail.tsx:3530:      currentIncludeIgv,
+  src\pages\CotizacionDetail.tsx:3531:      tipoCambioSolesADolar,
+  src\pages\CotizacionDetail.tsx:3532:      tipoCambioDolarASoles,
+  src\pages\CotizacionDetail.tsx:3533:      monedas
+  src\pages\CotizacionDetail.tsx:3534:    );
+  src\pages\CotizacionDetail.tsx:3542:                proveedor.precio,
+  src\pages\CotizacionDetail.tsx:3543:                sourceMonedaId,
+  src\pages\CotizacionDetail.tsx:3544:                sourceIncluyeIgv,
+> src\pages\CotizacionDetail.tsx:3545:                currentMonedaId,
+  src\pages\CotizacionDetail.tsx:3546:                currentIncludeIgv,
+  src\pages\CotizacionDetail.tsx:3547:                tipoCambioSolesADolar,
+  src\pages\CotizacionDetail.tsx:3548:                tipoCambioDolarASoles,
+  src\pages\CotizacionDetail.tsx:3549:                monedas
+  src\pages\CotizacionDetail.tsx:3550:              ),
+  src\pages\CotizacionDetail.tsx:3568:      margen: 0,
+  src\pages\CotizacionDetail.tsx:3569:      producto_id: undefined,
+  src\pages\CotizacionDetail.tsx:3570:      producto_externo_id: suggestion.producto_externo_id,
+> src\pages\CotizacionDetail.tsx:3571:      moneda_id: suggestion.moneda_id,
+  src\pages\CotizacionDetail.tsx:3572:      precio_incluye_igv: suggestion.precio_incluye_igv,
+  src\pages\CotizacionDetail.tsx:3573:      plantilla_origen_id: suggestion.plantilla_origen_id,
+  src\pages\CotizacionDetail.tsx:3574:      plantilla_origen_nombre: suggestion.plantilla_origen_nombre,
+  src\pages\CotizacionDetail.tsx:3575:      plantilla_ultimo_uso_nombre: suggestion.plantilla_ultimo_uso_nombre,
+  src\pages\CotizacionDetail.tsx:3576:      proveedor: primaryProveedor.proveedor,
+  src\pages\CotizacionDetail.tsx:3595:  const handleIntercambiarMoneda = () => {
+  src\pages\CotizacionDetail.tsx:3596:    if (isCotizacionReadOnly) return;
+  src\pages\CotizacionDetail.tsx:3597:
+> src\pages\CotizacionDetail.tsx:3598:    const esSoles = currentMonedaId === 1;
+  src\pages\CotizacionDetail.tsx:3599:
+  src\pages\CotizacionDetail.tsx:3600:    const nuevoCosto = esSoles
+  src\pages\CotizacionDetail.tsx:3601:      ? itemForm.costo_base / tipoCambioSolesADolar
+  src\pages\CotizacionDetail.tsx:3602:      : itemForm.costo_base * tipoCambioDolarASoles;
+  src\pages\CotizacionDetail.tsx:3603:
+  src\pages\CotizacionDetail.tsx:3855:    clienteId,
+  src\pages\CotizacionDetail.tsx:3856:    plantillaId,
+  src\pages\CotizacionDetail.tsx:3857:    plataformaId,
+> src\pages\CotizacionDetail.tsx:3858:    currentMonedaId,
+  src\pages\CotizacionDetail.tsx:3859:    modoDistribucion,
+  src\pages\CotizacionDetail.tsx:3860:    fecha,
+  src\pages\CotizacionDetail.tsx:3861:    titulo,
+  src\pages\CotizacionDetail.tsx:3862:    formaPago,
+  src\pages\CotizacionDetail.tsx:3863:    entregaProvincia,
+  src\pages\CotizacionDetail.tsx:4548:            cotizacion={cotizacion}
+  src\pages\CotizacionDetail.tsx:4549:            plantillaId={plantillaId}
+  src\pages\CotizacionDetail.tsx:4550:            setPlantillaId={setPlantillaId}
+> src\pages\CotizacionDetail.tsx:4551:            monedaId={currentMonedaId}
+> src\pages\CotizacionDetail.tsx:4552:            setMonedaId={handleSetMonedaId}
+  src\pages\CotizacionDetail.tsx:4553:            monedas={monedas}
+> src\pages\CotizacionDetail.tsx:4554:            monedasReady={monedasReady}
+  src\pages\CotizacionDetail.tsx:4555:            tipoCambioSolesADolar={tipoCambioSolesADolar}
+  src\pages\CotizacionDetail.tsx:4556:            setTipoCambioSolesADolar={setTipoCambioSolesADolar}
+  src\pages\CotizacionDetail.tsx:4557:            tipoCambioDolarASoles={tipoCambioDolarASoles}
+  src\pages\CotizacionDetail.tsx:4558:            setTipoCambioDolarASoles={setTipoCambioDolarASoles}
+  src\pages\CotizacionDetail.tsx:4559:            titulo={titulo}
+  src\pages\CotizacionDetail.tsx:4596:            items={itemsCalculados}
+  src\pages\CotizacionDetail.tsx:4597:            modoDistribucion={modoDistribucion}
+  src\pages\CotizacionDetail.tsx:4598:            simboloMoneda={simboloMoneda}
+> src\pages\CotizacionDetail.tsx:4599:            monedaId={currentMonedaId}
+  src\pages\CotizacionDetail.tsx:4600:            monedaCodigo={currentMonedaCodigo}
+  src\pages\CotizacionDetail.tsx:4601:            tipoCambioSolesADolar={tipoCambioSolesADolar}
+  src\pages\CotizacionDetail.tsx:4602:            estadoCotizacionId={estadoCotizacionId}
+  src\pages\CotizacionDetail.tsx:4603:            setEstadoCotizacionId={setEstadoCotizacionId}
+  src\pages\CotizacionDetail.tsx:4604:            onDeleteItem={handleDeleteItem}
+  src\pages\CotizacionDetail.tsx:4627:            resumen={resumen}
+  src\pages\CotizacionDetail.tsx:4628:            modoDistribucion={modoDistribucion}
+  src\pages\CotizacionDetail.tsx:4629:            simboloMoneda={simboloMoneda}
+> src\pages\CotizacionDetail.tsx:4630:            monedaId={currentMonedaId}
+  src\pages\CotizacionDetail.tsx:4631:            monedaCodigo={currentMonedaCodigo}
+  src\pages\CotizacionDetail.tsx:4632:            tipoCambioSolesADolar={tipoCambioSolesADolar}
+  src\pages\CotizacionDetail.tsx:4633:            items={itemsCalculados}
+  src\pages\CotizacionDetail.tsx:4634:            isOwnCotizacion={canViewGanancia}
+  src\pages\CotizacionDetail.tsx:4635:            includeIgv={currentIncludeIgv}
+  src\pages\CotizacionDetail.tsx:5502:        onClose={() => setShowItemFormModal(false)}
+  src\pages\CotizacionDetail.tsx:5503:        itemForm={itemForm}
+  src\pages\CotizacionDetail.tsx:5504:        setItemForm={setItemForm}
+> src\pages\CotizacionDetail.tsx:5505:        monedaId={currentMonedaId}
+  src\pages\CotizacionDetail.tsx:5506:        monedaCodigo={currentMonedaCodigo}
+  src\pages\CotizacionDetail.tsx:5507:        simboloMoneda={simboloMoneda}
+  src\pages\CotizacionDetail.tsx:5508:        tipoCambioSolesADolar={tipoCambioSolesADolar}
+  src\pages\CotizacionDetail.tsx:5509:        tipoCambioDolarASoles={tipoCambioDolarASoles}
+  src\pages\CotizacionDetail.tsx:5510:        canViewGanancia={canViewGanancia}
+
+

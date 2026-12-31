@@ -21,6 +21,7 @@ interface Props {
   items: CotizacionItem[];
   isOwnCotizacion?: boolean;
   includeIgv?: boolean;
+  monedaCodigo: string | null;
 }
 
 export function CotizacionResumen({
@@ -32,6 +33,7 @@ export function CotizacionResumen({
   items,
   isOwnCotizacion = true,
   includeIgv = false,
+  monedaCodigo,
 }: Props) {
   const totalCostosAdicionales = resumen.costosTotal ?? 0;
   const totalUnidades = items.reduce((sum, item) => sum + Number(item.cantidad || 0), 0);
@@ -57,7 +59,7 @@ export function CotizacionResumen({
       ? `Distribuido por Cantidad (${totalUnidades} unidades)`
       : `Distribuido por items marcados (${selectedItemsLabel}, ${totalUnidadesSeleccionadas} unidades)`;
   const gananciaSoles =
-    monedaId === 2
+    monedaCodigo === "USD"
       ? Number((Number(resumen.ganancia ?? 0) * (tipoCambioSolesADolar || 1)).toFixed(2))
       : null;
   const margenLineas = items.flatMap((item) =>

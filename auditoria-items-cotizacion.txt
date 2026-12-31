@@ -1,0 +1,161 @@
+﻿
+  src\pages\CotizacionDetail.tsx:1331:      return;
+  src\pages\CotizacionDetail.tsx:1332:    }
+  src\pages\CotizacionDetail.tsx:1333:
+  src\pages\CotizacionDetail.tsx:1334:    if (currentCotizacionId) {
+  src\pages\CotizacionDetail.tsx:1335:      loadCotizacion();
+  src\pages\CotizacionDetail.tsx:1336:    }
+  src\pages\CotizacionDetail.tsx:1337:  };
+  src\pages\CotizacionDetail.tsx:1338:
+> src\pages\CotizacionDetail.tsx:1339:  const buildItemFromExternalSource = (
+  src\pages\CotizacionDetail.tsx:1340:    source: Partial<CotizacionItem>,
+  src\pages\CotizacionDetail.tsx:1341:  ): CotizacionItem => {
+  src\pages\CotizacionDetail.tsx:1342:    const sourceMonedaId = source.moneda_id ?? currentMonedaId;
+  src\pages\CotizacionDetail.tsx:1343:    const sourceIncluyeIgv = source.precio_incluye_igv ?? false;
+  src\pages\CotizacionDetail.tsx:1344:    const costoBase = convertirPrecioExternoAPlantilla(
+  src\pages\CotizacionDetail.tsx:1345:      source.costo_base ?? source.costo_unitario ?? 0,
+  src\pages\CotizacionDetail.tsx:1346:      sourceMonedaId,
+  src\pages\CotizacionDetail.tsx:1347:      sourceIncluyeIgv,
+  src\pages\CotizacionDetail.tsx:1348:      currentMonedaId,
+  src\pages\CotizacionDetail.tsx:1349:      currentIncludeIgv,
+  src\pages\CotizacionDetail.tsx:1350:      tipoCambioSolesADolar,
+  src\pages\CotizacionDetail.tsx:1351:      tipoCambioDolarASoles,
+  src\pages\CotizacionDetail.tsx:1352:      monedas,
+  src\pages\CotizacionDetail.tsx:1353:    );
+  src\pages\CotizacionDetail.tsx:1354:    const proveedores = normalizeItemProveedores(source).map((proveedor) => ({
+  src\pages\CotizacionDetail.tsx:1718:    };
+  src\pages\CotizacionDetail.tsx:1719:
+  src\pages\CotizacionDetail.tsx:1720:    fetchExternalSuggestions();
+  src\pages\CotizacionDetail.tsx:1721:  }, [isCotizacionReadOnly]);
+  src\pages\CotizacionDetail.tsx:1722:
+  src\pages\CotizacionDetail.tsx:1723:  useEffect(() => {
+  src\pages\CotizacionDetail.tsx:1724:    if (isEditing || isCotizacionReadOnly) return;
+  src\pages\CotizacionDetail.tsx:1725:
+> src\pages\CotizacionDetail.tsx:1726:    const storedItem = localStorage.getItem("itemToAdd");
+  src\pages\CotizacionDetail.tsx:1727:    if (!storedItem) return;
+  src\pages\CotizacionDetail.tsx:1728:
+  src\pages\CotizacionDetail.tsx:1729:    try {
+  src\pages\CotizacionDetail.tsx:1730:      const parsedItem = JSON.parse(storedItem);
+> src\pages\CotizacionDetail.tsx:1731:      const newItem = buildItemFromExternalSource(parsedItem);
+  src\pages\CotizacionDetail.tsx:1732:
+  src\pages\CotizacionDetail.tsx:1733:      setItems((prev) => [...prev, { ...newItem, orden: prev.length + 1 }]);
+> src\pages\CotizacionDetail.tsx:1734:      localStorage.removeItem("itemToAdd");
+  src\pages\CotizacionDetail.tsx:1735:      showToast({
+  src\pages\CotizacionDetail.tsx:1736:        title: "Item agregado",
+  src\pages\CotizacionDetail.tsx:1737:        description: `Se agregó "${newItem.descripcion}" a la cotización.`,
+  src\pages\CotizacionDetail.tsx:1738:        type: "success",
+  src\pages\CotizacionDetail.tsx:1739:        duration: 3000,
+  src\pages\CotizacionDetail.tsx:1740:      } as any);
+  src\pages\CotizacionDetail.tsx:1741:    } catch (error) {
+  src\pages\CotizacionDetail.tsx:1742:      console.error("Error al recuperar item externo para cotización:", error);
+> src\pages\CotizacionDetail.tsx:1743:      localStorage.removeItem("itemToAdd");
+  src\pages\CotizacionDetail.tsx:1744:      showToast({
+  src\pages\CotizacionDetail.tsx:1745:        title: "No se pudo agregar el item",
+  src\pages\CotizacionDetail.tsx:1746:        description: "El item externo preparado no tenía un formato válido.",
+  src\pages\CotizacionDetail.tsx:1747:        type: "warning",
+  src\pages\CotizacionDetail.tsx:1748:        duration: 4000,
+  src\pages\CotizacionDetail.tsx:1749:      } as any);
+  src\pages\CotizacionDetail.tsx:1750:    }
+  src\pages\CotizacionDetail.tsx:1751:  }, [isEditing, isCotizacionReadOnly]);
+  src\pages\CotizacionDetail.tsx:1752:
+  src\pages\CotizacionDetail.tsx:1753:  // Cargar cotización si es edición
+  src\pages\CotizacionDetail.tsx:1754:  useEffect(() => {
+  src\pages\CotizacionDetail.tsx:1755:    if (isModificationMode && currentModificacionId) {
+  src\pages\CotizacionDetail.tsx:1756:      loadModificacion();
+  src\pages\CotizacionDetail.tsx:1757:    } else if (isEditing && currentCotizacionId) {
+  src\pages\CotizacionDetail.tsx:1758:      loadCotizacion();
+  src\pages\CotizacionDetail.tsx:3513:      link_proveedor: "",
+  src\pages\CotizacionDetail.tsx:3514:      proveedores: [{ nombre: "", link: "", precio: null, notas: "" }],
+  src\pages\CotizacionDetail.tsx:3515:      importacion_calculo: null,
+  src\pages\CotizacionDetail.tsx:3516:    });
+  src\pages\CotizacionDetail.tsx:3517:
+  src\pages\CotizacionDetail.tsx:3518:    setShowItemFormModal(true);
+  src\pages\CotizacionDetail.tsx:3519:  };
+  src\pages\CotizacionDetail.tsx:3520:
+> src\pages\CotizacionDetail.tsx:3521:  const handleProductSelection = (producto: Producto) => {
+  src\pages\CotizacionDetail.tsx:3522:    if (isCotizacionReadOnly) return;
+  src\pages\CotizacionDetail.tsx:3523:
+  src\pages\CotizacionDetail.tsx:3524:    setShowProductModal(false);
+  src\pages\CotizacionDetail.tsx:3525:
+  src\pages\CotizacionDetail.tsx:3526:    const precioCatalogo = calcularPrecioProductoCatalogo(
+  src\pages\CotizacionDetail.tsx:3527:      producto,
+  src\pages\CotizacionDetail.tsx:3528:      currentMonedaId,
+  src\pages\CotizacionDetail.tsx:3529:      currentIncludeIgv,
+  src\pages\CotizacionDetail.tsx:3530:      tipoCambioSolesADolar,
+  src\pages\CotizacionDetail.tsx:3531:      tipoCambioDolarASoles,
+  src\pages\CotizacionDetail.tsx:3532:      monedas,
+  src\pages\CotizacionDetail.tsx:3533:    );
+  src\pages\CotizacionDetail.tsx:3534:
+  src\pages\CotizacionDetail.tsx:3535:    setItemForm({
+  src\pages\CotizacionDetail.tsx:3536:      id: 1,
+  src\pages\CotizacionDetail.tsx:3575:      message: `Producto "${producto.nombre}" seleccionado`,
+  src\pages\CotizacionDetail.tsx:3576:      type: "success",
+  src\pages\CotizacionDetail.tsx:3577:      duration: 3000,
+  src\pages\CotizacionDetail.tsx:3578:    } as any);
+  src\pages\CotizacionDetail.tsx:3579:
+  src\pages\CotizacionDetail.tsx:3580:    setShowItemFormModal(true);
+  src\pages\CotizacionDetail.tsx:3581:  };
+  src\pages\CotizacionDetail.tsx:3582:
+> src\pages\CotizacionDetail.tsx:3583:  const handleExternalSuggestionSelection = (suggestion: ItemForm) => {
+  src\pages\CotizacionDetail.tsx:3584:    const sourceMonedaId = suggestion.moneda_id ?? currentMonedaId;
+  src\pages\CotizacionDetail.tsx:3585:    const sourceIncluyeIgv = suggestion.precio_incluye_igv ?? false;
+  src\pages\CotizacionDetail.tsx:3586:    const costoBase = convertirPrecioExternoAPlantilla(
+  src\pages\CotizacionDetail.tsx:3587:      suggestion.costo_base ?? suggestion.costo_unitario ?? 0,
+  src\pages\CotizacionDetail.tsx:3588:      sourceMonedaId,
+  src\pages\CotizacionDetail.tsx:3589:      sourceIncluyeIgv,
+  src\pages\CotizacionDetail.tsx:3590:      currentMonedaId,
+  src\pages\CotizacionDetail.tsx:3591:      currentIncludeIgv,
+  src\pages\CotizacionDetail.tsx:3592:      tipoCambioSolesADolar,
+  src\pages\CotizacionDetail.tsx:3593:      tipoCambioDolarASoles,
+  src\pages\CotizacionDetail.tsx:3594:      monedas,
+  src\pages\CotizacionDetail.tsx:3595:    );
+  src\pages\CotizacionDetail.tsx:3596:    const proveedores = normalizeItemProveedores(suggestion).map(
+  src\pages\CotizacionDetail.tsx:3597:      (proveedor) => ({
+  src\pages\CotizacionDetail.tsx:3598:        ...proveedor,
+  src\pages\CotizacionDetail.tsx:5576:        open={!isCotizacionReadOnly && showProductModal}
+  src\pages\CotizacionDetail.tsx:5577:        onClose={() => setShowProductModal(false)}
+  src\pages\CotizacionDetail.tsx:5578:        productos={productos}
+  src\pages\CotizacionDetail.tsx:5579:        monedas={monedas}
+  src\pages\CotizacionDetail.tsx:5580:        searchTerm={productosSearchTerm}
+  src\pages\CotizacionDetail.tsx:5581:        loading={productosLoading}
+  src\pages\CotizacionDetail.tsx:5582:        total={productosTotal}
+  src\pages\CotizacionDetail.tsx:5583:        onSearchChange={setProductosSearchTerm}
+> src\pages\CotizacionDetail.tsx:5584:        onSelect={handleProductSelection}
+  src\pages\CotizacionDetail.tsx:5585:      />
+  src\pages\CotizacionDetail.tsx:5586:
+  src\pages\CotizacionDetail.tsx:5587:      {/* 3. Modal Formulario de Item */}
+  src\pages\CotizacionDetail.tsx:5588:      <ItemFormModal
+  src\pages\CotizacionDetail.tsx:5589:        open={showItemFormModal}
+  src\pages\CotizacionDetail.tsx:5590:        onClose={() => setShowItemFormModal(false)}
+  src\pages\CotizacionDetail.tsx:5591:        itemForm={itemForm}
+  src\pages\CotizacionDetail.tsx:5592:        setItemForm={setItemForm}
+  src\pages\CotizacionDetail.tsx:5593:        monedaId={currentMonedaId}
+  src\pages\CotizacionDetail.tsx:5594:        monedaCodigo={currentMonedaCodigo}
+  src\pages\CotizacionDetail.tsx:5595:        simboloMoneda={simboloMoneda}
+  src\pages\CotizacionDetail.tsx:5596:        tipoCambioSolesADolar={tipoCambioSolesADolar}
+  src\pages\CotizacionDetail.tsx:5597:        tipoCambioDolarASoles={tipoCambioDolarASoles}
+  src\pages\CotizacionDetail.tsx:5598:        canViewGanancia={canViewGanancia}
+  src\pages\CotizacionDetail.tsx:5599:        onSave={handleAddItem}
+  src\pages\CotizacionDetail.tsx:5600:        onUpdate={() => editingItem && handleUpdateItem()} // 🔥 AQUÍ
+  src\pages\CotizacionDetail.tsx:5601:        editingItem={editingItem}
+  src\pages\CotizacionDetail.tsx:5602:        handleIntercambiarMoneda={handleIntercambiarMoneda}
+  src\pages\CotizacionDetail.tsx:5603:        readOnly={isCotizacionReadOnly}
+  src\pages\CotizacionDetail.tsx:5604:        externalItemSuggestions={externalItemSuggestions}
+> src\pages\CotizacionDetail.tsx:5605:        onSelectExternalSuggestion={handleExternalSuggestionSelection}
+  src\pages\CotizacionDetail.tsx:5606:        isAlquiler={isAlquilerPlantilla}
+  src\pages\CotizacionDetail.tsx:5607:        costoSinIgv={!currentIncludeIgv}
+  src\pages\CotizacionDetail.tsx:5608:        entregaMultidestino={entregaMultidestino}
+  src\pages\CotizacionDetail.tsx:5609:        destinos={destinosCotizacion}
+  src\pages\CotizacionDetail.tsx:5610:        onApplyDestinoMarginToAll={handleApplyDestinoMarginToAll}
+  src\pages\CotizacionDetail.tsx:5611:      />
+  src\pages\CotizacionDetail.tsx:5612:
+  src\pages\CotizacionDetail.tsx:5613:      {/* 4. Modal Costos Adicionales */}
+  src\pages\CotizacionDetail.tsx:5614:      <CostosModal
+  src\pages\CotizacionDetail.tsx:5615:        open={showCostosModal}
+  src\pages\CotizacionDetail.tsx:5616:        onClose={() => setShowCostosModal(false)}
+  src\pages\CotizacionDetail.tsx:5617:        costos={costos}
+  src\pages\CotizacionDetail.tsx:5618:        costoForm={costoForm}
+  src\pages\CotizacionDetail.tsx:5619:        setCostoForm={setCostoForm}
+  src\pages\CotizacionDetail.tsx:5620:        onAddCosto={handleAddCosto}
+
+

@@ -1,0 +1,364 @@
+﻿
+  src\pages\CotizacionDetail.tsx:2062:      }
+  src\pages\CotizacionDetail.tsx:2063:
+  src\pages\CotizacionDetail.tsx:2064:      if (destinosSinCostos.length > 0) {
+  src\pages\CotizacionDetail.tsx:2065:        showToast({
+  src\pages\CotizacionDetail.tsx:2066:          title: "Costos por destino",
+  src\pages\CotizacionDetail.tsx:2067:          description: `Hay destinos sin costos adicionales: ${destinosSinCostos.join(", ")}.`,
+  src\pages\CotizacionDetail.tsx:2068:          type: "warning",
+  src\pages\CotizacionDetail.tsx:2069:          duration: 5000,
+  src\pages\CotizacionDetail.tsx:2070:        } as any);
+  src\pages\CotizacionDetail.tsx:2071:      }
+  src\pages\CotizacionDetail.tsx:2072:    }
+  src\pages\CotizacionDetail.tsx:2073:
+  src\pages\CotizacionDetail.tsx:2074:    setIsSendingReview(true);
+  src\pages\CotizacionDetail.tsx:2075:    try {
+  src\pages\CotizacionDetail.tsx:2076:      if (!isModificationMode && !isCotizacionReadOnly && currentCotizacionId) {
+> src\pages\CotizacionDetail.tsx:2077:        const updated = await updateCotizacion(
+  src\pages\CotizacionDetail.tsx:2078:          currentCotizacionId,
+  src\pages\CotizacionDetail.tsx:2079:          buildCotizacionPayload(),
+  src\pages\CotizacionDetail.tsx:2080:        );
+  src\pages\CotizacionDetail.tsx:2081:        setCotizacion(updated);
+  src\pages\CotizacionDetail.tsx:2082:        setLoadedCotizacionUpdatedAt(updated.updated_at || null);
+  src\pages\CotizacionDetail.tsx:2083:      }
+  src\pages\CotizacionDetail.tsx:2084:
+  src\pages\CotizacionDetail.tsx:2085:      const data = await enviarCotizacionRevision(
+  src\pages\CotizacionDetail.tsx:2086:        cotizacionId,
+  src\pages\CotizacionDetail.tsx:2087:        comentarioReenvioRevision,
+  src\pages\CotizacionDetail.tsx:2088:      );
+  src\pages\CotizacionDetail.tsx:2089:      const historialApi = await getCotizacionHistorial(cotizacionId);
+  src\pages\CotizacionDetail.tsx:2090:
+  src\pages\CotizacionDetail.tsx:2091:      setCotizacion(data);
+  src\pages\CotizacionDetail.tsx:2092:      setEstadoCotizacionId(Number(data.estado_cotizacion_id || 2));
+  src\pages\CotizacionDetail.tsx:2093:      setDelegadoId(data.delegado_id || null);
+  src\pages\CotizacionDetail.tsx:2094:      setDelegadoCotizacionId(
+  src\pages\CotizacionDetail.tsx:2095:        data.delegado_cotizacion_id ??
+  src\pages\CotizacionDetail.tsx:2096:          (data as any).delegadoCotizacionId ??
+  src\pages\CotizacionDetail.tsx:2097:          null,
+  src\pages\CotizacionDetail.tsx:2098:      );
+  src\pages\CotizacionDetail.tsx:2099:      setHistorial(historialApi);
+  src\pages\CotizacionDetail.tsx:2100:      setComentarioReenvioRevision("");
+  src\pages\CotizacionDetail.tsx:2101:
+  src\pages\CotizacionDetail.tsx:2102:      showToast({
+  src\pages\CotizacionDetail.tsx:2369:        type: "error",
+  src\pages\CotizacionDetail.tsx:2370:        duration: 5000,
+  src\pages\CotizacionDetail.tsx:2371:      } as any);
+  src\pages\CotizacionDetail.tsx:2372:    } finally {
+  src\pages\CotizacionDetail.tsx:2373:      setSolicitandoModificacion(false);
+  src\pages\CotizacionDetail.tsx:2374:    }
+  src\pages\CotizacionDetail.tsx:2375:  };
+  src\pages\CotizacionDetail.tsx:2376:
+  src\pages\CotizacionDetail.tsx:2377:  const handleEnviarModificacionRevision = async () => {
+  src\pages\CotizacionDetail.tsx:2378:    if (!currentModificacionId || !canEditModificacion || isSendingReview)
+  src\pages\CotizacionDetail.tsx:2379:      return;
+  src\pages\CotizacionDetail.tsx:2380:
+  src\pages\CotizacionDetail.tsx:2381:    setIsSendingReview(true);
+  src\pages\CotizacionDetail.tsx:2382:    try {
+  src\pages\CotizacionDetail.tsx:2383:      const payload = buildCotizacionPayload();
+> src\pages\CotizacionDetail.tsx:2384:      await updateCotizacionModificacion(currentModificacionId, payload);
+  src\pages\CotizacionDetail.tsx:2385:      const response = await enviarModificacionRevision(
+  src\pages\CotizacionDetail.tsx:2386:        currentModificacionId,
+  src\pages\CotizacionDetail.tsx:2387:        comentarioReenvioRevision,
+  src\pages\CotizacionDetail.tsx:2388:      );
+  src\pages\CotizacionDetail.tsx:2389:      const updated = response.modificacion;
+  src\pages\CotizacionDetail.tsx:2390:      const autoaprobada =
+  src\pages\CotizacionDetail.tsx:2391:        response.message?.toLowerCase().includes("automatic") ?? false;
+  src\pages\CotizacionDetail.tsx:2392:      setComentarioReenvioRevision("");
+  src\pages\CotizacionDetail.tsx:2393:      setModificacion(updated);
+  src\pages\CotizacionDetail.tsx:2394:      showToast({
+  src\pages\CotizacionDetail.tsx:2395:        title: autoaprobada
+  src\pages\CotizacionDetail.tsx:2396:          ? "Modificacion autoaprobada"
+  src\pages\CotizacionDetail.tsx:2397:          : "Modificacion enviada",
+  src\pages\CotizacionDetail.tsx:2398:        description: autoaprobada
+  src\pages\CotizacionDetail.tsx:2399:          ? "La propuesta fue aprobada automaticamente porque no altera montos."
+  src\pages\CotizacionDetail.tsx:2400:          : "La propuesta fue enviada para revision.",
+  src\pages\CotizacionDetail.tsx:2401:        type: "success",
+  src\pages\CotizacionDetail.tsx:2402:        duration: 4000,
+  src\pages\CotizacionDetail.tsx:2403:      } as any);
+  src\pages\CotizacionDetail.tsx:2404:      navigate(`/cotizaciones/${updated.cotizacion_id}/view`);
+  src\pages\CotizacionDetail.tsx:2405:    } catch (error: any) {
+  src\pages\CotizacionDetail.tsx:2406:      showToast({
+  src\pages\CotizacionDetail.tsx:2407:        title: "Error",
+  src\pages\CotizacionDetail.tsx:2408:        description:
+  src\pages\CotizacionDetail.tsx:2409:          error?.response?.data?.message ||
+  src\pages\CotizacionDetail.tsx:2533:  const handleAsignarDelegado = async () => {
+  src\pages\CotizacionDetail.tsx:2534:    if (!currentCotizacionId) return;
+  src\pages\CotizacionDetail.tsx:2535:    if (!delegadoSelectionId) {
+  src\pages\CotizacionDetail.tsx:2536:      showToast({
+  src\pages\CotizacionDetail.tsx:2537:        title: "Selecciona un delegado",
+  src\pages\CotizacionDetail.tsx:2538:        description: "Selecciona un delegado antes de guardar",
+  src\pages\CotizacionDetail.tsx:2539:        type: "warning",
+  src\pages\CotizacionDetail.tsx:2540:        duration: 4000,
+  src\pages\CotizacionDetail.tsx:2541:      } as any);
+  src\pages\CotizacionDetail.tsx:2542:      return;
+  src\pages\CotizacionDetail.tsx:2543:    }
+  src\pages\CotizacionDetail.tsx:2544:
+  src\pages\CotizacionDetail.tsx:2545:    try {
+  src\pages\CotizacionDetail.tsx:2546:      setSaving(true);
+  src\pages\CotizacionDetail.tsx:2547:      const payload = buildCotizacionPayload(estadoCotizacionId);
+> src\pages\CotizacionDetail.tsx:2548:      const data = await updateCotizacion(currentCotizacionId, {
+  src\pages\CotizacionDetail.tsx:2549:        ...payload,
+  src\pages\CotizacionDetail.tsx:2550:        delegado_id: delegadoSelectionId,
+  src\pages\CotizacionDetail.tsx:2551:      });
+  src\pages\CotizacionDetail.tsx:2552:
+  src\pages\CotizacionDetail.tsx:2553:      setCotizacion(data);
+  src\pages\CotizacionDetail.tsx:2554:      setDelegadoId(data.delegado_id || delegadoSelectionId);
+  src\pages\CotizacionDetail.tsx:2555:      setShowDelegacionModal(false);
+  src\pages\CotizacionDetail.tsx:2556:      showToast({
+  src\pages\CotizacionDetail.tsx:2557:        title: "Delegado asignado correctamente",
+  src\pages\CotizacionDetail.tsx:2558:        description: "El delegado ha sido asignado exitosamente.",
+  src\pages\CotizacionDetail.tsx:2559:        type: "success",
+  src\pages\CotizacionDetail.tsx:2560:      });
+  src\pages\CotizacionDetail.tsx:2561:      // Volver a la lista de cotizaciones después de delegar
+  src\pages\CotizacionDetail.tsx:2562:      navigate("/cotizaciones");
+  src\pages\CotizacionDetail.tsx:2563:    } catch (error: any) {
+  src\pages\CotizacionDetail.tsx:2564:      showToast({
+  src\pages\CotizacionDetail.tsx:2565:        title: "Error al asignar delegado",
+  src\pages\CotizacionDetail.tsx:2566:        description:
+  src\pages\CotizacionDetail.tsx:2567:          error?.response?.data?.message || "Error al asignar delegado",
+  src\pages\CotizacionDetail.tsx:2568:        type: "warning",
+  src\pages\CotizacionDetail.tsx:2569:      });
+  src\pages\CotizacionDetail.tsx:2570:    } finally {
+  src\pages\CotizacionDetail.tsx:2571:      setSaving(false);
+  src\pages\CotizacionDetail.tsx:2572:    }
+  src\pages\CotizacionDetail.tsx:2573:  };
+  src\pages\CotizacionDetail.tsx:2600:      showToast({
+  src\pages\CotizacionDetail.tsx:2601:        title: "Edicion delegada en borrador",
+  src\pages\CotizacionDetail.tsx:2602:        description:
+  src\pages\CotizacionDetail.tsx:2603:          "Guarda el borrador para que el delegado pueda continuar la modificacion.",
+  src\pages\CotizacionDetail.tsx:2604:        type: "success",
+  src\pages\CotizacionDetail.tsx:2605:        duration: 4000,
+  src\pages\CotizacionDetail.tsx:2606:      } as any);
+  src\pages\CotizacionDetail.tsx:2607:      return;
+  src\pages\CotizacionDetail.tsx:2608:    }
+  src\pages\CotizacionDetail.tsx:2609:
+  src\pages\CotizacionDetail.tsx:2610:    if (!currentCotizacionId) return;
+  src\pages\CotizacionDetail.tsx:2611:
+  src\pages\CotizacionDetail.tsx:2612:    try {
+  src\pages\CotizacionDetail.tsx:2613:      setSaving(true);
+  src\pages\CotizacionDetail.tsx:2614:      const payload = buildCotizacionPayload(estadoCotizacionId);
+> src\pages\CotizacionDetail.tsx:2615:      const data = await updateCotizacion(currentCotizacionId, {
+  src\pages\CotizacionDetail.tsx:2616:        ...payload,
+  src\pages\CotizacionDetail.tsx:2617:        delegado_cotizacion_id: delegadoCotizacionSelectionId,
+  src\pages\CotizacionDetail.tsx:2618:      });
+  src\pages\CotizacionDetail.tsx:2619:      setCotizacion(data);
+  src\pages\CotizacionDetail.tsx:2620:      setDelegadoCotizacionId(
+  src\pages\CotizacionDetail.tsx:2621:        data.delegado_cotizacion_id ??
+  src\pages\CotizacionDetail.tsx:2622:          (data as any).delegadoCotizacionId ??
+  src\pages\CotizacionDetail.tsx:2623:          delegadoCotizacionSelectionId,
+  src\pages\CotizacionDetail.tsx:2624:      );
+  src\pages\CotizacionDetail.tsx:2625:      setShowDelegacionEdicionModal(false);
+  src\pages\CotizacionDetail.tsx:2626:      showToast({
+  src\pages\CotizacionDetail.tsx:2627:        title: "Edición delegada",
+  src\pages\CotizacionDetail.tsx:2628:        description:
+  src\pages\CotizacionDetail.tsx:2629:          "La cotización fue delegada para que otro usuario de ventas pueda terminarla.",
+  src\pages\CotizacionDetail.tsx:2630:        type: "success",
+  src\pages\CotizacionDetail.tsx:2631:      });
+  src\pages\CotizacionDetail.tsx:2632:    } catch (error: any) {
+  src\pages\CotizacionDetail.tsx:2633:      showToast({
+  src\pages\CotizacionDetail.tsx:2634:        title: "Error al delegar edición",
+  src\pages\CotizacionDetail.tsx:2635:        description:
+  src\pages\CotizacionDetail.tsx:2636:          error?.response?.data?.message ||
+  src\pages\CotizacionDetail.tsx:2637:          "Error al delegar la edición de la cotización",
+  src\pages\CotizacionDetail.tsx:2638:        type: "warning",
+  src\pages\CotizacionDetail.tsx:2639:        duration: 4000,
+  src\pages\CotizacionDetail.tsx:2640:      } as any);
+  src\pages\CotizacionDetail.tsx:2695:        "Hay datos inválidos en la cotización. Revisa los ítems, proveedores, precios e imágenes."
+  src\pages\CotizacionDetail.tsx:2696:      );
+  src\pages\CotizacionDetail.tsx:2697:    }
+  src\pages\CotizacionDetail.tsx:2698:
+  src\pages\CotizacionDetail.tsx:2699:    if (backendMessage) {
+  src\pages\CotizacionDetail.tsx:2700:      return backendMessage;
+  src\pages\CotizacionDetail.tsx:2701:    }
+  src\pages\CotizacionDetail.tsx:2702:
+  src\pages\CotizacionDetail.tsx:2703:    if (error?.request && !error?.response) {
+  src\pages\CotizacionDetail.tsx:2704:      return "No hubo respuesta del servidor. Revisa tu conexión o intenta nuevamente en unos segundos.";
+  src\pages\CotizacionDetail.tsx:2705:    }
+  src\pages\CotizacionDetail.tsx:2706:
+  src\pages\CotizacionDetail.tsx:2707:    return "No se pudo guardar la cotización. Revisa las imágenes de los ítems y vuelve a intentarlo.";
+  src\pages\CotizacionDetail.tsx:2708:  };
+  src\pages\CotizacionDetail.tsx:2709:
+> src\pages\CotizacionDetail.tsx:2710:  const buildCotizacionPayload = (estadoId = estadoCotizacionId) => {
+  src\pages\CotizacionDetail.tsx:2711:    const requestedEstadoId = Number(estadoId);
+  src\pages\CotizacionDetail.tsx:2712:    const estadoGuardable =
+  src\pages\CotizacionDetail.tsx:2713:      !canChangeReviewEstado && [3, 4, 5, 6].includes(requestedEstadoId)
+  src\pages\CotizacionDetail.tsx:2714:        ? Number(cotizacion?.estado_cotizacion_id || 2)
+  src\pages\CotizacionDetail.tsx:2715:        : requestedEstadoId;
+  src\pages\CotizacionDetail.tsx:2716:
+  src\pages\CotizacionDetail.tsx:2717:    // NO enviar cotizacion_id en items - el backend lo asigna automáticamente del URL
+  src\pages\CotizacionDetail.tsx:2718:    const itemsLimpios = itemsCalculados.map(({ cotizacion_id, ...item }) => {
+  src\pages\CotizacionDetail.tsx:2719:      const proveedores =
+  src\pages\CotizacionDetail.tsx:2720:        item.tipo === "externo" ? normalizeItemProveedores(item) : [];
+  src\pages\CotizacionDetail.tsx:2721:      const primaryProveedor = getPrimaryProveedor(proveedores);
+  src\pages\CotizacionDetail.tsx:2722:
+  src\pages\CotizacionDetail.tsx:2723:      return {
+  src\pages\CotizacionDetail.tsx:2724:        ...item,
+  src\pages\CotizacionDetail.tsx:2725:        ...primaryProveedor,
+  src\pages\CotizacionDetail.tsx:2726:        proveedores,
+  src\pages\CotizacionDetail.tsx:2727:        destino_entrega: item.destino_entrega || "",
+  src\pages\CotizacionDetail.tsx:2728:        costo_unitario: toMoneyValue(item.costo_unitario),
+  src\pages\CotizacionDetail.tsx:2729:        precio_venta: toMoneyValue(item.precio_venta),
+  src\pages\CotizacionDetail.tsx:2730:        costo_total: toMoneyValue(item.costo_total),
+  src\pages\CotizacionDetail.tsx:2731:        subtotal: toMoneyValue(item.subtotal),
+  src\pages\CotizacionDetail.tsx:2732:        ganancia: getGananciaGuardable(item.ganancia),
+  src\pages\CotizacionDetail.tsx:2733:        aplica_costos_adicionales: item.aplica_costos_adicionales ?? true,
+  src\pages\CotizacionDetail.tsx:2734:      };
+  src\pages\CotizacionDetail.tsx:2735:    });
+  src\pages\CotizacionDetail.tsx:2820:    try {
+  src\pages\CotizacionDetail.tsx:2821:      localStorage.setItem(draftStorageKey, JSON.stringify(draft));
+  src\pages\CotizacionDetail.tsx:2822:      setAvailableDraft(draft);
+  src\pages\CotizacionDetail.tsx:2823:      setConflictDraftNeedsReload(true);
+  src\pages\CotizacionDetail.tsx:2824:      setShowDraftModal(true);
+  src\pages\CotizacionDetail.tsx:2825:      baselineDraftRef.current = JSON.stringify(payload);
+  src\pages\CotizacionDetail.tsx:2826:      lastSavedDraftRef.current = JSON.stringify(payload);
+  src\pages\CotizacionDetail.tsx:2827:    } catch (error) {
+  src\pages\CotizacionDetail.tsx:2828:      console.warn(
+  src\pages\CotizacionDetail.tsx:2829:        "No se pudo guardar el borrador local tras conflicto de cotizacion",
+  src\pages\CotizacionDetail.tsx:2830:        error,
+  src\pages\CotizacionDetail.tsx:2831:      );
+  src\pages\CotizacionDetail.tsx:2832:    }
+  src\pages\CotizacionDetail.tsx:2833:  };
+  src\pages\CotizacionDetail.tsx:2834:
+> src\pages\CotizacionDetail.tsx:2835:  const handleSaveCotizacion = async () => {
+  src\pages\CotizacionDetail.tsx:2836:    if (isCotizacionReadOnly) return;
+  src\pages\CotizacionDetail.tsx:2837:    if (saving) return;
+  src\pages\CotizacionDetail.tsx:2838:
+  src\pages\CotizacionDetail.tsx:2839:    if (!isEditing && !isModificationMode && !hasOpportunityContext) {
+  src\pages\CotizacionDetail.tsx:2840:      showToast({
+  src\pages\CotizacionDetail.tsx:2841:        title: "Oportunidad obligatoria",
+  src\pages\CotizacionDetail.tsx:2842:        description:
+  src\pages\CotizacionDetail.tsx:2843:          "Selecciona o registra una oportunidad antes de crear la cotización.",
+  src\pages\CotizacionDetail.tsx:2844:        type: "warning",
+  src\pages\CotizacionDetail.tsx:2845:        duration: 5000,
+  src\pages\CotizacionDetail.tsx:2846:      } as any);
+  src\pages\CotizacionDetail.tsx:2847:      return;
+  src\pages\CotizacionDetail.tsx:2848:    }
+  src\pages\CotizacionDetail.tsx:2849:
+  src\pages\CotizacionDetail.tsx:2850:    if (!clienteId || !plantillaId) {
+  src\pages\CotizacionDetail.tsx:2851:      showToast({
+  src\pages\CotizacionDetail.tsx:2852:        title: "Datos incompletos",
+  src\pages\CotizacionDetail.tsx:2853:        description: "Seleccione cliente y plantilla",
+  src\pages\CotizacionDetail.tsx:2854:        type: "warning",
+  src\pages\CotizacionDetail.tsx:2855:      });
+  src\pages\CotizacionDetail.tsx:2856:      return;
+  src\pages\CotizacionDetail.tsx:2857:    }
+  src\pages\CotizacionDetail.tsx:2858:
+  src\pages\CotizacionDetail.tsx:2859:    if (!titulo.trim()) {
+  src\pages\CotizacionDetail.tsx:2860:      showToast({
+  src\pages\CotizacionDetail.tsx:2878:      isEditing &&
+  src\pages\CotizacionDetail.tsx:2879:      currentCotizacionId &&
+  src\pages\CotizacionDetail.tsx:2880:      currentEstadoCotizacionId === 5 &&
+  src\pages\CotizacionDetail.tsx:2881:      canEditCotizacion;
+  src\pages\CotizacionDetail.tsx:2882:    const payload = buildCotizacionPayload();
+  src\pages\CotizacionDetail.tsx:2883:
+  src\pages\CotizacionDetail.tsx:2884:    if (shouldSendRejectedToReview && comentarioReenvioRevision.trim()) {
+  src\pages\CotizacionDetail.tsx:2885:      payload.comentario = comentarioReenvioRevision.trim();
+  src\pages\CotizacionDetail.tsx:2886:    }
+  src\pages\CotizacionDetail.tsx:2887:
+  src\pages\CotizacionDetail.tsx:2888:    setSaving(true);
+  src\pages\CotizacionDetail.tsx:2889:    try {
+  src\pages\CotizacionDetail.tsx:2890:      let postSavePath = "/cotizaciones";
+  src\pages\CotizacionDetail.tsx:2891:
+  src\pages\CotizacionDetail.tsx:2892:      if (isModificationMode && currentModificacionId) {
+> src\pages\CotizacionDetail.tsx:2893:        const updated = await updateCotizacionModificacion(
+  src\pages\CotizacionDetail.tsx:2894:          currentModificacionId,
+  src\pages\CotizacionDetail.tsx:2895:          payload,
+  src\pages\CotizacionDetail.tsx:2896:          isModificacionRechazadaEditable
+  src\pages\CotizacionDetail.tsx:2897:            ? comentarioReenvioRevision
+  src\pages\CotizacionDetail.tsx:2898:            : undefined,
+  src\pages\CotizacionDetail.tsx:2899:        );
+  src\pages\CotizacionDetail.tsx:2900:        setModificacion(updated);
+  src\pages\CotizacionDetail.tsx:2901:        if (Array.isArray(updated.propuesta?.items)) {
+  src\pages\CotizacionDetail.tsx:2902:          setItems(normalizeEditableItems(updated.propuesta.items));
+  src\pages\CotizacionDetail.tsx:2903:        }
+  src\pages\CotizacionDetail.tsx:2904:        if (isModificacionRechazadaEditable) {
+  src\pages\CotizacionDetail.tsx:2905:          setComentarioReenvioRevision("");
+  src\pages\CotizacionDetail.tsx:2906:        }
+  src\pages\CotizacionDetail.tsx:2907:        showToast({
+  src\pages\CotizacionDetail.tsx:2908:          title:
+  src\pages\CotizacionDetail.tsx:2909:            modificacion?.estado === "en_revision"
+  src\pages\CotizacionDetail.tsx:2910:              ? "Cambios guardados"
+  src\pages\CotizacionDetail.tsx:2911:              : "Borrador guardado",
+  src\pages\CotizacionDetail.tsx:2912:          description:
+  src\pages\CotizacionDetail.tsx:2913:            modificacion?.estado === "en_revision"
+  src\pages\CotizacionDetail.tsx:2914:              ? "La propuesta en revision fue actualizada correctamente."
+  src\pages\CotizacionDetail.tsx:2915:              : "La propuesta fue guardada como borrador. Puedes enviarla a revision cuando este lista.",
+  src\pages\CotizacionDetail.tsx:2916:          message:
+  src\pages\CotizacionDetail.tsx:2917:            modificacion?.estado === "en_revision"
+  src\pages\CotizacionDetail.tsx:2918:              ? "Cambios guardados"
+  src\pages\CotizacionDetail.tsx:2919:              : "Borrador guardado",
+  src\pages\CotizacionDetail.tsx:2920:          type: "success",
+  src\pages\CotizacionDetail.tsx:2921:          duration: 4000,
+  src\pages\CotizacionDetail.tsx:2922:        } as any);
+  src\pages\CotizacionDetail.tsx:2923:        postSavePath = `/cotizaciones/modificaciones/${updated.id}/edit`;
+  src\pages\CotizacionDetail.tsx:2924:      } else if (isEditing && currentCotizacionId) {
+  src\pages\CotizacionDetail.tsx:2925:        // Actualizar
+> src\pages\CotizacionDetail.tsx:2926:        const updated = await updateCotizacion(currentCotizacionId, payload);
+  src\pages\CotizacionDetail.tsx:2927:        const finalCotizacion = shouldSendRejectedToReview
+  src\pages\CotizacionDetail.tsx:2928:          ? await enviarCotizacionRevision(
+  src\pages\CotizacionDetail.tsx:2929:              currentCotizacionId,
+  src\pages\CotizacionDetail.tsx:2930:              comentarioReenvioRevision,
+  src\pages\CotizacionDetail.tsx:2931:            )
+  src\pages\CotizacionDetail.tsx:2932:          : updated;
+  src\pages\CotizacionDetail.tsx:2933:        const historialApi = shouldSendRejectedToReview
+  src\pages\CotizacionDetail.tsx:2934:          ? await getCotizacionHistorial(currentCotizacionId)
+  src\pages\CotizacionDetail.tsx:2935:          : null;
+  src\pages\CotizacionDetail.tsx:2936:
+  src\pages\CotizacionDetail.tsx:2937:        // sincronizar estado local con respuesta del servidor
+  src\pages\CotizacionDetail.tsx:2938:        setCotizacion(finalCotizacion);
+  src\pages\CotizacionDetail.tsx:2939:        setLoadedCotizacionUpdatedAt(finalCotizacion.updated_at || null);
+  src\pages\CotizacionDetail.tsx:2940:        setEstadoCotizacionId(
+  src\pages\CotizacionDetail.tsx:2941:          Number(finalCotizacion.estado_cotizacion_id || estadoCotizacionId),
+  src\pages\CotizacionDetail.tsx:2942:        );
+  src\pages\CotizacionDetail.tsx:2943:        setDelegadoId(finalCotizacion.delegado_id || null);
+  src\pages\CotizacionDetail.tsx:2944:        setDelegadoCotizacionId(
+  src\pages\CotizacionDetail.tsx:2945:          finalCotizacion.delegado_cotizacion_id ??
+  src\pages\CotizacionDetail.tsx:2946:            (finalCotizacion as any).delegadoCotizacionId ??
+  src\pages\CotizacionDetail.tsx:2947:            null,
+  src\pages\CotizacionDetail.tsx:2948:        );
+  src\pages\CotizacionDetail.tsx:2949:        if (historialApi) {
+  src\pages\CotizacionDetail.tsx:2950:          setHistorial(historialApi);
+  src\pages\CotizacionDetail.tsx:2951:        }
+  src\pages\CotizacionDetail.tsx:2955:        showToast({
+  src\pages\CotizacionDetail.tsx:2956:          title: shouldSendRejectedToReview
+  src\pages\CotizacionDetail.tsx:2957:            ? "Cotización enviada"
+  src\pages\CotizacionDetail.tsx:2958:            : "Cotización actualizada",
+  src\pages\CotizacionDetail.tsx:2959:          description: shouldSendRejectedToReview
+  src\pages\CotizacionDetail.tsx:2960:            ? "La cotización fue corregida y enviada nuevamente a aprobación."
+  src\pages\CotizacionDetail.tsx:2961:            : "La cotización ha sido actualizada exitosamente.",
+  src\pages\CotizacionDetail.tsx:2962:          message: shouldSendRejectedToReview
+  src\pages\CotizacionDetail.tsx:2963:            ? "Cotización enviada"
+  src\pages\CotizacionDetail.tsx:2964:            : "Cotización actualizada",
+  src\pages\CotizacionDetail.tsx:2965:          type: "success",
+  src\pages\CotizacionDetail.tsx:2966:          duration: 4000,
+  src\pages\CotizacionDetail.tsx:2967:        } as any);
+  src\pages\CotizacionDetail.tsx:2968:      } else {
+  src\pages\CotizacionDetail.tsx:2969:        // Crear
+> src\pages\CotizacionDetail.tsx:2970:        const newCotizacion = await createCotizacion(payload);
+  src\pages\CotizacionDetail.tsx:2971:        if (hasOpportunityContext) {
+  src\pages\CotizacionDetail.tsx:2972:          const newCotizacionData = newCotizacion as any;
+  src\pages\CotizacionDetail.tsx:2973:          await addCotizacionRelacionada(
+  src\pages\CotizacionDetail.tsx:2974:            opportunityContext.id,
+  src\pages\CotizacionDetail.tsx:2975:            user?.name || user?.email || "Usuario",
+  src\pages\CotizacionDetail.tsx:2976:            {
+  src\pages\CotizacionDetail.tsx:2977:              cotizacion_id: Number(newCotizacion.id),
+  src\pages\CotizacionDetail.tsx:2978:              numero: newCotizacion.numero,
+  src\pages\CotizacionDetail.tsx:2979:              estado:
+  src\pages\CotizacionDetail.tsx:2980:                newCotizacionData.estadoCotizacion?.nombre ||
+  src\pages\CotizacionDetail.tsx:2981:                newCotizacionData.estado_cotizacion?.nombre ||
+  src\pages\CotizacionDetail.tsx:2982:                "borrador",
+  src\pages\CotizacionDetail.tsx:2983:              monto: Number(newCotizacion.total || 0),
+  src\pages\CotizacionDetail.tsx:2984:              moneda:
+  src\pages\CotizacionDetail.tsx:2985:                newCotizacionData.moneda?.codigo ||
+  src\pages\CotizacionDetail.tsx:2986:                newCotizacionData.codigo_moneda,
+  src\pages\CotizacionDetail.tsx:2987:              origen: "generada",
+  src\pages\CotizacionDetail.tsx:2988:            },
+  src\pages\CotizacionDetail.tsx:2989:          );
+  src\pages\CotizacionDetail.tsx:2990:          postSavePath = "/seguimiento-licitaciones";
+  src\pages\CotizacionDetail.tsx:2991:        }
+  src\pages\CotizacionDetail.tsx:2992:        showToast({
+  src\pages\CotizacionDetail.tsx:2993:          title: "Cotización creada",
+  src\pages\CotizacionDetail.tsx:2994:          description:
+  src\pages\CotizacionDetail.tsx:2995:            "La cotización fue guardada correctamente como borrador.",
+
+

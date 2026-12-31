@@ -1,24 +1,27 @@
 import { Search, X } from "lucide-react";
 import type { Producto } from "../../../services/producto.service";
 import { formatMoney } from "../../../utils/formatNumber";
+import type { Moneda } from "../../../services/moneda.service";
+import { getMonedaCodigo, getMonedaSimbolo,} from "../../../utils/monedas";
 
 interface Props {
   open: boolean;
   onClose: () => void;
   productos: Producto[];
-  simboloMoneda: string;
+  monedas: Moneda[];
   searchTerm: string;
   loading?: boolean;
   total?: number;
   onSearchChange: (value: string) => void;
   onSelect: (producto: Producto) => void;
+  
 }
 
 export function ProductModal({
   open,
   onClose,
   productos,
-  simboloMoneda,
+  monedas,
   searchTerm,
   loading = false,
   total = productos.length,
@@ -36,7 +39,9 @@ export function ProductModal({
       .map(toNumber)
       .find((value) => value > 0) ?? 0;
   const getProductMoneySymbol = (producto: Producto) =>
-    producto.moneda?.simbolo || (Number(producto.moneda_id) === 2 ? "$" : simboloMoneda || "S/.");
+  producto.moneda?.simbolo ||
+  getMonedaSimbolo(monedas, producto.moneda_id) ||
+  "";
   const formatUnits = (value: number) =>
     value.toLocaleString("es-PE", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
@@ -80,7 +85,7 @@ export function ProductModal({
               const unidad = producto.unidad_medida || "UND";
               const precioProducto = getProductPrice(producto);
               const simboloProducto = getProductMoneySymbol(producto);
-              const codigoMonedaProducto = producto.moneda?.codigo || (Number(producto.moneda_id) === 2 ? "USD" : "PEN");
+              const codigoMonedaProducto = producto.moneda?.codigo || getMonedaCodigo(monedas, producto.moneda_id);
               const estadoProducto = String(producto.estado || "").toLowerCase();
               const estadoLabel = estadoProducto === "nuevo"
                 ? "Nuevo"
@@ -110,7 +115,7 @@ export function ProductModal({
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
                       <span className="font-semibold text-slate-700">
-                        Precio: {formatMoney(precioProducto, simboloProducto)} {codigoMonedaProducto} sin IGV
+                        Precio:{" "} {codigoMonedaProducto ? `${formatMoney(precioProducto, simboloProducto)} ${codigoMonedaProducto} sin IGV`: "Moneda no identificada"}
                       </span>
                       {(producto.sku || producto.codigo) && (
                         <span>Codigo: {producto.sku || producto.codigo}</span>

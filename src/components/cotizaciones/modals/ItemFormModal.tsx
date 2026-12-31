@@ -68,6 +68,7 @@ interface Props {
   setItemForm: React.Dispatch<React.SetStateAction<ItemForm>>;
 
   monedaId: number;
+  monedaCodigo: string | null;
   simboloMoneda: string;
   tipoCambioSolesADolar: number;
   tipoCambioDolarASoles: number;
@@ -94,6 +95,7 @@ export function ItemFormModal({
   itemForm,
   setItemForm,
   monedaId,
+  monedaCodigo,
   simboloMoneda,
   tipoCambioSolesADolar,
   tipoCambioDolarASoles,
@@ -192,7 +194,7 @@ export function ItemFormModal({
     (precioUnitMensual * Number(itemForm.cantidad || 0)).toFixed(2),
   );
   const precioTotalMeses = Number(itemForm.subtotal || 0);
-  const costoLabel = `Costo${costoSinIgv ? " (SIN IGV)" : ""} (${monedaId === 1 ? "S/." : "$"})`;
+  const costoLabel = `Costo${costoSinIgv ? " (SIN IGV)" : ""} (${monedaCodigo === "PEN" ? "S/." : "$"})`;
   const historyProductId =
     itemForm.producto_externo_id || itemForm.producto_id || null;
   const historyKey = itemForm.producto_externo_id
@@ -341,7 +343,7 @@ export function ItemFormModal({
     const total = subTotal + impuesto;
     const precioUnitario = unidades > 0 ? total / unidades : 0;
     const costoAplicable =
-      monedaId === 1
+      monedaCodigo === "PEN"
         ? precioUnitario * (tipoCambioDolarASoles || 3.5)
         : precioUnitario;
 
@@ -471,7 +473,7 @@ export function ItemFormModal({
       precio_unitario_usd: Number(importCalcValues.precioUnitario.toFixed(2)),
       costo_aplicado: Number(importCalcValues.costoAplicable.toFixed(2)),
       moneda_id: monedaId,
-      tipo_cambio_usd_soles: monedaId === 1 ? tipoCambioDolarASoles : undefined,
+      tipo_cambio_usd_soles: monedaCodigo === "PEN" ? tipoCambioDolarASoles : undefined,
       created_at: new Date().toISOString(),
     };
 
@@ -530,7 +532,7 @@ export function ItemFormModal({
     itemForm.plantilla_origen_nombre ||
     null;
   const solesEquivalent = (value: number) =>
-    monedaId === 2
+    monedaCodigo === "USD"
       ? Number((Number(value || 0) * (tipoCambioSolesADolar || 1)).toFixed(2))
       : null;
   const moneyValue = (
@@ -1576,7 +1578,7 @@ export function ItemFormModal({
 
                       <div className="grid grid-cols-2 gap-2 mt-2">
                         {field(
-                          `Precio (${monedaId === 1 ? "S/." : "$"})`,
+                          `Precio (${monedaCodigo === "PEN" ? "S/." : "$"})`,
                           <input
                             className={inp}
                             type="text"
@@ -1846,7 +1848,7 @@ export function ItemFormModal({
                         className="px-3 py-2 font-bold text-gray-900"
                         colSpan={3}
                       >
-                        Costo a aplicar ({monedaId === 1 ? "Soles" : "Dólares"})
+                        Costo a aplicar ({monedaCodigo === "PEN" ? "Soles" : "Dólares"})
                       </td>
                       <td className="px-3 py-2 text-right font-bold text-gray-900">
                         {formatMoney(
