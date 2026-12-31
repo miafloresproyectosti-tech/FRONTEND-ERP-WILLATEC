@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Eye, Loader2, PackageCheck, Search, XCircle } from "lucide-react";
+import { getSimboloPorCodigo } from "../utils/monedas";
 
 import { getCompra, getCompras, type Compra } from "../services/compra.service";
 import {
@@ -320,7 +321,7 @@ export default function RecepcionesCompra() {
                           </div>
                           <div className="mt-3 flex flex-wrap gap-2 text-xs text-slate-500">
                             <span>{row.items_count || 0} items</span>
-                            {puedeVerFinanzas && <span>{money(row.total_estimado, row.moneda?.simbolo || "S/")}</span>}
+                            {puedeVerFinanzas && <span>{money(row.total_estimado, row.moneda?.simbolo || getSimboloPorCodigo(row.moneda?.codigo))}</span>}
                             <span>{formatDate(row.fecha_compra)}</span>
                           </div>
                         </button>
@@ -341,7 +342,7 @@ export default function RecepcionesCompra() {
                     <div className="rounded-2xl bg-slate-50 p-4">
                       <p className="font-bold text-slate-900">{compra.numero}</p>
                       <p className="mt-1 text-sm text-slate-600">{compra.proveedor?.nombre || "-"}</p>
-                      {puedeVerFinanzas && <p className="mt-1 text-xs text-slate-500">Total estimado: {money(compra.total_estimado, compra.moneda?.simbolo || "S/")}</p>}
+                      {puedeVerFinanzas && <p className="mt-1 text-xs text-slate-500">Total estimado: {money(compra.total_estimado, compra.moneda?.simbolo || getSimboloPorCodigo(compra.moneda?.codigo))}</p>}
                     </div>
                     <div className="mt-4 space-y-2">
                       {(compra.items || []).map((item) => {
@@ -355,7 +356,7 @@ export default function RecepcionesCompra() {
                               </span>
                             </div>
                             {puedeVerFinanzas && <p className="mt-1 text-xs text-slate-500">
-                              Costo provisional: {money(item.costo_unitario_estimado, compra.moneda?.simbolo || "S/")}
+                              Costo provisional: {money(item.costo_unitario_estimado, compra.moneda?.simbolo || getSimboloPorCodigo(compra.moneda?.codigo))}
                             </p>}
                           </div>
                         );

@@ -1,0 +1,157 @@
+﻿
+  src\services\ordenCompra.service.ts:2:
+  src\services\ordenCompra.service.ts:3:export type OcRecibidaEstado =
+> src\services\ordenCompra.service.ts:4:  | "pendiente"
+  src\services\ordenCompra.service.ts:5:  | "en_proceso"
+  src\services\ordenCompra.service.ts:6:  | "por_entrega"
+  src\services\ordenCompra.service.ts:7:  | "atendido"
+  src\services\ordenCompra.service.ts:8:  | "cancelado";
+  src\services\ordenCompra.service.ts:9:
+> src\services\ordenCompra.service.ts:10:export type OcEmitidaEstado = "emitida" | "pendiente" | "en_proceso" | "atendido";
+  src\services\ordenCompra.service.ts:11:
+  src\services\ordenCompra.service.ts:12:export interface OcPagination<T> {
+  src\services\ordenCompra.service.ts:13:  data: T[];
+  src\services\ordenCompra.service.ts:14:  current_page?: number;
+  src\services\ordenCompra.service.ts:20:  summary?: {
+  src\services\ordenCompra.service.ts:21:    total?: number;
+> src\services\ordenCompra.service.ts:22:    documentos_pendientes?: number;
+  src\services\ordenCompra.service.ts:23:    atendidas?: number;
+  src\services\ordenCompra.service.ts:24:  };
+  src\services\ordenCompra.service.ts:25:}
+  src\services\ordenCompra.service.ts:26:
+  src\services\ordenCompra.service.ts:34:  cantidad_registrada_oc?: number | string;
+  src\services\ordenCompra.service.ts:35:  cantidad_disponible?: number | string;
+> src\services\ordenCompra.service.ts:36:  cantidad_pendiente?: number | string;
+  src\services\ordenCompra.service.ts:37:  cantidad_recibida?: number | string;
+  src\services\ordenCompra.service.ts:38:  precio_unitario?: number | string;
+  src\services\ordenCompra.service.ts:39:  costo_base?: number | string;
+  src\services\ordenCompra.service.ts:40:  costo_unitario?: number | string;
+  src\services\ordenCompra.service.ts:58:    estado_nombre?: string;
+  src\services\ordenCompra.service.ts:59:    estado_cotizacion_id?: number | string;
+> src\services\ordenCompra.service.ts:60:    moneda?: string | {
+  src\services\ordenCompra.service.ts:61:      id?: number | string;
+  src\services\ordenCompra.service.ts:62:      codigo?: string | null;
+  src\services\ordenCompra.service.ts:63:      simbolo?: string | null;
+  src\services\ordenCompra.service.ts:64:    } | null;
+  src\services\ordenCompra.service.ts:68:}
+  src\services\ordenCompra.service.ts:69:
+> src\services\ordenCompra.service.ts:70:export interface MonedaOc {
+  src\services\ordenCompra.service.ts:71:  id?: number | string;
+  src\services\ordenCompra.service.ts:72:  codigo: string;
+  src\services\ordenCompra.service.ts:73:  simbolo?: string | null;
+  src\services\ordenCompra.service.ts:74:}
+  src\services\ordenCompra.service.ts:154:  stock_cubierto?: boolean;
+  src\services\ordenCompra.service.ts:155:  cantidad_preparable?: number;
+> src\services\ordenCompra.service.ts:156:  cantidad_pendiente_preparacion?: number;
+  src\services\ordenCompra.service.ts:157:  cantidad_reservada_propia?: number;
+  src\services\ordenCompra.service.ts:158:  comprado?: boolean;
+  src\services\ordenCompra.service.ts:159:  entregado?: boolean;
+  src\services\ordenCompra.service.ts:160:  cotizacion_item?: {
+  src\services\ordenCompra.service.ts:246:  observaciones?: string | null;
+  src\services\ordenCompra.service.ts:247:  mostrar_referencia_cotizacion?: boolean;
+> src\services\ordenCompra.service.ts:248:  moneda?: string | null;
+  src\services\ordenCompra.service.ts:249:  factura_path?: string | null;
+  src\services\ordenCompra.service.ts:250:  factura_uploaded_by?: number | string | null;
+  src\services\ordenCompra.service.ts:251:  comprobante_pago_path?: string | null;
+  src\services\ordenCompra.service.ts:252:  comprobante_pago_uploaded_by?: number | string | null;
+  src\services\ordenCompra.service.ts:291:  proveedor: string;
+  src\services\ordenCompra.service.ts:292:  proveedor_id?: number | null;
+> src\services\ordenCompra.service.ts:293:  moneda?: string;
+  src\services\ordenCompra.service.ts:294:  fecha_emision: string;
+  src\services\ordenCompra.service.ts:295:  observaciones?: string;
+  src\services\ordenCompra.service.ts:296:  mostrar_referencia_cotizacion?: boolean;
+  src\services\ordenCompra.service.ts:297:  items: Array<{
+  src\services\ordenCompra.service.ts:422:    cantidad_cotizada: item?.cantidad_cotizada ?? source?.cantidad_cotizada ?? item?.cantidad ?? source?.cantidad,
+  src\services\ordenCompra.service.ts:423:    cantidad_registrada_oc: item?.cantidad_registrada_oc ?? source?.cantidad_registrada_oc,
+> src\services\ordenCompra.service.ts:424:    cantidad_pendiente: item?.cantidad_pendiente ?? source?.cantidad_pendiente,
+  src\services\ordenCompra.service.ts:425:    cantidad_disponible: item?.cantidad_disponible ?? source?.cantidad_disponible,
+  src\services\ordenCompra.service.ts:426:    proveedor: proveedor || primaryProveedor?.nombre || null,
+  src\services\ordenCompra.service.ts:427:    precio_unitario: item?.precio_unitario ?? item?.precio ?? item?.costo_unitario ?? item?.costo_base ?? primaryProveedor?.precio ?? source?.precio_unitario ?? 
+source?.precio ?? source?.costo_unitario ?? source?.costo_base,
+  src\services\ordenCompra.service.ts:428:    costo_base: item?.costo_base ?? source?.costo_base,
+  src\services\ordenCompra.service.ts:505:};
+  src\services\ordenCompra.service.ts:506:
+> src\services\ordenCompra.service.ts:507:const appendArrayFields = (
+  src\services\ordenCompra.service.ts:508:  formData: FormData,
+  src\services\ordenCompra.service.ts:509:  key: string,
+  src\services\ordenCompra.service.ts:510:  rows: Array<Record<string, string | number | boolean>>,
+  src\services\ordenCompra.service.ts:511:) => {
+  src\services\ordenCompra.service.ts:512:  rows.forEach((row, index) => {
+  src\services\ordenCompra.service.ts:513:    Object.entries(row).forEach(([field, value]) => {
+> src\services\ordenCompra.service.ts:514:      formData.append(`${key}[${index}][${field}]`, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+  src\services\ordenCompra.service.ts:515:    });
+  src\services\ordenCompra.service.ts:516:  });
+  src\services\ordenCompra.service.ts:517:};
+  src\services\ordenCompra.service.ts:518:
+  src\services\ordenCompra.service.ts:556:  if (hasFiles) {
+  src\services\ordenCompra.service.ts:557:    const formData = new FormData();
+> src\services\ordenCompra.service.ts:558:    formData.append("cotizacion_id", String(payload.cotizacion_id));
+> src\services\ordenCompra.service.ts:559:    formData.append("fecha_recepcion", payload.fecha_recepcion);
+> src\services\ordenCompra.service.ts:560:    if (payload.observaciones) formData.append("observaciones", payload.observaciones);
+> src\services\ordenCompra.service.ts:561:    appendArrayFields(formData, "items", payload.items);
+  src\services\ordenCompra.service.ts:562:    if (payload.orden_compra_cliente) {
+> src\services\ordenCompra.service.ts:563:      formData.append("orden_compra_cliente", payload.orden_compra_cliente);
+  src\services\ordenCompra.service.ts:564:    }
+  src\services\ordenCompra.service.ts:565:    if (payload.guia_emision) {
+> src\services\ordenCompra.service.ts:566:      formData.append("guia_emision", payload.guia_emision);
+  src\services\ordenCompra.service.ts:567:    }
+  src\services\ordenCompra.service.ts:568:    if (payload.factura) {
+> src\services\ordenCompra.service.ts:569:      formData.append("factura", payload.factura);
+  src\services\ordenCompra.service.ts:570:    }
+  src\services\ordenCompra.service.ts:571:
+  src\services\ordenCompra.service.ts:572:    const response = await api.post("/oc-recibidas", formData, {
+  src\services\ordenCompra.service.ts:573:      headers: { "Content-Type": "multipart/form-data" },
+  src\services\ordenCompra.service.ts:628:  const formData = new FormData();
+  src\services\ordenCompra.service.ts:629:  if (files.orden_compra_cliente) {
+> src\services\ordenCompra.service.ts:630:    formData.append("orden_compra_cliente", files.orden_compra_cliente);
+  src\services\ordenCompra.service.ts:631:  }
+  src\services\ordenCompra.service.ts:632:  if (files.guia_emision) {
+> src\services\ordenCompra.service.ts:633:    formData.append("guia_emision", files.guia_emision);
+  src\services\ordenCompra.service.ts:634:  }
+  src\services\ordenCompra.service.ts:635:  if (files.factura) {
+> src\services\ordenCompra.service.ts:636:    formData.append("factura", files.factura);
+  src\services\ordenCompra.service.ts:637:  }
+  src\services\ordenCompra.service.ts:638:  files.documentos_adicionales?.forEach((file) => {
+> src\services\ordenCompra.service.ts:639:    formData.append("documentos_adicionales[]", file);
+  src\services\ordenCompra.service.ts:640:  });
+  src\services\ordenCompra.service.ts:641:
+  src\services\ordenCompra.service.ts:642:  const response = await api.post(`/oc-recibidas/${id}/documentos`, formData, {
+  src\services\ordenCompra.service.ts:643:    headers: { "Content-Type": "multipart/form-data" },
+  src\services\ordenCompra.service.ts:736:}
+  src\services\ordenCompra.service.ts:737:
+> src\services\ordenCompra.service.ts:738:export async function getMonedasOc() {
+> src\services\ordenCompra.service.ts:739:  const response = await api.get("/monedas");
+  src\services\ordenCompra.service.ts:740:  const data = Array.isArray(response.data)
+  src\services\ordenCompra.service.ts:741:    ? response.data
+  src\services\ordenCompra.service.ts:742:    : Array.isArray(response.data?.data)
+  src\services\ordenCompra.service.ts:743:      ? response.data.data
+  src\services\ordenCompra.service.ts:744:      : [];
+  src\services\ordenCompra.service.ts:745:
+> src\services\ordenCompra.service.ts:746:  return data.map((moneda: any) => ({
+> src\services\ordenCompra.service.ts:747:    id: moneda.id,
+> src\services\ordenCompra.service.ts:748:    codigo: String(moneda.codigo || moneda.code || "").toUpperCase(),
+> src\services\ordenCompra.service.ts:749:    simbolo: moneda.simbolo || moneda.symbol || null,
+> src\services\ordenCompra.service.ts:750:  })).filter((moneda: MonedaOc) => moneda.codigo);
+  src\services\ordenCompra.service.ts:751:}
+  src\services\ordenCompra.service.ts:752:
+  src\services\ordenCompra.service.ts:753:function getFilenameFromContentDisposition(value?: string): string | null {
+  src\services\ordenCompra.service.ts:754:  if (!value) return null;
+  src\services\ordenCompra.service.ts:766:  link.href = url;
+  src\services\ordenCompra.service.ts:767:  link.download = filename;
+> src\services\ordenCompra.service.ts:768:  document.body.appendChild(link);
+  src\services\ordenCompra.service.ts:769:  link.click();
+  src\services\ordenCompra.service.ts:770:  link.remove();
+  src\services\ordenCompra.service.ts:771:  window.setTimeout(() => window.URL.revokeObjectURL(url), 0);
+  src\services\ordenCompra.service.ts:772:}
+  src\services\ordenCompra.service.ts:790:) {
+  src\services\ordenCompra.service.ts:791:  const formData = new FormData();
+> src\services\ordenCompra.service.ts:792:  if (files.factura) formData.append("factura", files.factura);
+> src\services\ordenCompra.service.ts:793:  if (files.comprobante_pago) formData.append("comprobante_pago", files.comprobante_pago);
+  src\services\ordenCompra.service.ts:794:  files.documentos_adicionales?.forEach((file) => {
+> src\services\ordenCompra.service.ts:795:    formData.append("documentos_adicionales[]", file);
+  src\services\ordenCompra.service.ts:796:  });
+  src\services\ordenCompra.service.ts:797:
+  src\services\ordenCompra.service.ts:798:  const response = await api.post(`/oc-emitidas/${id}/documentos`, formData, {
+  src\services\ordenCompra.service.ts:799:    headers: { "Content-Type": "multipart/form-data" },
+
+

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
+import { normalizarCodigoMoneda, getSimboloPorCodigo,} from "../utils/monedas";
 import type { ChangeEvent } from "react";
 import {
   Link,
@@ -465,11 +466,27 @@ const previewEstadoId = (preview: OcPreview) =>
 
 const getOcLabel = (oc: OcEmitida | OcRecibida) => oc.numero || `OC-${oc.id}`;
 
-const getOcCurrencySymbol = (oc: OcEmitida | OcRecibida) => {
-  const moneda = String((oc as OcEmitida).moneda || "").toUpperCase();
-  if (moneda === "USD" || moneda === "DOLARES" || moneda === "DÓLARES")
-    return "$";
-  return "S/";
+const getOcCurrencySymbol = (
+  oc: OcEmitida | OcRecibida
+): string => {
+  if ("moneda" in oc) {
+    return getSimboloPorCodigo(
+      normalizarCodigoMoneda(oc.moneda)
+    );
+  }
+
+  const moneda = (oc as OcRecibida).cotizacion?.moneda;
+
+  if (moneda && typeof moneda === "object") {
+    return (
+      moneda.simbolo ||
+      getSimboloPorCodigo(moneda.codigo)
+    );
+  }
+
+  return getSimboloPorCodigo(
+    normalizarCodigoMoneda(moneda)
+  );
 };
 
 const getBadgeClass = (estado?: string) => {
@@ -909,15 +926,15 @@ export default function OrdenesCompraPage() {
       !selectedProveedorCatalog.direccion?.trim()),
   );
   const selectedMonedaSymbol =
-    monedas.find((moneda) => moneda.codigo === monedaOc)?.simbolo ||
-    (monedaOc === "USD" ? "$" : "S/");
-  const monedaOptions =
-    monedas.length > 0
-      ? monedas
-      : [
-          { codigo: "PEN", simbolo: "S/" },
-          { codigo: "USD", simbolo: "$" },
-        ];
+  monedas.find(
+    (moneda) => moneda.codigo === monedaOc
+  )?.simbolo ||
+  getSimboloPorCodigo(monedaOc);
+  const monedaOptions = monedas;
+
+  const monedaOcValida = monedas.some(
+    (moneda) => moneda.codigo === monedaOc
+  );
   const selectedOcProviderRuc =
     selectedOc && "proveedor" in selectedOc
       ? selectedOc.proveedor_ruc ||
@@ -1543,12 +1560,14 @@ export default function OrdenesCompraPage() {
       if (modalMode === "emitir") {
         setEmitidaBasePreview(dataWithCotizacion);
         setMonedaOc(
-          String(
-            dataWithCotizacion.cotizacion?.moneda ||
-              (cotizacionData as any).moneda?.codigo ||
-              monedaOc ||
-              "PEN",
-          ).toUpperCase(),
+          normalizarCodigoMoneda(
+            dataWithCotizacion.cotizacion?.moneda
+          ) ||
+          normalizarCodigoMoneda(
+            cotizacionData?.moneda
+          ) ||
+          monedaOc ||
+          "PEN"
         );
       }
       setRecibidaItems(
@@ -1654,6 +1673,18 @@ export default function OrdenesCompraPage() {
   };
 
   const handleSaveEmitida = async () => {
+    if (saving) return;
+
+    if (!monedaOcValida) {
+      showToast({
+        title: "Moneda inválida",
+        description:
+          "Selecciona una moneda válida del catálogo antes de emitir la orden de compra.",
+        type: "warning",
+      });
+
+      return;
+    }
     const id = Number(cotizacionId);
     const items = emitidaItems.filter(
       (item) => item.seleccionado && item.cantidad > 0
@@ -1944,7 +1975,7 @@ export default function OrdenesCompraPage() {
         String(detail.cotizacion_id || detail.cotizacion?.id || ""),
       );
       setProveedor(detail.proveedor || "");
-      setMonedaOc(String(detail.moneda || "PEN").toUpperCase());
+      setMonedaOc(normalizarCodigoMoneda(detail.moneda) || "");
       setFecha(detail.fecha_emision || today);
       setObservaciones(detail.observaciones || "");
       setMostrarReferenciaCotizacion(detail.mostrar_referencia_cotizacion !== false);

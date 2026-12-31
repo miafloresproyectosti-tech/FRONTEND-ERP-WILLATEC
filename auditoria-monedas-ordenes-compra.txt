@@ -1,0 +1,509 @@
+﻿
+  src\pages\OrdenesCompraPage.tsx:29:  Upload,
+  src\pages\OrdenesCompraPage.tsx:30:  X,
+> src\pages\OrdenesCompraPage.tsx:31:  Pencil,
+  src\pages\OrdenesCompraPage.tsx:32:} from "lucide-react";
+  src\pages\OrdenesCompraPage.tsx:33:
+  src\pages\OrdenesCompraPage.tsx:34:import { useNotifications } from "../NotificationContext";
+  src\pages\OrdenesCompraPage.tsx:35:import {
+  src\pages\OrdenesCompraPage.tsx:45:  getOcEmitidaPreview,
+  src\pages\OrdenesCompraPage.tsx:46:  getOcEmitidas,
+> src\pages\OrdenesCompraPage.tsx:47:  getMonedasOc,
+  src\pages\OrdenesCompraPage.tsx:48:  getOcRecibida,
+  src\pages\OrdenesCompraPage.tsx:49:  getOcRecibidaPreview,
+  src\pages\OrdenesCompraPage.tsx:50:  getOcRecibidas,
+  src\pages\OrdenesCompraPage.tsx:51:  generarRequerimientoCompraDesdeOc,
+  src\pages\OrdenesCompraPage.tsx:57:  type OcDocumentoAdicional,
+  src\pages\OrdenesCompraPage.tsx:58:  type OcEmitida,
+> src\pages\OrdenesCompraPage.tsx:59:  type MonedaOc,
+  src\pages\OrdenesCompraPage.tsx:60:  type OcPreview,
+  src\pages\OrdenesCompraPage.tsx:61:  type OcPreviewItem,
+  src\pages\OrdenesCompraPage.tsx:62:  type OcRecibida,
+  src\pages\OrdenesCompraPage.tsx:63:  type OcRecibidaItem,
+  src\pages\OrdenesCompraPage.tsx:117:  cantidad_cotizada: number;
+  src\pages\OrdenesCompraPage.tsx:118:  cantidad_registrada_oc: number;
+> src\pages\OrdenesCompraPage.tsx:119:  cantidad_pendiente: number;
+  src\pages\OrdenesCompraPage.tsx:120:}
+  src\pages\OrdenesCompraPage.tsx:121:
+  src\pages\OrdenesCompraPage.tsx:122:interface EmitidaDraftItem {
+  src\pages\OrdenesCompraPage.tsx:123:  cotizacion_item_id: number;
+  src\pages\OrdenesCompraPage.tsx:133:      (item as any).cantidad_cotizada ??
+  src\pages\OrdenesCompraPage.tsx:134:      item.cantidad_disponible ??
+> src\pages\OrdenesCompraPage.tsx:135:      item.cantidad_pendiente,
+  src\pages\OrdenesCompraPage.tsx:136:  );
+  src\pages\OrdenesCompraPage.tsx:137:
+  src\pages\OrdenesCompraPage.tsx:138:const normalizeProveedorKey = (value?: string) =>
+  src\pages\OrdenesCompraPage.tsx:139:  String(value ?? "")
+  src\pages\OrdenesCompraPage.tsx:180:
+  src\pages\OrdenesCompraPage.tsx:181:const estadoRecibidaLabels: Record<string, string> = {
+> src\pages\OrdenesCompraPage.tsx:182:  pendiente: "Pendiente",
+  src\pages\OrdenesCompraPage.tsx:183:  en_proceso: "En proceso",
+  src\pages\OrdenesCompraPage.tsx:184:  por_entrega: "Por entrega",
+  src\pages\OrdenesCompraPage.tsx:185:  atendido: "Atendido",
+  src\pages\OrdenesCompraPage.tsx:186:  cancelado: "Cancelado",
+  src\pages\OrdenesCompraPage.tsx:189:const estadoEmitidaLabels: Record<string, string> = {
+  src\pages\OrdenesCompraPage.tsx:190:  emitida: "Emitida",
+> src\pages\OrdenesCompraPage.tsx:191:  pendiente: "Pendiente",
+  src\pages\OrdenesCompraPage.tsx:192:  en_proceso: "En proceso",
+  src\pages\OrdenesCompraPage.tsx:193:  atendido: "Atendido",
+  src\pages\OrdenesCompraPage.tsx:194:};
+  src\pages\OrdenesCompraPage.tsx:195:
+  src\pages\OrdenesCompraPage.tsx:301:  }, {});
+  src\pages\OrdenesCompraPage.tsx:302:
+> src\pages\OrdenesCompraPage.tsx:303:const mergePendingSerieSelections = (
+  src\pages\OrdenesCompraPage.tsx:304:  oc: OcRecibida,
+> src\pages\OrdenesCompraPage.tsx:305:  pendingSelections: Record<number, number[]>,
+  src\pages\OrdenesCompraPage.tsx:306:) => {
+  src\pages\OrdenesCompraPage.tsx:307:  const persistedSelections = getOcSerieSelectionMap(oc);
+  src\pages\OrdenesCompraPage.tsx:308:
+  src\pages\OrdenesCompraPage.tsx:309:  return (oc.items || []).reduce<Record<number, number[]>>(
+  src\pages\OrdenesCompraPage.tsx:310:    (acc, item) => {
+> src\pages\OrdenesCompraPage.tsx:311:      const pendingIds = pendingSelections[item.id] || [];
+  src\pages\OrdenesCompraPage.tsx:312:
+> src\pages\OrdenesCompraPage.tsx:313:      if (!item.entregado && pendingIds.length > 0) {
+> src\pages\OrdenesCompraPage.tsx:314:        acc[item.id] = pendingIds;
+  src\pages\OrdenesCompraPage.tsx:315:      }
+  src\pages\OrdenesCompraPage.tsx:316:
+  src\pages\OrdenesCompraPage.tsx:317:      return acc;
+  src\pages\OrdenesCompraPage.tsx:318:    },
+  src\pages\OrdenesCompraPage.tsx:425:    (item) =>
+  src\pages\OrdenesCompraPage.tsx:426:      toNumber(
+> src\pages\OrdenesCompraPage.tsx:427:        item.cantidad_pendiente ??
+  src\pages\OrdenesCompraPage.tsx:428:          item.cantidad_recibida ??
+  src\pages\OrdenesCompraPage.tsx:429:          item.cantidad ??
+  src\pages\OrdenesCompraPage.tsx:430:          item.cantidad_cotizada,
+  src\pages\OrdenesCompraPage.tsx:431:      ) > 0,
+  src\pages\OrdenesCompraPage.tsx:466:const getOcLabel = (oc: OcEmitida | OcRecibida) => oc.numero || `OC-${oc.id}`;
+  src\pages\OrdenesCompraPage.tsx:467:
+> src\pages\OrdenesCompraPage.tsx:468:const getOcCurrencySymbol = (oc: OcEmitida | OcRecibida) => {
+> src\pages\OrdenesCompraPage.tsx:469:  const moneda = String((oc as OcEmitida).moneda || "").toUpperCase();
+> src\pages\OrdenesCompraPage.tsx:470:  if (moneda === "USD" || moneda === "DOLARES" || moneda === "DÓLARES")
+  src\pages\OrdenesCompraPage.tsx:471:    return "$";
+  src\pages\OrdenesCompraPage.tsx:472:  return "S/";
+  src\pages\OrdenesCompraPage.tsx:473:};
+  src\pages\OrdenesCompraPage.tsx:474:
+  src\pages\OrdenesCompraPage.tsx:483:    case "emitida":
+  src\pages\OrdenesCompraPage.tsx:484:      return "bg-indigo-100 text-indigo-700";
+> src\pages\OrdenesCompraPage.tsx:485:    case "pendiente":
+  src\pages\OrdenesCompraPage.tsx:486:      return "bg-yellow-100 text-yellow-700";
+  src\pages\OrdenesCompraPage.tsx:487:    case "cancelado":
+  src\pages\OrdenesCompraPage.tsx:488:      return "bg-red-100 text-red-700";
+  src\pages\OrdenesCompraPage.tsx:489:    default:
+  src\pages\OrdenesCompraPage.tsx:670:  const [emitidasSummary, setEmitidasSummary] = useState({
+  src\pages\OrdenesCompraPage.tsx:671:    total: 0,
+> src\pages\OrdenesCompraPage.tsx:672:    documentosPendientes: 0,
+  src\pages\OrdenesCompraPage.tsx:673:    atendidas: 0,
+  src\pages\OrdenesCompraPage.tsx:674:  });
+  src\pages\OrdenesCompraPage.tsx:675:  const [recibidasSummary, setRecibidasSummary] = useState({
+  src\pages\OrdenesCompraPage.tsx:676:    total: 0,
+> src\pages\OrdenesCompraPage.tsx:677:    documentosPendientes: 0,
+  src\pages\OrdenesCompraPage.tsx:678:    atendidas: 0,
+  src\pages\OrdenesCompraPage.tsx:679:  });
+  src\pages\OrdenesCompraPage.tsx:680:  const [emitidasPagination, setEmitidasPagination] =
+  src\pages\OrdenesCompraPage.tsx:681:    useState<PaginationState>(emptyPagination);
+  src\pages\OrdenesCompraPage.tsx:695:  const [cotizacionId, setCotizacionId] = useState("");
+  src\pages\OrdenesCompraPage.tsx:696:  const [cotizacionSearch, setCotizacionSearch] = useState("");
+> src\pages\OrdenesCompraPage.tsx:697:  const [cotizacionPickerOpen, setCotizacionPickerOpen] = useState(false);
+  src\pages\OrdenesCompraPage.tsx:698:  const [cotizacionOptions, setCotizacionOptions] = useState<Cotizacion[]>([]);
+  src\pages\OrdenesCompraPage.tsx:699:  const [cotizacionesLoading, setCotizacionesLoading] = useState(false);
+  src\pages\OrdenesCompraPage.tsx:700:  const [proveedor, setProveedor] = useState("");
+> src\pages\OrdenesCompraPage.tsx:701:  const [monedaOc, setMonedaOc] = useState("PEN");
+  src\pages\OrdenesCompraPage.tsx:702:  const [fecha, setFecha] = useState(today);
+  src\pages\OrdenesCompraPage.tsx:703:  const [observaciones, setObservaciones] = useState("");
+  src\pages\OrdenesCompraPage.tsx:704:  const [mostrarReferenciaCotizacion, setMostrarReferenciaCotizacion] = useState(true);
+  src\pages\OrdenesCompraPage.tsx:705:  const [recibidaItems, setRecibidaItems] = useState<RecibidaDraftItem[]>([]);
+  src\pages\OrdenesCompraPage.tsx:722:  );
+  src\pages\OrdenesCompraPage.tsx:723:  const [proveedoresCatalog, setProveedoresCatalog] = useState<Proveedor[]>([]);
+> src\pages\OrdenesCompraPage.tsx:724:  const [monedas, setMonedas] = useState<MonedaOc[]>([]);
+  src\pages\OrdenesCompraPage.tsx:725:  const [showNuevoProveedorForm, setShowNuevoProveedorForm] = useState(false);
+  src\pages\OrdenesCompraPage.tsx:726:  const [nuevoProveedor, setNuevoProveedor] = useState<ProveedorPayload>(
+  src\pages\OrdenesCompraPage.tsx:727:    initialNuevoProveedor,
+  src\pages\OrdenesCompraPage.tsx:728:  );
+  src\pages\OrdenesCompraPage.tsx:909:      !selectedProveedorCatalog.direccion?.trim()),
+  src\pages\OrdenesCompraPage.tsx:910:  );
+> src\pages\OrdenesCompraPage.tsx:911:  const selectedMonedaSymbol =
+> src\pages\OrdenesCompraPage.tsx:912:    monedas.find((moneda) => moneda.codigo === monedaOc)?.simbolo ||
+> src\pages\OrdenesCompraPage.tsx:913:    (monedaOc === "USD" ? "$" : "S/");
+> src\pages\OrdenesCompraPage.tsx:914:  const monedaOptions =
+> src\pages\OrdenesCompraPage.tsx:915:    monedas.length > 0
+> src\pages\OrdenesCompraPage.tsx:916:      ? monedas
+  src\pages\OrdenesCompraPage.tsx:917:      : [
+> src\pages\OrdenesCompraPage.tsx:918:          { codigo: "PEN", simbolo: "S/" },
+> src\pages\OrdenesCompraPage.tsx:919:          { codigo: "USD", simbolo: "$" },
+  src\pages\OrdenesCompraPage.tsx:920:        ];
+  src\pages\OrdenesCompraPage.tsx:921:  const selectedOcProviderRuc =
+  src\pages\OrdenesCompraPage.tsx:922:    selectedOc && "proveedor" in selectedOc
+  src\pages\OrdenesCompraPage.tsx:923:      ? selectedOc.proveedor_ruc ||
+  src\pages\OrdenesCompraPage.tsx:1127:        setEmitidasSummary({
+  src\pages\OrdenesCompraPage.tsx:1128:          total: response.summary?.total ?? response.total ?? 0,
+> src\pages\OrdenesCompraPage.tsx:1129:          documentosPendientes: response.summary?.documentos_pendientes ?? 0,
+  src\pages\OrdenesCompraPage.tsx:1130:          atendidas: response.summary?.atendidas ?? 0,
+  src\pages\OrdenesCompraPage.tsx:1131:        });
+  src\pages\OrdenesCompraPage.tsx:1132:        setEmitidasPagination({
+  src\pages\OrdenesCompraPage.tsx:1133:          page: response.current_page || page,
+  src\pages\OrdenesCompraPage.tsx:1177:        setRecibidasSummary({
+  src\pages\OrdenesCompraPage.tsx:1178:          total: response.summary?.total ?? response.total ?? 0,
+> src\pages\OrdenesCompraPage.tsx:1179:          documentosPendientes: response.summary?.documentos_pendientes ?? 0,
+  src\pages\OrdenesCompraPage.tsx:1180:          atendidas: response.summary?.atendidas ?? 0,
+  src\pages\OrdenesCompraPage.tsx:1181:        });
+  src\pages\OrdenesCompraPage.tsx:1182:        setRecibidasPagination({
+  src\pages\OrdenesCompraPage.tsx:1183:          page: response.current_page || page,
+  src\pages\OrdenesCompraPage.tsx:1265:    let cancelled = false;
+  src\pages\OrdenesCompraPage.tsx:1266:
+> src\pages\OrdenesCompraPage.tsx:1267:    const loadMonedas = async () => {
+  src\pages\OrdenesCompraPage.tsx:1268:      try {
+> src\pages\OrdenesCompraPage.tsx:1269:        const rows = await getMonedasOc();
+  src\pages\OrdenesCompraPage.tsx:1270:        if (!cancelled && rows.length > 0) {
+> src\pages\OrdenesCompraPage.tsx:1271:          setMonedas(rows);
+  src\pages\OrdenesCompraPage.tsx:1272:        }
+  src\pages\OrdenesCompraPage.tsx:1273:      } catch (error) {
+> src\pages\OrdenesCompraPage.tsx:1274:        console.error("Error al cargar monedas:", error);
+  src\pages\OrdenesCompraPage.tsx:1275:      }
+  src\pages\OrdenesCompraPage.tsx:1276:    };
+  src\pages\OrdenesCompraPage.tsx:1277:
+> src\pages\OrdenesCompraPage.tsx:1278:    void loadMonedas();
+  src\pages\OrdenesCompraPage.tsx:1279:
+  src\pages\OrdenesCompraPage.tsx:1280:    return () => {
+  src\pages\OrdenesCompraPage.tsx:1281:      cancelled = true;
+  src\pages\OrdenesCompraPage.tsx:1282:    };
+  src\pages\OrdenesCompraPage.tsx:1454:    setCotizacionId("");
+  src\pages\OrdenesCompraPage.tsx:1455:    setCotizacionSearch("");
+> src\pages\OrdenesCompraPage.tsx:1456:    setCotizacionPickerOpen(false);
+  src\pages\OrdenesCompraPage.tsx:1457:    setProveedor("");
+> src\pages\OrdenesCompraPage.tsx:1458:    setMonedaOc("PEN");
+  src\pages\OrdenesCompraPage.tsx:1459:    setFecha(today);
+  src\pages\OrdenesCompraPage.tsx:1460:    setObservaciones("");
+  src\pages\OrdenesCompraPage.tsx:1461:    setMostrarReferenciaCotizacion(true);
+  src\pages\OrdenesCompraPage.tsx:1462:    setRecibidaItems([]);
+  src\pages\OrdenesCompraPage.tsx:1467:  };
+  src\pages\OrdenesCompraPage.tsx:1468:
+> src\pages\OrdenesCompraPage.tsx:1469:  const openCreateModal = (mode: Exclude<ModalMode, null>) => {
+  src\pages\OrdenesCompraPage.tsx:1470:    resetForm();
+  src\pages\OrdenesCompraPage.tsx:1471:    setModalMode(mode);
+  src\pages\OrdenesCompraPage.tsx:1472:  };
+  src\pages\OrdenesCompraPage.tsx:1473:
+  src\pages\OrdenesCompraPage.tsx:1533:          description:
+  src\pages\OrdenesCompraPage.tsx:1534:            currentMode === "recibir"
+> src\pages\OrdenesCompraPage.tsx:1535:              ? `Solo se puede registrar OC recibida si la cotizacion tiene cantidades pendientes. Recibido: ${estadoRecibido}.`
+  src\pages\OrdenesCompraPage.tsx:1536:              : `Solo se puede emitir OC desde cotizaciones aprobadas, parcialmente aprobadas u OC registrada. Recibido: ${estadoRecibido}.`,
+  src\pages\OrdenesCompraPage.tsx:1537:          type: "warning",
+  src\pages\OrdenesCompraPage.tsx:1538:        });
+  src\pages\OrdenesCompraPage.tsx:1539:        return;
+  src\pages\OrdenesCompraPage.tsx:1543:      if (modalMode === "emitir") {
+  src\pages\OrdenesCompraPage.tsx:1544:        setEmitidaBasePreview(dataWithCotizacion);
+> src\pages\OrdenesCompraPage.tsx:1545:        setMonedaOc(
+  src\pages\OrdenesCompraPage.tsx:1546:          String(
+> src\pages\OrdenesCompraPage.tsx:1547:            dataWithCotizacion.cotizacion?.moneda ||
+> src\pages\OrdenesCompraPage.tsx:1548:              (cotizacionData as any).moneda?.codigo ||
+> src\pages\OrdenesCompraPage.tsx:1549:              monedaOc ||
+> src\pages\OrdenesCompraPage.tsx:1550:              "PEN",
+  src\pages\OrdenesCompraPage.tsx:1551:          ).toUpperCase(),
+  src\pages\OrdenesCompraPage.tsx:1552:        );
+  src\pages\OrdenesCompraPage.tsx:1553:      }
+  src\pages\OrdenesCompraPage.tsx:1554:      setRecibidaItems(
+  src\pages\OrdenesCompraPage.tsx:1559:          cantidad_cotizada: toNumber(item.cantidad_cotizada ?? item.cantidad),
+  src\pages\OrdenesCompraPage.tsx:1560:          cantidad_registrada_oc: toNumber(item.cantidad_registrada_oc),
+> src\pages\OrdenesCompraPage.tsx:1561:          cantidad_pendiente: toNumber(
+> src\pages\OrdenesCompraPage.tsx:1562:            item.cantidad_pendiente ?? item.cantidad_recibida ?? item.cantidad,
+  src\pages\OrdenesCompraPage.tsx:1563:          ),
+  src\pages\OrdenesCompraPage.tsx:1564:          cantidad_recibida: toNumber(
+> src\pages\OrdenesCompraPage.tsx:1565:            item.cantidad_recibida ?? item.cantidad_pendiente ?? item.cantidad,
+  src\pages\OrdenesCompraPage.tsx:1566:          ),
+  src\pages\OrdenesCompraPage.tsx:1567:        })),
+  src\pages\OrdenesCompraPage.tsx:1568:      );
+  src\pages\OrdenesCompraPage.tsx:1569:      setEmitidaItems(buildEmitidaDraftItems(dataWithCotizacion.items));
+  src\pages\OrdenesCompraPage.tsx:1599:        title: "OC recibida no disponible",
+  src\pages\OrdenesCompraPage.tsx:1600:        description:
+> src\pages\OrdenesCompraPage.tsx:1601:          "Carga una cotizacion aprobada o parcialmente aprobada con cantidades pendientes.",
+  src\pages\OrdenesCompraPage.tsx:1602:        type: "warning",
+  src\pages\OrdenesCompraPage.tsx:1603:      });
+  src\pages\OrdenesCompraPage.tsx:1604:      return;
+  src\pages\OrdenesCompraPage.tsx:1605:    }
+  src\pages\OrdenesCompraPage.tsx:1608:      showToast({
+  src\pages\OrdenesCompraPage.tsx:1609:        title: "Datos incompletos",
+> src\pages\OrdenesCompraPage.tsx:1610:        description:          "Selecciona al menos un item con cantidad recibida pendiente.",
+  src\pages\OrdenesCompraPage.tsx:1611:        type: "warning",
+  src\pages\OrdenesCompraPage.tsx:1612:      });
+  src\pages\OrdenesCompraPage.tsx:1613:      return;
+  src\pages\OrdenesCompraPage.tsx:1614:    }
+  src\pages\OrdenesCompraPage.tsx:1704:        proveedor,
+  src\pages\OrdenesCompraPage.tsx:1705:        proveedor_id: selectedProveedorCatalog.id,
+> src\pages\OrdenesCompraPage.tsx:1706:        moneda: monedaOc,
+  src\pages\OrdenesCompraPage.tsx:1707:        fecha_emision: fecha,
+  src\pages\OrdenesCompraPage.tsx:1708:        observaciones,
+  src\pages\OrdenesCompraPage.tsx:1709:        mostrar_referencia_cotizacion: mostrarReferenciaCotizacion,
+  src\pages\OrdenesCompraPage.tsx:1710:        items,
+  src\pages\OrdenesCompraPage.tsx:1945:      );
+  src\pages\OrdenesCompraPage.tsx:1946:      setProveedor(detail.proveedor || "");
+> src\pages\OrdenesCompraPage.tsx:1947:      setMonedaOc(String(detail.moneda || "PEN").toUpperCase());
+  src\pages\OrdenesCompraPage.tsx:1948:      setFecha(detail.fecha_emision || today);
+  src\pages\OrdenesCompraPage.tsx:1949:      setObservaciones(detail.observaciones || "");
+  src\pages\OrdenesCompraPage.tsx:1950:      setMostrarReferenciaCotizacion(detail.mostrar_referencia_cotizacion !== false);
+  src\pages\OrdenesCompraPage.tsx:1951:      setEmitidaItems(detailItems);
+  src\pages\OrdenesCompraPage.tsx:2013:  };
+  src\pages\OrdenesCompraPage.tsx:2014:
+> src\pages\OrdenesCompraPage.tsx:2015:  const openAssociateProductModal = (oc: OcRecibida, item: OcRecibidaItem) => {
+  src\pages\OrdenesCompraPage.tsx:2016:    setAssociationTarget({ oc, item });
+  src\pages\OrdenesCompraPage.tsx:2017:    setProductSearch(itemDescription(item));
+  src\pages\OrdenesCompraPage.tsx:2018:    setProductResults([]);
+  src\pages\OrdenesCompraPage.tsx:2019:  };
+  src\pages\OrdenesCompraPage.tsx:2078:      showToast({
+  src\pages\OrdenesCompraPage.tsx:2079:        title: "No se pudo generar el requerimiento",
+> src\pages\OrdenesCompraPage.tsx:2080:        description: getErrorMessage(error, "No hay faltantes pendientes o ya existe un requerimiento activo para esta OC."),
+  src\pages\OrdenesCompraPage.tsx:2081:        type: "warning",
+  src\pages\OrdenesCompraPage.tsx:2082:      });
+  src\pages\OrdenesCompraPage.tsx:2083:    } finally {
+  src\pages\OrdenesCompraPage.tsx:2084:      setGeneratingRequirementId(null);
+  src\pages\OrdenesCompraPage.tsx:2184:      await updateOcRecibidaItems(oc.id, { items: nextItems });
+  src\pages\OrdenesCompraPage.tsx:2185:      const detail = await getOcRecibida(oc.id);
+> src\pages\OrdenesCompraPage.tsx:2186:      setOcItemSeries(mergePendingSerieSelections(detail, ocItemSeries));
+  src\pages\OrdenesCompraPage.tsx:2187:      setSelectedOc(detail);
+  src\pages\OrdenesCompraPage.tsx:2188:      showToast({
+  src\pages\OrdenesCompraPage.tsx:2189:        title: "Items actualizados",
+  src\pages\OrdenesCompraPage.tsx:2190:        description:
+  src\pages\OrdenesCompraPage.tsx:2288:  };
+  src\pages\OrdenesCompraPage.tsx:2289:
+> src\pages\OrdenesCompraPage.tsx:2290:  const openDocumentModal = (oc: OcEmitida | OcRecibida) => {
+  src\pages\OrdenesCompraPage.tsx:2291:    resetDocumentFiles();
+  src\pages\OrdenesCompraPage.tsx:2292:    setDocumentTarget(oc);
+  src\pages\OrdenesCompraPage.tsx:2293:  };
+  src\pages\OrdenesCompraPage.tsx:2294:
+  src\pages\OrdenesCompraPage.tsx:2316:            <button
+  src\pages\OrdenesCompraPage.tsx:2317:              type="button"
+> src\pages\OrdenesCompraPage.tsx:2318:              onClick={() => openCreateModal("recibir")}
+  src\pages\OrdenesCompraPage.tsx:2319:              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 text-sm font-semibold text-white shadow-sm transition 
+hover:bg-emerald-800"
+  src\pages\OrdenesCompraPage.tsx:2320:            >
+  src\pages\OrdenesCompraPage.tsx:2321:              <ClipboardCheck size={18} /> Registrar OC recibida
+  src\pages\OrdenesCompraPage.tsx:2322:            </button>
+  src\pages\OrdenesCompraPage.tsx:2323:            <button
+  src\pages\OrdenesCompraPage.tsx:2324:              type="button"
+> src\pages\OrdenesCompraPage.tsx:2325:              onClick={() => openCreateModal("emitir")}
+  src\pages\OrdenesCompraPage.tsx:2326:              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 text-sm font-semibold text-white shadow-sm transition 
+hover:bg-blue-800"
+  src\pages\OrdenesCompraPage.tsx:2327:            >
+  src\pages\OrdenesCompraPage.tsx:2328:              <Send size={18} /> Emitir OC
+  src\pages\OrdenesCompraPage.tsx:2329:            </button>
+  src\pages\OrdenesCompraPage.tsx:2347:        <SummaryCard
+  src\pages\OrdenesCompraPage.tsx:2348:          icon={<AlertTriangle size={22} />}
+> src\pages\OrdenesCompraPage.tsx:2349:          label="Doc. pendientes"
+  src\pages\OrdenesCompraPage.tsx:2350:          value={
+> src\pages\OrdenesCompraPage.tsx:2351:            emitidasSummary.documentosPendientes +
+> src\pages\OrdenesCompraPage.tsx:2352:            recibidasSummary.documentosPendientes
+  src\pages\OrdenesCompraPage.tsx:2353:          }
+  src\pages\OrdenesCompraPage.tsx:2354:          tone="amber"
+  src\pages\OrdenesCompraPage.tsx:2355:        />
+  src\pages\OrdenesCompraPage.tsx:2356:        <SummaryCard
+  src\pages\OrdenesCompraPage.tsx:2455:              onView={handleViewEmitida}
+  src\pages\OrdenesCompraPage.tsx:2456:              onEdit={handleEditEmitida}
+> src\pages\OrdenesCompraPage.tsx:2457:              onDocuments={openDocumentModal}
+  src\pages\OrdenesCompraPage.tsx:2458:              onDownloadPdf={user?.role !== "LOGISTICA" || puedeVerFinanzas ? handleDownloadEmitidaPdf : undefined}
+  src\pages\OrdenesCompraPage.tsx:2459:              canEditOc={(oc) => (user?.role !== "LOGISTICA" || puedeVerFinanzas) && canEditOc(oc)}
+  src\pages\OrdenesCompraPage.tsx:2460:              canUploadDocuments={canUploadOcDocuments}
+  src\pages\OrdenesCompraPage.tsx:2461:            />
+  src\pages\OrdenesCompraPage.tsx:2464:              rows={recibidas}
+  src\pages\OrdenesCompraPage.tsx:2465:              onView={handleViewRecibida}
+> src\pages\OrdenesCompraPage.tsx:2466:              onDocuments={openDocumentModal}
+  src\pages\OrdenesCompraPage.tsx:2467:              onCancel={handleCancelRecibida}
+  src\pages\OrdenesCompraPage.tsx:2468:              onToggleItem={handleToggleRecibidaItem}
+  src\pages\OrdenesCompraPage.tsx:2469:              updatingItemOc={updatingItemOc}
+  src\pages\OrdenesCompraPage.tsx:2470:              canEditOc={canManageOcDelivery}
+  src\pages\OrdenesCompraPage.tsx:2579:                    <input
+  src\pages\OrdenesCompraPage.tsx:2580:                      value={cotizacionSearch}
+> src\pages\OrdenesCompraPage.tsx:2581:                      onFocus={() => setCotizacionPickerOpen(true)}
+  src\pages\OrdenesCompraPage.tsx:2582:                      onChange={(event) => {
+  src\pages\OrdenesCompraPage.tsx:2583:                        setCotizacionSearch(event.target.value);
+> src\pages\OrdenesCompraPage.tsx:2584:                        setCotizacionPickerOpen(true);
+  src\pages\OrdenesCompraPage.tsx:2585:                      }}
+  src\pages\OrdenesCompraPage.tsx:2586:                      placeholder="Buscar por número, cliente o título"
+  src\pages\OrdenesCompraPage.tsx:2587:                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 pl-11 outline-none transition focus:border-blue-500 focus:ring-2 
+focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+  src\pages\OrdenesCompraPage.tsx:2588:                      disabled={cotizacionesLoading}
+  src\pages\OrdenesCompraPage.tsx:2589:                    />
+  src\pages\OrdenesCompraPage.tsx:2590:                  </div>
+> src\pages\OrdenesCompraPage.tsx:2591:                  {cotizacionPickerOpen && (
+  src\pages\OrdenesCompraPage.tsx:2592:                    <div className="absolute left-0 right-0 top-full z-30 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl 
+dark:border-slate-700 dark:bg-slate-950">
+  src\pages\OrdenesCompraPage.tsx:2593:                    {cotizacionesLoading ? (
+  src\pages\OrdenesCompraPage.tsx:2594:                      <div className="flex items-center gap-2 px-4 py-3 text-sm text-slate-500"><Loader2 size={16} className="animate-spin" /> Buscando 
+cotizaciones...</div>
+  src\pages\OrdenesCompraPage.tsx:2595:                    ) : cotizacionOptions.length ? (
+  src\pages\OrdenesCompraPage.tsx:2601:                            setCotizacionId(String(cotizacion.id));
+  src\pages\OrdenesCompraPage.tsx:2602:                            setCotizacionSearch(cotizacion.numero || "");
+> src\pages\OrdenesCompraPage.tsx:2603:                            setCotizacionPickerOpen(false);
+  src\pages\OrdenesCompraPage.tsx:2604:                          }}
+  src\pages\OrdenesCompraPage.tsx:2605:                          className={`block w-full border-b border-slate-100 px-4 py-2.5 text-left last:border-b-0 dark:border-slate-800 ${String(cotizacion.id) === 
+cotizacionId ? "bg-blue-50 dark:bg-blue-950/40" : "hover:bg-slate-50 dark:hover:bg-slate-900"}`}
+  src\pages\OrdenesCompraPage.tsx:2606:                        >
+  src\pages\OrdenesCompraPage.tsx:2607:                          <span className="block text-sm font-semibold text-slate-900 dark:text-white">{cotizacion.numero || `Cotización #${cotizacion.id}`}</span>
+  src\pages\OrdenesCompraPage.tsx:2671:                  <label className="space-y-2">
+  src\pages\OrdenesCompraPage.tsx:2672:                    <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
+> src\pages\OrdenesCompraPage.tsx:2673:                      Moneda de la OC emitida
+  src\pages\OrdenesCompraPage.tsx:2674:                    </span>
+  src\pages\OrdenesCompraPage.tsx:2675:                    <select
+> src\pages\OrdenesCompraPage.tsx:2676:                      value={monedaOc}
+> src\pages\OrdenesCompraPage.tsx:2677:                      onChange={(event) => setMonedaOc(event.target.value)}
+  src\pages\OrdenesCompraPage.tsx:2678:                      className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 outline-none transition focus:border-blue-500 focus:ring-2 
+focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+  src\pages\OrdenesCompraPage.tsx:2679:                    >
+> src\pages\OrdenesCompraPage.tsx:2680:                      {monedaOptions.map((moneda) => (
+> src\pages\OrdenesCompraPage.tsx:2681:                        <option key={moneda.codigo} value={moneda.codigo}>
+> src\pages\OrdenesCompraPage.tsx:2682:                          {moneda.codigo}
+> src\pages\OrdenesCompraPage.tsx:2683:                          {moneda.simbolo ? ` - ${moneda.simbolo}` : ""}
+  src\pages\OrdenesCompraPage.tsx:2684:                        </option>
+  src\pages\OrdenesCompraPage.tsx:2685:                      ))}
+  src\pages\OrdenesCompraPage.tsx:2686:                    </select>
+  src\pages\OrdenesCompraPage.tsx:2687:                  </label>
+  src\pages\OrdenesCompraPage.tsx:2742:                                ) : (
+  src\pages\OrdenesCompraPage.tsx:2743:                                  <span className="rounded-full bg-amber-50 px-2 py-1 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/30 dark:text-amber-200 
+dark:ring-amber-800">
+> src\pages\OrdenesCompraPage.tsx:2744:                                    RUC pendiente
+  src\pages\OrdenesCompraPage.tsx:2745:                                  </span>
+  src\pages\OrdenesCompraPage.tsx:2746:                                )}
+  src\pages\OrdenesCompraPage.tsx:2747:                              </span>
+  src\pages\OrdenesCompraPage.tsx:2748:                            </button>
+  src\pages\OrdenesCompraPage.tsx:2769:                            ) : (
+  src\pages\OrdenesCompraPage.tsx:2770:                              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-amber-800 dark:bg-amber-700/30 dark:text-amber-100">
+> src\pages\OrdenesCompraPage.tsx:2771:                                RUC pendiente
+  src\pages\OrdenesCompraPage.tsx:2772:                              </span>
+  src\pages\OrdenesCompraPage.tsx:2773:                            )}
+  src\pages\OrdenesCompraPage.tsx:2774:                          </div>
+  src\pages\OrdenesCompraPage.tsx:2775:                          <button
+  src\pages\OrdenesCompraPage.tsx:3130:                  rows={emitidaItems}
+  src\pages\OrdenesCompraPage.tsx:3131:                  setRows={setEmitidaItems}
+> src\pages\OrdenesCompraPage.tsx:3132:                  currencySymbol={selectedMonedaSymbol}
+  src\pages\OrdenesCompraPage.tsx:3133:                />
+  src\pages\OrdenesCompraPage.tsx:3134:              )}
+  src\pages\OrdenesCompraPage.tsx:3135:
+  src\pages\OrdenesCompraPage.tsx:3136:              <label className="space-y-2">
+  src\pages\OrdenesCompraPage.tsx:3218:          onSelectSerie={handleSelectOcItemSeries}
+  src\pages\OrdenesCompraPage.tsx:3219:          onSelectAllSeries={handleSelectAllOcItemSeries}
+> src\pages\OrdenesCompraPage.tsx:3220:          onAssociateProduct={openAssociateProductModal}
+  src\pages\OrdenesCompraPage.tsx:3221:          canGenerateRequirement={hasPermission("ordenes_compra.requerimientos")}
+  src\pages\OrdenesCompraPage.tsx:3222:          generatingRequirement={generatingRequirementId === selectedOc.id}
+  src\pages\OrdenesCompraPage.tsx:3223:          onGenerateRequirement={handleGenerateRequirement}
+  src\pages\OrdenesCompraPage.tsx:3224:          onUpdateFecha={handleUpdateFechaRecibida}
+  src\pages\OrdenesCompraPage.tsx:3789:                  </p>
+  src\pages\OrdenesCompraPage.tsx:3790:                  <p className="mt-1 font-bold text-slate-900 dark:text-slate-100">
+> src\pages\OrdenesCompraPage.tsx:3791:                    {formatMoney(oc.total, getOcCurrencySymbol(oc))}
+  src\pages\OrdenesCompraPage.tsx:3792:                  </p>
+  src\pages\OrdenesCompraPage.tsx:3793:                </div>
+  src\pages\OrdenesCompraPage.tsx:3794:                <div>
+  src\pages\OrdenesCompraPage.tsx:3795:                  <p className="text-xs font-semibold uppercase text-slate-400">
+  src\pages\OrdenesCompraPage.tsx:3814:                  }
+  src\pages\OrdenesCompraPage.tsx:3815:                  onClick={() => onEdit(oc)}
+> src\pages\OrdenesCompraPage.tsx:3816:                  icon={<Pencil size={17} />}
+  src\pages\OrdenesCompraPage.tsx:3817:                  disabled={!canEditOc(oc)}
+  src\pages\OrdenesCompraPage.tsx:3818:                />
+  src\pages\OrdenesCompraPage.tsx:3819:                <IconButton
+  src\pages\OrdenesCompraPage.tsx:3820:                  title={
+  src\pages\OrdenesCompraPage.tsx:3888:                  </td>
+  src\pages\OrdenesCompraPage.tsx:3889:                  <td className="px-5 py-4 font-semibold">
+> src\pages\OrdenesCompraPage.tsx:3890:                    {formatMoney(oc.total, getOcCurrencySymbol(oc))}
+  src\pages\OrdenesCompraPage.tsx:3891:                  </td>
+  src\pages\OrdenesCompraPage.tsx:3892:                  <td className="px-5 py-4">
+  src\pages\OrdenesCompraPage.tsx:3893:                    <DocumentStatus oc={oc} />
+  src\pages\OrdenesCompraPage.tsx:3894:                  </td>
+  src\pages\OrdenesCompraPage.tsx:3913:                        }
+  src\pages\OrdenesCompraPage.tsx:3914:                        onClick={() => onEdit(oc)}
+> src\pages\OrdenesCompraPage.tsx:3915:                        icon={<Pencil size={17} />}
+  src\pages\OrdenesCompraPage.tsx:3916:                        disabled={!canEditOc(oc)}
+  src\pages\OrdenesCompraPage.tsx:3917:                      />
+  src\pages\OrdenesCompraPage.tsx:3918:                      <IconButton
+  src\pages\OrdenesCompraPage.tsx:3919:                        title={
+  src\pages\OrdenesCompraPage.tsx:4313:            <th className="px-4 py-3">Cotizado</th>
+  src\pages\OrdenesCompraPage.tsx:4314:            <th className="px-4 py-3">Ya registrado</th>
+> src\pages\OrdenesCompraPage.tsx:4315:            <th className="px-4 py-3">Pendiente</th>
+  src\pages\OrdenesCompraPage.tsx:4316:            <th className="px-4 py-3">Cantidad recibida</th>
+  src\pages\OrdenesCompraPage.tsx:4317:          </tr>
+  src\pages\OrdenesCompraPage.tsx:4318:        </thead>
+  src\pages\OrdenesCompraPage.tsx:4319:        <tbody>
+  src\pages\OrdenesCompraPage.tsx:4346:              </td>
+  src\pages\OrdenesCompraPage.tsx:4347:              <td className="px-4 py-3 font-semibold text-amber-700 dark:text-amber-300">
+> src\pages\OrdenesCompraPage.tsx:4348:                {item.cantidad_pendiente}
+  src\pages\OrdenesCompraPage.tsx:4349:              </td>
+  src\pages\OrdenesCompraPage.tsx:4350:              <td className="px-4 py-3">
+  src\pages\OrdenesCompraPage.tsx:4351:                <input
+  src\pages\OrdenesCompraPage.tsx:4352:                  type="number"
+  src\pages\OrdenesCompraPage.tsx:4373:            <EmptyRow
+  src\pages\OrdenesCompraPage.tsx:4374:              colSpan={6}
+> src\pages\OrdenesCompraPage.tsx:4375:              message="No hay items pendientes para registrar en OC."
+  src\pages\OrdenesCompraPage.tsx:4376:            />
+  src\pages\OrdenesCompraPage.tsx:4377:          )}
+  src\pages\OrdenesCompraPage.tsx:4378:        </tbody>
+  src\pages\OrdenesCompraPage.tsx:4379:      </table>
+  src\pages\OrdenesCompraPage.tsx:4386:  rows,
+  src\pages\OrdenesCompraPage.tsx:4387:  setRows,
+> src\pages\OrdenesCompraPage.tsx:4388:  currencySymbol,
+  src\pages\OrdenesCompraPage.tsx:4389:}: {
+  src\pages\OrdenesCompraPage.tsx:4390:  rows: EmitidaDraftItem[];
+  src\pages\OrdenesCompraPage.tsx:4391:  setRows: React.Dispatch<React.SetStateAction<EmitidaDraftItem[]>>;
+> src\pages\OrdenesCompraPage.tsx:4392:  currencySymbol: string;
+  src\pages\OrdenesCompraPage.tsx:4393:}) {
+  src\pages\OrdenesCompraPage.tsx:4394:  return (
+  src\pages\OrdenesCompraPage.tsx:4395:    <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-slate-800">
+  src\pages\OrdenesCompraPage.tsx:4396:      <table className="w-full min-w-[840px] text-sm">
+  src\pages\OrdenesCompraPage.tsx:4471:                {formatMoney(
+  src\pages\OrdenesCompraPage.tsx:4472:                  item.seleccionado ? item.cantidad * item.precio_unitario : 0,
+> src\pages\OrdenesCompraPage.tsx:4473:                  currencySymbol,
+  src\pages\OrdenesCompraPage.tsx:4474:                )}
+  src\pages\OrdenesCompraPage.tsx:4475:              </td>
+  src\pages\OrdenesCompraPage.tsx:4476:            </tr>
+  src\pages\OrdenesCompraPage.tsx:4477:          ))}
+  src\pages\OrdenesCompraPage.tsx:4539:    <div className="space-y-1">
+  src\pages\OrdenesCompraPage.tsx:4540:      <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
+> src\pages\OrdenesCompraPage.tsx:4541:        <AlertTriangle size={13} /> Pendientes
+  src\pages\OrdenesCompraPage.tsx:4542:      </span>
+  src\pages\OrdenesCompraPage.tsx:4543:      {!!oc.documentos_faltantes?.length && (
+  src\pages\OrdenesCompraPage.tsx:4544:        <p className="max-w-[220px] text-xs text-slate-500">
+  src\pages\OrdenesCompraPage.tsx:4545:          {oc.documentos_faltantes.join(", ")}
+  src\pages\OrdenesCompraPage.tsx:4796:                value={formatMoney(
+  src\pages\OrdenesCompraPage.tsx:4797:                  (oc as OcEmitida).subtotal,
+> src\pages\OrdenesCompraPage.tsx:4798:                  getOcCurrencySymbol(oc),
+  src\pages\OrdenesCompraPage.tsx:4799:                )}
+  src\pages\OrdenesCompraPage.tsx:4800:              />
+  src\pages\OrdenesCompraPage.tsx:4801:              <InfoTile
+  src\pages\OrdenesCompraPage.tsx:4802:                icon={<FileText size={18} />}
+  src\pages\OrdenesCompraPage.tsx:4804:                value={formatMoney(
+  src\pages\OrdenesCompraPage.tsx:4805:                  (oc as OcEmitida).igv,
+> src\pages\OrdenesCompraPage.tsx:4806:                  getOcCurrencySymbol(oc),
+  src\pages\OrdenesCompraPage.tsx:4807:                )}
+  src\pages\OrdenesCompraPage.tsx:4808:              />
+  src\pages\OrdenesCompraPage.tsx:4809:              <InfoTile
+  src\pages\OrdenesCompraPage.tsx:4810:                icon={<FileText size={18} />}
+  src\pages\OrdenesCompraPage.tsx:4812:                value={formatMoney(
+  src\pages\OrdenesCompraPage.tsx:4813:                  (oc as OcEmitida).total,
+> src\pages\OrdenesCompraPage.tsx:4814:                  getOcCurrencySymbol(oc),
+  src\pages\OrdenesCompraPage.tsx:4815:                )}
+  src\pages\OrdenesCompraPage.tsx:4816:              />
+  src\pages\OrdenesCompraPage.tsx:4817:            </div>
+  src\pages\OrdenesCompraPage.tsx:4818:          )}
+  src\pages\OrdenesCompraPage.tsx:5080:                            {formatMoney(
+  src\pages\OrdenesCompraPage.tsx:5081:                              item.precio_unitario,
+> src\pages\OrdenesCompraPage.tsx:5082:                              getOcCurrencySymbol(oc),
+  src\pages\OrdenesCompraPage.tsx:5083:                            )}
+  src\pages\OrdenesCompraPage.tsx:5084:                          </td>
+  src\pages\OrdenesCompraPage.tsx:5085:                        ) : (
+  src\pages\OrdenesCompraPage.tsx:5086:                          <>
+  src\pages\OrdenesCompraPage.tsx:5088:                              {item.seleccionado === false ? "Fuera de la OC" : item.entregado || (item.stock_cubierto ?? item.comprado) ? (
+  src\pages\OrdenesCompraPage.tsx:5089:                                <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800">
+> src\pages\OrdenesCompraPage.tsx:5090:                                  <CheckCircle size={15} />{item.entregado ? "Entregado" : Number(item.cantidad_pendiente_preparacion) === 0 ? "En preparación" : 
+"Cubierto"}
+  src\pages\OrdenesCompraPage.tsx:5091:                                </span>
+  src\pages\OrdenesCompraPage.tsx:5092:                              ) : (
+  src\pages\OrdenesCompraPage.tsx:5093:                                <span className="inline-block rounded-lg bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+  src\pages\OrdenesCompraPage.tsx:5094:                                  {!hasProductoInterno ? "Sin vínculo interno" : Number(item.cantidad_preparable) > 0
+> src\pages\OrdenesCompraPage.tsx:5095:                                    ? "Parcial: " + item.cantidad_preparable + " de " + item.cantidad_pendiente_preparacion
+  src\pages\OrdenesCompraPage.tsx:5096:                                    : "Sin disponibilidad"}
+  src\pages\OrdenesCompraPage.tsx:5097:                                </span>
+  src\pages\OrdenesCompraPage.tsx:5098:                              )}
+  src\pages\OrdenesCompraPage.tsx:5099:                            </td>
+  src\pages\OrdenesCompraPage.tsx:5100:                            <td className="px-4 py-3">
+  src\pages\OrdenesCompraPage.tsx:5101:                              <span className={item.entregado ? "font-semibold text-emerald-700" : "text-slate-500"}>
+> src\pages\OrdenesCompraPage.tsx:5102:                                {item.entregado ? "Sí" : "Pendiente"}
+  src\pages\OrdenesCompraPage.tsx:5103:                              </span>
+  src\pages\OrdenesCompraPage.tsx:5104:                            </td>
+  src\pages\OrdenesCompraPage.tsx:5105:                          </>
+  src\pages\OrdenesCompraPage.tsx:5106:                        )}
+
+

@@ -1,0 +1,326 @@
+﻿
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\recepcion.ts
+LineNumber : 4
+Line       :   pendiente: number;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\recepcion.ts
+LineNumber : 8
+Line       : export function pendientesCompra(items: CompraItem[]) {
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\recepcion.ts
+LineNumber : 12
+Line       :     pendiente: Math.round((Number(item.cantidad) - Number(item.cantidad_recibida ?? 0)) * 100) / 100,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\recepcion.ts
+LineNumber : 13
+Line       :   })).filter((item) => item.estado !== "cancelado" && item.pendiente > 0);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\recepcion.ts
+LineNumber : 29
+Line       :     if (!Number.isFinite(cantidad) || cantidad < 0 || cantidad > item.pendiente ||
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\recepcion.ts
+LineNumber : 31
+Line       :       return `${item.descripcion}: indica una cantidad entre 0 y ${item.pendiente}, con hasta dos decimales.`;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 10
+Line       : import { leerSeries, pendientesCompra, validarRecepcion, type LineaRecepcion } from "./recepcion";
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 29
+Line       :     ? pendientesCompra(compra.items ?? [])
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 31
+Line       :         ...item, pendiente: Number(item.cantidad), recibido: Number(item.compra_item?.cantidad_recibida ?? 0),
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 34
+Line       :     Object.fromEntries(lineas.map((item) => [item.id, item.pendiente])));
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 137
+Line       :               <span>Usa 0 para dejar un producto pendiente.</span>
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 138
+Line       :               <button type="button" disabled={saving} onClick={() => setCantidades(Object.fromEntries(lineas.map((item) => [item.id, item.pendiente])))}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 139
+Line       :                 className="rounded-lg border border-blue-200 bg-white px-3 py-2 font-semibold">Recibí todo lo pendiente</button>
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 157
+Line       :                   {editable && <p className="mt-1 text-xs text-slate-500">Ya recibido: {item.recibido} · Pendiente: {item.pendiente}</p>}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 158
+Line       :                   {finanzas && fila?.costo_unitario_provisional != null && <p className="text-xs text-slate-500">Costo provisional: {fila.moneda?.simbolo} 
+             {Number(fila.costo_unitario_provisional).toFixed(2)}</p>}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 161
+Line       :                   <input type="number" min="0" max={item.pendiente} step={requeridas || conteo ? 1 : 0.01}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 206
+Line       :   moneda?: { simbolo?: string; codigo?: string } | null;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\RecepcionModal.tsx
+LineNumber : 262
+Line       :                   Costo unitario provisional · <strong>{item.moneda?.simbolo || item.moneda?.codigo} {Number(item.costo_unitario_provisional).toLocaleString("es-PE", { minimumFractionDigits: 
+             2, maximumFractionDigits: 2 })}</strong>
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\OrdenCompraDetail.tsx
+LineNumber : 13
+Line       : type EstadoOC = "PENDIENTE" | "APROBADA" | "RECHAZADA" | "ENVIADA" | "RECIBIDA";
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\OrdenCompraDetail.tsx
+LineNumber : 43
+Line       :       case "PENDIENTE":
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\OrdenCompraDetail.tsx
+LineNumber : 46
+Line       :             <Clock size={14} /> Pendiente
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 15
+Line       : import { pendientesCompra } from "../components/compras/recepcion";
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 42
+Line       :   const [modalOpen, setModalOpen] = useState(false);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 89
+Line       :     if (!modalOpen) return;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 99
+Line       :       setModalError(err?.response?.data?.message || "No se pudieron cargar las compras pendientes de recepción.");
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 106
+Line       :     if (!modalOpen) return;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 109
+Line       :   }, [modalOpen, compraSearch]);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 124
+Line       :     setModalOpen(false);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 133
+Line       :     const pendientes = pendientesCompra(compra.items ?? []);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 134
+Line       :     if (!pendientes.length) {
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 135
+Line       :       setModalError("Esta compra ya no tiene productos pendientes de recepción.");
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 142
+Line       :         items: pendientes.map((item) => ({
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 146
+Line       :           cantidad: item.pendiente,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 189
+Line       :             <button onClick={() => { setModalOpen(true); setCompra(null); }} className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white">
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 262
+Line       :       {modalOpen && (
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 298
+Line       :                       No hay compras confirmadas pendientes de recepcion.
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 323
+Line       :                             {puedeVerFinanzas && <span>{money(row.total_estimado, row.moneda?.simbolo || "S/")}</span>}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 337
+Line       :                     Selecciona una compra para ver sus saldos pendientes.
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 344
+Line       :                       {puedeVerFinanzas && <p className="mt-1 text-xs text-slate-500">Total estimado: {money(compra.total_estimado, compra.moneda?.simbolo || "S/")}</p>}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 348
+Line       :                         const pendiente = Math.max(Number(item.cantidad || 0) - Number(item.cantidad_recibida || 0), 0);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 354
+Line       :                                 Pendiente: {pendiente}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 358
+Line       :                               Costo provisional: {money(item.costo_unitario_estimado, compra.moneda?.simbolo || "S/")}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\pages\RecepcionesCompra.tsx
+LineNumber : 366
+Line       :                       Crear borrador con saldos pendientes
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 4
+Line       :   | "pendiente"
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 10
+Line       : export type OcEmitidaEstado = "emitida" | "pendiente" | "en_proceso" | "atendido";
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 22
+Line       :     documentos_pendientes?: number;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 36
+Line       :   cantidad_pendiente?: number | string;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 60
+Line       :     moneda?: string | {
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 70
+Line       : export interface MonedaOc {
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 156
+Line       :   cantidad_pendiente_preparacion?: number;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 248
+Line       :   moneda?: string | null;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 293
+Line       :   moneda?: string;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 424
+Line       :     cantidad_pendiente: item?.cantidad_pendiente ?? source?.cantidad_pendiente,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 507
+Line       : const appendArrayFields = (
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 514
+Line       :       formData.append(`${key}[${index}][${field}]`, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 558
+Line       :     formData.append("cotizacion_id", String(payload.cotizacion_id));
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 559
+Line       :     formData.append("fecha_recepcion", payload.fecha_recepcion);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 560
+Line       :     if (payload.observaciones) formData.append("observaciones", payload.observaciones);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 561
+Line       :     appendArrayFields(formData, "items", payload.items);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 563
+Line       :       formData.append("orden_compra_cliente", payload.orden_compra_cliente);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 566
+Line       :       formData.append("guia_emision", payload.guia_emision);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 569
+Line       :       formData.append("factura", payload.factura);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 630
+Line       :     formData.append("orden_compra_cliente", files.orden_compra_cliente);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 633
+Line       :     formData.append("guia_emision", files.guia_emision);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 636
+Line       :     formData.append("factura", files.factura);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 639
+Line       :     formData.append("documentos_adicionales[]", file);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 738
+Line       : export async function getMonedasOc() {
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 739
+Line       :   const response = await api.get("/monedas");
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 746
+Line       :   return data.map((moneda: any) => ({
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 747
+Line       :     id: moneda.id,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 748
+Line       :     codigo: String(moneda.codigo || moneda.code || "").toUpperCase(),
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 749
+Line       :     simbolo: moneda.simbolo || moneda.symbol || null,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 750
+Line       :   })).filter((moneda: MonedaOc) => moneda.codigo);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 768
+Line       :   document.body.appendChild(link);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 792
+Line       :   if (files.factura) formData.append("factura", files.factura);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 793
+Line       :   if (files.comprobante_pago) formData.append("comprobante_pago", files.comprobante_pago);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\ordenCompra.service.ts
+LineNumber : 795
+Line       :     formData.append("documentos_adicionales[]", file);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\requerimientoCompra.service.ts
+LineNumber : 11
+Line       :   | "pendiente"
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\requerimientoCompra.service.ts
+LineNumber : 53
+Line       :     moneda_id?: number | null;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\services\requerimientoCompra.service.ts
+LineNumber : 61
+Line       :       moneda_id?: number | null;
+
+
+

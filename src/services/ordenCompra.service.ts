@@ -100,6 +100,12 @@ export interface OcRecibida {
     cliente_nombre?: string;
     titulo?: string;
     total?: number | string;
+    moneda_id?: number | string | null;
+    moneda?: string | {
+      id?: number | string;
+      codigo?: string | null;
+      simbolo?: string | null;
+    } | null;
     estado_cotizacion_id?: number | string;
     estado_cotizacion?: {
       id?: number | string;
