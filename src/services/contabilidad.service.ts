@@ -14,6 +14,7 @@ export interface Pagination<T> {
 }
 
 export interface Comprobante {
+  conversion_pen?: { fecha_registro: string; fecha: string | null; fuente: string; venta: string; total_pen: string } | null;
   id: number;
   tipo_operacion: "compra" | "venta" | "gasto";
   categoria_gasto?: string | null;
@@ -146,7 +147,7 @@ export async function getComprobantes(filters: Record<string, any> = {}) {
     },
   });
 
-  return normalizePagination<Comprobante>(response.data);
+  return { ...normalizePagination<Comprobante>(response.data), monedas: (response.data.monedas ?? []) as { id: number; codigo: string }[] };
 }
 
 export async function getComprobante(id: number | string) {

@@ -13,12 +13,23 @@ import {
   Loader2,
 } from "lucide-react";
 
-import { getClientes, createCliente, updateCliente, deleteCliente, type Cliente } from "../services/cliente.service";
+import {
+  getClientes,
+  createCliente,
+  updateCliente,
+  deleteCliente,
+  type Cliente,
+} from "../services/cliente.service";
 import { ProcessHelpButton } from "../components/capacitacion/ProcessHelpButton";
 import { useNotifications } from "../NotificationContext";
 import { getPaginationItems } from "../utils/pagination";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import PageSizeSelect from "../components/ui/PageSizeSelect";
+import { getMonedas, type Moneda } from "../services/moneda.service";
+import {
+  getTiposClientes,
+  type TipoCliente,
+} from "../services/tipoCliente.service";
 
 // Formulario vacío tipado según la API
 interface ClienteForm {
@@ -26,35 +37,22 @@ interface ClienteForm {
   ruc: string;
   correo: string;
   telefono: string;
-  estado: 'activo' | 'inactivo';
-  forma_pago: 'AL CONTADO' | 'CRÉDITO 15 DÍAS' | 'CRÉDITO 30 DÍAS';
+  estado: "activo" | "inactivo";
+  forma_pago: "AL CONTADO" | "CRÉDITO 15 DÍAS" | "CRÉDITO 30 DÍAS";
   tipo_cliente_id?: number;
   moneda_id?: number;
 }
 
 const FORM_VACIO: ClienteForm = {
-  nombre: '',
-  ruc: '',
-  correo: '',
-  telefono: '',
-  estado: 'activo',
-  forma_pago: 'CRÉDITO 30 DÍAS',
-  tipo_cliente_id: 1,
-  moneda_id: 1,
+  nombre: "",
+  ruc: "",
+  correo: "",
+  telefono: "",
+  estado: "activo",
+  forma_pago: "CRÉDITO 30 DÍAS",
+  tipo_cliente_id: undefined,
+  moneda_id: undefined, // Se asignará la moneda predeterminada al abrir el modal
 };
-
-const tipoClienteOptions = [
-  { id: 1, label: "Prospecto" },
-  { id: 2, label: "Activo" },
-  { id: 3, label: "Suspendido" },
-  { id: 4, label: "Inactivo" },
-];
-
-const monedaOptions = [
-  { id: 1, label: "PEN" },
-  { id: 2, label: "USD" },
-  { id: 3, label: "EUR" },
-];
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -66,6 +64,24 @@ export default function Clientes() {
   const canDeleteCliente = hasPermission("clientes.eliminar");
 
   const [clientesData, setClientesData] = useState<Cliente[]>([]);
+  const [monedaOptions, setMonedaOptions] = useState<Moneda[]>([]);
+  const [loadingMonedas, setLoadingMonedas] = useState(true);
+  const [errorMonedas, setErrorMonedas] = useState("");
+
+  const monedaPenId = monedaOptions.find(
+    (moneda) => moneda.codigo === "PEN",
+  )?.id;
+  const [tipoClienteOptions, setTipoClienteOptions] = useState<TipoCliente[]>(
+    [],
+  );
+
+  const [loadingTiposClientes, setLoadingTiposClientes] = useState(true);
+
+  const [errorTiposClientes, setErrorTiposClientes] = useState("");
+
+  const tipoProspectoId = tipoClienteOptions.find(
+    (tipo) => tipo.nombre.trim().toLowerCase() === "prospecto",
+  )?.id;
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalClientes, setTotalClientes] = useState(0);
@@ -75,43 +91,136 @@ export default function Clientes() {
   const [saving, setSaving] = useState(false);
   const [openModal, setOpenModal] = useState(false);
   const [modoEdicion, setModoEdicion] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterEstado, setFilterEstado] = useState<"todos" | "activo" | "inactivo">("todos");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterEstado, setFilterEstado] = useState<
+    "todos" | "activo" | "inactivo"
+  >("todos");
   const [filterTipoCliente, setFilterTipoCliente] = useState("todos");
   const [filterFormaPago, setFilterFormaPago] = useState("todos");
   const debouncedSearchTerm = useDebouncedValue(searchTerm, 350);
 
-
-  const [clienteSeleccionado, setClienteSeleccionado] = useState<Partial<Cliente>>({
+  const [clienteSeleccionado, setClienteSeleccionado] = useState<
+    Partial<Cliente>
+  >({
     nombre: "",
     ruc: "",
     correo: "",
     telefono: "",
     estado: "activo",
-    tipo_cliente_id: 1,
-    moneda_id: 1,
-    forma_pago: 'CRÉDITO 30 DÍAS',
+    tipo_cliente_id: undefined,
+    moneda_id: undefined, // Se asignará la moneda predeterminada al abrir el modal
+    forma_pago: "CRÉDITO 30 DÍAS",
   });
 
-  const [clienteAEliminar, setClienteAEliminar] = useState<Cliente | null>(null);
+  const monedaValida = monedaOptions.some(
+    (moneda) => moneda.id === Number(clienteSeleccionado.moneda_id),
+  );
+
+  const tipoClienteValido = tipoClienteOptions.some(
+    (tipo) => tipo.id === Number(clienteSeleccionado.tipo_cliente_id),
+  );
+
+  const [clienteAEliminar, setClienteAEliminar] = useState<Cliente | null>(
+    null,
+  );
   const correoActual = String(clienteSeleccionado.correo || "").trim();
   const nombreActual = String(clienteSeleccionado.nombre || "").trim();
 
   // Filtrar clientes por búsqueda
   const currentItems = clientesData.filter((cliente) => {
-    const matchesEstado = filterEstado === "todos" || cliente.estado === filterEstado;
+    const matchesEstado =
+      filterEstado === "todos" || cliente.estado === filterEstado;
     const tipoId = Number(
       cliente.tipo_cliente_id ??
-      (cliente as any).tipoClienteId ??
-      (cliente as any).tipo_cliente?.id
+        (cliente as any).tipoClienteId ??
+        (cliente as any).tipo_cliente?.id,
     );
-    const matchesTipo = filterTipoCliente === "todos" || tipoId === Number(filterTipoCliente);
-    const matchesFormaPago = filterFormaPago === "todos" || (cliente.forma_pago || "CRÉDITO 30 DÍAS") === filterFormaPago;
+    const matchesTipo =
+      filterTipoCliente === "todos" || tipoId === Number(filterTipoCliente);
+    const matchesFormaPago =
+      filterFormaPago === "todos" ||
+      (cliente.forma_pago || "CRÉDITO 30 DÍAS") === filterFormaPago;
 
     return matchesEstado && matchesTipo && matchesFormaPago;
   });
 
+  // Cargar catálogo de monedas desde el backend
+  useEffect(() => {
+    let cancelled = false;
 
+    const fetchMonedas = async () => {
+      try {
+        setLoadingMonedas(true);
+        setErrorMonedas("");
+
+        const response = await getMonedas();
+
+        if (cancelled) return;
+
+        setMonedaOptions(response);
+
+        if (response.length === 0) {
+          setErrorMonedas("No hay monedas registradas.");
+        }
+      } catch (error) {
+        if (cancelled) return;
+
+        console.error("Error al cargar monedas:", error);
+        setErrorMonedas("No se pudo cargar el catálogo de monedas.");
+      } finally {
+        if (!cancelled) {
+          setLoadingMonedas(false);
+        }
+      }
+    };
+
+    fetchMonedas();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Cargar catálogo de tipos de clientes
+  useEffect(() => {
+    let cancelled = false;
+
+    const fetchTiposClientes = async () => {
+      try {
+        setLoadingTiposClientes(true);
+        setErrorTiposClientes("");
+
+        const response = await getTiposClientes();
+
+        if (cancelled) return;
+
+        if (!Array.isArray(response) || response.length === 0) {
+          setErrorTiposClientes("No hay tipos de clientes disponibles.");
+          return;
+        }
+
+        setTipoClienteOptions(response);
+      } catch (error) {
+        if (cancelled) return;
+
+        console.error("Error al cargar tipos de clientes:", error);
+
+        setErrorTiposClientes(
+          "No se pudo cargar el catálogo de tipos de clientes.",
+        );
+      } finally {
+        if (!cancelled) {
+          setLoadingTiposClientes(false);
+        }
+      }
+    };
+
+    fetchTiposClientes();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -124,7 +233,10 @@ export default function Clientes() {
           search: debouncedSearchTerm,
           perPage,
           estado: filterEstado === "todos" ? undefined : filterEstado,
-          tipoClienteId: filterTipoCliente === "todos" ? undefined : Number(filterTipoCliente),
+          tipoClienteId:
+            filterTipoCliente === "todos"
+              ? undefined
+              : Number(filterTipoCliente),
           formaPago: filterFormaPago === "todos" ? undefined : filterFormaPago,
         });
 
@@ -150,33 +262,44 @@ export default function Clientes() {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, debouncedSearchTerm, filterEstado, filterTipoCliente, filterFormaPago, perPage]);
+  }, [
+    currentPage,
+    debouncedSearchTerm,
+    filterEstado,
+    filterTipoCliente,
+    filterFormaPago,
+    perPage,
+  ]);
 
   const handleNuevo = () => {
-    if(!canCreateCliente) return;
+    if (!canCreateCliente) return;
+
     setClienteSeleccionado({
       ...FORM_VACIO,
-      tipo_cliente_id: 1,
-      moneda_id: 1,
+      tipo_cliente_id: tipoProspectoId,
+      moneda_id: monedaPenId,
     });
+
     setModoEdicion(false);
     setOpenModal(true);
   };
 
   const handleEditar = (cliente: Cliente) => {
-    if(!canEditCliente) return;
+    if (!canEditCliente) return;
     setClienteSeleccionado(cliente);
     setModoEdicion(true);
     setOpenModal(true);
   };
 
   const confirmarEliminar = async () => {
-    if(!canDeleteCliente || !clienteAEliminar) return;
+    if (!canDeleteCliente || !clienteAEliminar) return;
 
     try {
       setSaving(true);
       await deleteCliente(clienteAEliminar.id);
-      setClientesData((prev) => prev.filter((c) => c.id !== clienteAEliminar.id));
+      setClientesData((prev) =>
+        prev.filter((c) => c.id !== clienteAEliminar.id),
+      );
       addNotification({
         title: "Cliente eliminado",
         description: `Cliente ${clienteAEliminar.nombre} eliminado correctamente.`,
@@ -201,9 +324,10 @@ export default function Clientes() {
 
   const getClientSaveErrorText = (error: any): string => {
     const data = error?.response?.data;
-    const validationMessages = data?.errors && typeof data.errors === "object"
-      ? Object.values(data.errors).flat().filter(Boolean).join(" ")
-      : "";
+    const validationMessages =
+      data?.errors && typeof data.errors === "object"
+        ? Object.values(data.errors).flat().filter(Boolean).join(" ")
+        : "";
 
     return [
       typeof data === "string" ? data : "",
@@ -211,7 +335,10 @@ export default function Clientes() {
       validationMessages,
       error?.message,
     ]
-      .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+      .filter(
+        (value): value is string =>
+          typeof value === "string" && value.trim().length > 0,
+      )
       .join(" ")
       .toLowerCase();
   };
@@ -220,9 +347,15 @@ export default function Clientes() {
     const status = Number(error?.response?.status);
     const text = getClientSaveErrorText(error);
 
-    return status === 409
-      || /duplicate|duplicad|already exists|unique constraint|integrity constraint|ya existe|ya esta registrado|ya está registrado/.test(text)
-      || (status === 422 && /(nombre|ruc|dni|cliente)/.test(text) && /(unique|taken|existe|registr|duplic)/.test(text));
+    return (
+      status === 409 ||
+      /duplicate|duplicad|already exists|unique constraint|integrity constraint|ya existe|ya esta registrado|ya está registrado/.test(
+        text,
+      ) ||
+      (status === 422 &&
+        /(nombre|ruc|dni|cliente)/.test(text) &&
+        /(unique|taken|existe|registr|duplic)/.test(text))
+    );
   };
 
   const getExistingClientName = (error: any, fallback: string): string => {
@@ -235,22 +368,47 @@ export default function Clientes() {
       data?.nombre,
     ];
 
-    return possibleNames.find((value) => typeof value === "string" && value.trim())?.trim() || fallback;
+    return (
+      possibleNames
+        .find((value) => typeof value === "string" && value.trim())
+        ?.trim() || fallback
+    );
   };
 
   const handleGuardar = async () => {
-    if(modoEdicion && !canEditCliente) return;
-    if(!modoEdicion && !canCreateCliente) return;
+    if (modoEdicion && !canEditCliente) return;
+    if (!modoEdicion && !canCreateCliente) return;
     const nombre = String(clienteSeleccionado.nombre || "").trim();
     const correo = String(clienteSeleccionado.correo || "").trim();
     const telefono = String(clienteSeleccionado.telefono || "").trim();
 
     if (!nombre) return;
 
+    if (loadingMonedas || errorMonedas || !monedaValida) {
+      showToast({
+        title: "Moneda inválida",
+        description: "Selecciona una moneda válida antes de continuar.",
+        type: "warning",
+      });
+
+      return;
+    }
+
+    if (loadingTiposClientes || errorTiposClientes || !tipoClienteValido) {
+      showToast({
+        title: "Tipo de cliente inválido",
+        description: "Selecciona un tipo de cliente válido.",
+        type: "warning",
+      });
+
+      return;
+    }
+
     if (correo && !EMAIL_REGEX.test(correo)) {
       addNotification({
         title: "Correo inválido",
-        description: "Ingresa un correo válido, por ejemplo cliente@empresa.com.",
+        description:
+          "Ingresa un correo válido, por ejemplo cliente@empresa.com.",
         type: "warning",
         icon: "MessageCircle",
         route: "/clientes",
@@ -264,9 +422,9 @@ export default function Clientes() {
       correo: correo || null,
       telefono: telefono || null,
       estado: clienteSeleccionado.estado || "activo",
-      tipo_cliente_id: clienteSeleccionado.tipo_cliente_id || 1,
-      moneda_id: clienteSeleccionado.moneda_id || 1,
-      forma_pago: clienteSeleccionado.forma_pago || 'CRÉDITO 30 DÍAS',
+      tipo_cliente_id: Number(clienteSeleccionado.tipo_cliente_id),
+      moneda_id: Number(clienteSeleccionado.moneda_id),
+      forma_pago: clienteSeleccionado.forma_pago || "CRÉDITO 30 DÍAS",
     };
 
     try {
@@ -274,7 +432,9 @@ export default function Clientes() {
 
       if (modoEdicion && clienteSeleccionado.id) {
         const updated = await updateCliente(clienteSeleccionado.id, payload);
-        setClientesData((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+        setClientesData((prev) =>
+          prev.map((c) => (c.id === updated.id ? updated : c)),
+        );
         addNotification({
           title: "Cliente actualizado",
           description: `El cliente ${updated.nombre} se actualizó correctamente.`,
@@ -309,8 +469,12 @@ export default function Clientes() {
       }
 
       addNotification({
-        title: modoEdicion ? "Error al actualizar cliente" : "Error al crear cliente",
-        description: error?.response?.data?.message || "Hubo un problema al guardar los datos. Intenta nuevamente.",
+        title: modoEdicion
+          ? "Error al actualizar cliente"
+          : "Error al crear cliente",
+        description:
+          error?.response?.data?.message ||
+          "Hubo un problema al guardar los datos. Intenta nuevamente.",
         type: "warning",
         icon: "MessageCircle",
         route: "/clientes",
@@ -321,9 +485,9 @@ export default function Clientes() {
   };
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-  setSearchTerm(e.target.value);
-  setCurrentPage(1);
-};
+    setSearchTerm(e.target.value);
+    setCurrentPage(1);
+  };
 
   const handleEstadoFilterChange = (value: "todos" | "activo" | "inactivo") => {
     setFilterEstado(value);
@@ -340,24 +504,26 @@ export default function Clientes() {
     setCurrentPage(1);
   };
 
-  const handleInputChange = (field: keyof Partial<Cliente>, value: string | number) => {
-    setClienteSeleccionado(prev => ({
+  const handleInputChange = (
+    field: keyof Partial<Cliente>,
+    value: string | number,
+  ) => {
+    setClienteSeleccionado((prev) => ({
       ...prev,
-      [field]: value
+      [field]: value,
     }));
   };
 
   const getTipoClienteLabel = (cliente: Cliente) => {
     const tipoId = Number(
       cliente.tipo_cliente_id ??
-      (cliente as any).tipoClienteId ??
-      (cliente as any).tipo_cliente?.id
+        (cliente as any).tipoClienteId ??
+        (cliente as any).tipo_cliente?.id,
     );
 
     return (
       (cliente as any).tipo_cliente?.nombre ||
-      (cliente as any).tipo_cliente?.label ||
-      tipoClienteOptions.find((tipo) => tipo.id === tipoId)?.label ||
+      tipoClienteOptions.find((tipo) => tipo.id === tipoId)?.nombre ||
       "-"
     );
   };
@@ -365,15 +531,13 @@ export default function Clientes() {
   const getMonedaLabel = (cliente: Cliente) => {
     const monedaId = Number(
       cliente.moneda_id ??
-      (cliente as any).monedaId ??
-      (cliente as any).moneda?.id
+        (cliente as any).monedaId ??
+        (cliente as any).moneda?.id,
     );
 
     return (
       (cliente as any).moneda?.codigo ||
-      (cliente as any).moneda?.nombre ||
-      (cliente as any).moneda?.label ||
-      monedaOptions.find((moneda) => moneda.id === monedaId)?.label ||
+      monedaOptions.find((moneda) => moneda.id === monedaId)?.codigo ||
       "-"
     );
   };
@@ -383,7 +547,9 @@ export default function Clientes() {
       {/* Header */}
       <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-sm lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-700">Gestion comercial</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-blue-700">
+            Gestion comercial
+          </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
             Clientes
           </h1>
@@ -394,16 +560,17 @@ export default function Clientes() {
 
         <div className="flex flex-wrap items-center gap-2">
           <ProcessHelpButton processKey="clientes.consultar" />
-        {canCreateCliente && (
-        <button
-          onClick={handleNuevo}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white shadow-sm transition hover:bg-blue-800 sm:w-auto sm:gap-2 sm:px-4"
-          title="Nuevo Cliente"
-        >
-          <Plus size={20} />
-          <span className="hidden sm:inline">Nuevo Cliente</span>
-        </button>
-        )}
+          {canCreateCliente && (
+            <button
+              onClick={handleNuevo}
+              disabled={loadingMonedas || loadingTiposClientes}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-700 text-white shadow-sm transition hover:bg-blue-800 sm:w-auto sm:gap-2 sm:px-4"
+              title="Nuevo Cliente"
+            >
+              <Plus size={20} />
+              <span className="hidden sm:inline">Nuevo Cliente</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -414,54 +581,63 @@ export default function Clientes() {
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">
               Buscar
             </label>
-        <div className="flex h-10 items-center gap-3 rounded-lg border border-slate-300 bg-slate-50 px-3 transition focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
-          <Search size={18} className="text-gray-500 flex-shrink-0" />
-          <input
-            type="text"
-            placeholder="Buscar cliente por nombre, email o teléfono..."
-            value={searchTerm}
-            onChange={handleSearch}
-            className="w-full bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400"
-          />
-        </div>
+            <div className="flex h-10 items-center gap-3 rounded-lg border border-slate-300 bg-slate-50 px-3 transition focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
+              <Search size={18} className="text-gray-500 flex-shrink-0" />
+              <input
+                type="text"
+                placeholder="Buscar cliente por nombre, email o teléfono..."
+                value={searchTerm}
+                onChange={handleSearch}
+                className="w-full bg-transparent text-sm text-gray-800 outline-none placeholder:text-gray-400"
+              />
+            </div>
           </div>
 
-        <>
-          <select
-            value={filterEstado}
-            onChange={(event) => handleEstadoFilterChange(event.target.value as "todos" | "activo" | "inactivo")}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-medium text-gray-700 outline-none transition hover:border-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
-          >
-            <option value="todos">Todos los estados</option>
-            <option value="activo">Activo</option>
-            <option value="inactivo">Inactivo</option>
-          </select>
+          <>
+            <select
+              value={filterEstado}
+              onChange={(event) =>
+                handleEstadoFilterChange(
+                  event.target.value as "todos" | "activo" | "inactivo",
+                )
+              }
+              className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-medium text-gray-700 outline-none transition hover:border-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
+            >
+              <option value="todos">Todos los estados</option>
+              <option value="activo">Activo</option>
+              <option value="inactivo">Inactivo</option>
+            </select>
 
-          <select
-            value={filterTipoCliente}
-            onChange={(event) => handleTipoClienteFilterChange(event.target.value)}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-medium text-gray-700 outline-none transition hover:border-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
-          >
-            <option value="todos">Todos los tipos</option>
-            {tipoClienteOptions.map((tipo) => (
-              <option key={tipo.id} value={tipo.id}>
-                {tipo.label}
-              </option>
-            ))}
-          </select>
+            <select
+              value={filterTipoCliente}
+              disabled={loadingTiposClientes || !!errorTiposClientes}
+              onChange={(event) =>
+                handleTipoClienteFilterChange(event.target.value)
+              }
+              className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-medium text-gray-700 outline-none transition hover:border-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
+            >
+              <option value="todos">Todos los tipos</option>
+              {tipoClienteOptions.map((tipo) => (
+                <option key={tipo.id} value={tipo.id}>
+                  {tipo.nombre}
+                </option>
+              ))}
+            </select>
 
-          <select
-            value={filterFormaPago}
-            onChange={(event) => handleFormaPagoFilterChange(event.target.value)}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-medium text-gray-700 outline-none transition hover:border-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
-          >
-            <option value="todos">Todas las formas de pago</option>
-            <option value="AL CONTADO">Al contado</option>
-            <option value="CRÉDITO 15 DÍAS">Crédito 15 días</option>
-            <option value="CRÉDITO 30 DÍAS">Crédito 30 días</option>
-          </select>
-        </>
-      </div>
+            <select
+              value={filterFormaPago}
+              onChange={(event) =>
+                handleFormaPagoFilterChange(event.target.value)
+              }
+              className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm font-medium text-gray-700 outline-none transition hover:border-slate-400 focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-100"
+            >
+              <option value="todos">Todas las formas de pago</option>
+              <option value="AL CONTADO">Al contado</option>
+              <option value="CRÉDITO 15 DÍAS">Crédito 15 días</option>
+              <option value="CRÉDITO 30 DÍAS">Crédito 30 días</option>
+            </select>
+          </>
+        </div>
       </div>
 
       {/* Tabla */}
@@ -474,17 +650,25 @@ export default function Clientes() {
         ) : currentItems.length > 0 ? (
           <div className="grid gap-3 p-4 lg:hidden">
             {currentItems.map((cliente) => (
-              <div key={cliente.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md">
+              <div
+                key={cliente.id}
+                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-200 hover:shadow-md"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="truncate font-bold text-gray-900">{cliente.nombre}</h3>
-                    <p className="mt-1 text-sm text-gray-500">RUC o DNI {cliente.ruc || "-"}</p>
+                    <h3 className="truncate font-bold text-gray-900">
+                      {cliente.nombre}
+                    </h3>
+                    <p className="mt-1 text-sm text-gray-500">
+                      RUC o DNI {cliente.ruc || "-"}
+                    </p>
                   </div>
                   <span
-                    className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${cliente.estado === "activo"
+                    className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                      cliente.estado === "activo"
                         ? "border-green-200 bg-green-100 text-green-700"
                         : "border-red-200 bg-red-100 text-red-700"
-                      }`}
+                    }`}
                   >
                     {cliente.estado}
                   </span>
@@ -501,209 +685,254 @@ export default function Clientes() {
                   </div>
                   <div className="grid grid-cols-3 gap-3 pt-1 text-xs">
                     <div>
-                      <p className="font-semibold uppercase text-gray-400">Tipo</p>
-                      <p className="mt-1 font-medium text-gray-700">{getTipoClienteLabel(cliente)}</p>
+                      <p className="font-semibold uppercase text-gray-400">
+                        Tipo
+                      </p>
+                      <p className="mt-1 font-medium text-gray-700">
+                        {getTipoClienteLabel(cliente)}
+                      </p>
                     </div>
                     <div>
-                      <p className="font-semibold uppercase text-gray-400">Moneda</p>
-                      <p className="mt-1 font-medium text-gray-700">{getMonedaLabel(cliente)}</p>
+                      <p className="font-semibold uppercase text-gray-400">
+                        Moneda
+                      </p>
+                      <p className="mt-1 font-medium text-gray-700">
+                        {getMonedaLabel(cliente)}
+                      </p>
                     </div>
                     <div>
-                      <p className="font-semibold uppercase text-gray-400">Forma de pago</p>
-                      <p className="mt-1 font-medium text-blue-700">{cliente.forma_pago || "CRÉDITO 30 DÍAS"}</p>
+                      <p className="font-semibold uppercase text-gray-400">
+                        Forma de pago
+                      </p>
+                      <p className="mt-1 font-medium text-blue-700">
+                        {cliente.forma_pago || "CRÉDITO 30 DÍAS"}
+                      </p>
                     </div>
                   </div>
                 </div>
 
                 {(canEditCliente || canDeleteCliente) && (
-                <div className="mt-4 grid grid-cols-2 gap-2 border-t border-gray-100 pt-3">
-                  {canEditCliente && (
-                  <button
-                    onClick={() => handleEditar(cliente)}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-100 text-sm font-semibold text-blue-700 hover:bg-blue-200"
-                  >
-                    <Pencil size={16} />
-                    Editar
-                  </button>
-                  )}
+                  <div className="mt-4 grid grid-cols-2 gap-2 border-t border-gray-100 pt-3">
+                    {canEditCliente && (
+                      <button
+                        onClick={() => handleEditar(cliente)}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-blue-100 text-sm font-semibold text-blue-700 hover:bg-blue-200"
+                      >
+                        <Pencil size={16} />
+                        Editar
+                      </button>
+                    )}
 
-                  {canDeleteCliente && (
-                  <button
-                    onClick={() => setClienteAEliminar(cliente)}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-red-100 text-sm font-semibold text-red-700 hover:bg-red-200"
-                  >
-                    <Trash2 size={16} />
-                    Eliminar
-                  </button>
-                  )}
-                </div>
+                    {canDeleteCliente && (
+                      <button
+                        onClick={() => setClienteAEliminar(cliente)}
+                        className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-red-100 text-sm font-semibold text-red-700 hover:bg-red-200"
+                      >
+                        <Trash2 size={16} />
+                        Eliminar
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             ))}
           </div>
         ) : (
           <div className="px-6 py-12 text-center text-gray-500 lg:hidden">
-            {searchTerm || filterEstado !== "todos" || filterTipoCliente !== "todos" || filterFormaPago !== "todos" ? "No se encontraron clientes" : "No hay clientes"}
+            {searchTerm ||
+            filterEstado !== "todos" ||
+            filterTipoCliente !== "todos" ||
+            filterFormaPago !== "todos"
+              ? "No se encontraron clientes"
+              : "No hay clientes"}
           </div>
         )}
 
         <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full min-w-[1060px] table-fixed">
-          <colgroup>
-            <col className="w-[16%]" />
-            <col className="w-[10%]" />
-            <col className="w-[18%]" />
-            <col className="w-[10%]" />
-            <col className="w-[9%]" />
-            <col className="w-[11%]" />
-            <col className="w-[9%]" />
-            <col className="w-[14%]" />
-            <col className="w-[118px]" />
-          </colgroup>
-          <thead className="border-b border-slate-200 bg-slate-50">
-            <tr>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
-                Empresa
-              </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
-                RUC / DNI
-              </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
-                Correo
-              </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
-                Teléfono
-              </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
-                Estado
-              </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
-                Tipo cliente
-              </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
-                Moneda
-              </th>
-              <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
-                Forma de pago
-              </th>
-              <th className="sticky right-0 z-10 bg-gray-50 text-center px-4 py-4 text-sm font-semibold text-gray-600 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
-                Acciones
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {loading ? (
+          <table className="w-full min-w-[1060px] table-fixed">
+            <colgroup>
+              <col className="w-[16%]" />
+              <col className="w-[10%]" />
+              <col className="w-[18%]" />
+              <col className="w-[10%]" />
+              <col className="w-[9%]" />
+              <col className="w-[11%]" />
+              <col className="w-[9%]" />
+              <col className="w-[14%]" />
+              <col className="w-[118px]" />
+            </colgroup>
+            <thead className="border-b border-slate-200 bg-slate-50">
               <tr>
-                <td colSpan={9} className="px-6 py-12 text-center text-gray-500">
-                  <div className="flex items-center justify-center gap-3">
-                    <Loader2 className="animate-spin" size={18} />
-                    Cargando clientes...
-                  </div>
-                </td>
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  Empresa
+                </th>
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  RUC / DNI
+                </th>
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  Correo
+                </th>
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  Teléfono
+                </th>
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  Estado
+                </th>
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  Tipo cliente
+                </th>
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  Moneda
+                </th>
+                <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600">
+                  Forma de pago
+                </th>
+                <th className="sticky right-0 z-10 bg-gray-50 text-center px-4 py-4 text-sm font-semibold text-gray-600 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
+                  Acciones
+                </th>
               </tr>
-            ) : currentItems.length > 0 ? (
-              currentItems.map((cliente) => (
-                <tr
-                  key={cliente.id}
-                  className="border-b border-slate-100 transition hover:bg-blue-50/40"
-                >
-                  <td className="px-6 py-5">
-                    <div>
-                      <h3 className="truncate font-semibold text-gray-800" title={cliente.nombre}>
-                        {cliente.nombre}
-                      </h3>
-                    </div>
-                  </td>
-                  <td className="px-6 py-5">
-                    <div className="text-gray-600">
-                      {cliente.ruc}
-                    </div>
-                  </td>
+            </thead>
 
-                  <td className="px-6 py-5">
-                    <div className="flex items-center gap-2 text-gray-600">
-                      <Mail size={16} />
-                      <span className="truncate max-w-[200px]">{cliente.correo || "-"}</span>
-                    </div>
-                  </td>
-
-                  <td className="px-6 py-5">
-                    <div className="flex items-center gap-2 text-gray-600">
-                      <Phone size={16} />
-                      {cliente.telefono || "-"}
-                    </div>
-                  </td>
-
-                  <td className="px-6 py-5">
-                    <span
-                      className={`
-                        px-3 py-1 rounded-full text-xs font-medium
-                        ${cliente.estado === "activo"
-                          ? "bg-green-100 text-green-700 border border-green-200"
-                          : "bg-red-100 text-red-700 border border-red-200"
-                        }
-                      `}
-                    >
-                      {cliente.estado}
-                    </span>
-                  </td>
-
-                  <td className="px-6 py-5 text-gray-600">
-                    <span className="block truncate" title={getTipoClienteLabel(cliente)}>
-                      {getTipoClienteLabel(cliente)}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-5 text-gray-600">
-                    <span className="block truncate" title={getMonedaLabel(cliente)}>
-                      {getMonedaLabel(cliente)}
-                    </span>
-                  </td>
-
-                  <td className="px-4 py-5">
-                    <span className="inline-flex max-w-full rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700" title={cliente.forma_pago || "CRÉDITO 30 DÍAS"}>
-                      <span className="truncate">{cliente.forma_pago || "CRÉDITO 30 DÍAS"}</span>
-                    </span>
-                  </td>
-
-                  <td className="sticky right-0 bg-white px-4 py-5 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
-                    <div className="flex items-center justify-center gap-2">
-                      {canEditCliente && (
-                      <button
-                        onClick={() => handleEditar(cliente)}
-                        className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center hover:bg-blue-200 transition-all duration-200 hover:scale-105 shadow-sm"
-                        title="Editar"
-                      >
-                        <Pencil size={18} />
-                      </button>
-                      )}
-                      {canDeleteCliente && (
-                      <button
-                        onClick={() => setClienteAEliminar(cliente)}
-                        className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center hover:bg-red-200 transition-all duration-200 hover:scale-105 shadow-sm"
-                        title="Eliminar"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-                      )}
-
-                      {!canEditCliente && !canDeleteCliente && (
-                        <span className="text-gray-400 text-sm">Sin acciones</span>
-                      )}
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={9}
+                    className="px-6 py-12 text-center text-gray-500"
+                  >
+                    <div className="flex items-center justify-center gap-3">
+                      <Loader2 className="animate-spin" size={18} />
+                      Cargando clientes...
                     </div>
                   </td>
                 </tr>
-              ))
-            ) : (
-              <tr>
-                <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
-                  {searchTerm || filterEstado !== "todos" || filterTipoCliente !== "todos" || filterFormaPago !== "todos" ? "No se encontraron clientes" : "No hay clientes"}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              ) : currentItems.length > 0 ? (
+                currentItems.map((cliente) => (
+                  <tr
+                    key={cliente.id}
+                    className="border-b border-slate-100 transition hover:bg-blue-50/40"
+                  >
+                    <td className="px-6 py-5">
+                      <div>
+                        <h3
+                          className="truncate font-semibold text-gray-800"
+                          title={cliente.nombre}
+                        >
+                          {cliente.nombre}
+                        </h3>
+                      </div>
+                    </td>
+                    <td className="px-6 py-5">
+                      <div className="text-gray-600">{cliente.ruc}</div>
+                    </td>
+
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-2 text-gray-600">
+                        <Mail size={16} />
+                        <span className="truncate max-w-[200px]">
+                          {cliente.correo || "-"}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-5">
+                      <div className="flex items-center gap-2 text-gray-600">
+                        <Phone size={16} />
+                        {cliente.telefono || "-"}
+                      </div>
+                    </td>
+
+                    <td className="px-6 py-5">
+                      <span
+                        className={`
+                        px-3 py-1 rounded-full text-xs font-medium
+                        ${
+                          cliente.estado === "activo"
+                            ? "bg-green-100 text-green-700 border border-green-200"
+                            : "bg-red-100 text-red-700 border border-red-200"
+                        }
+                      `}
+                      >
+                        {cliente.estado}
+                      </span>
+                    </td>
+
+                    <td className="px-6 py-5 text-gray-600">
+                      <span
+                        className="block truncate"
+                        title={getTipoClienteLabel(cliente)}
+                      >
+                        {getTipoClienteLabel(cliente)}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-5 text-gray-600">
+                      <span
+                        className="block truncate"
+                        title={getMonedaLabel(cliente)}
+                      >
+                        {getMonedaLabel(cliente)}
+                      </span>
+                    </td>
+
+                    <td className="px-4 py-5">
+                      <span
+                        className="inline-flex max-w-full rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700"
+                        title={cliente.forma_pago || "CRÉDITO 30 DÍAS"}
+                      >
+                        <span className="truncate">
+                          {cliente.forma_pago || "CRÉDITO 30 DÍAS"}
+                        </span>
+                      </span>
+                    </td>
+
+                    <td className="sticky right-0 bg-white px-4 py-5 shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.35)]">
+                      <div className="flex items-center justify-center gap-2">
+                        {canEditCliente && (
+                          <button
+                            onClick={() => handleEditar(cliente)}
+                            className="w-10 h-10 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center hover:bg-blue-200 transition-all duration-200 hover:scale-105 shadow-sm"
+                            title="Editar"
+                          >
+                            <Pencil size={18} />
+                          </button>
+                        )}
+                        {canDeleteCliente && (
+                          <button
+                            onClick={() => setClienteAEliminar(cliente)}
+                            className="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center hover:bg-red-200 transition-all duration-200 hover:scale-105 shadow-sm"
+                            title="Eliminar"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        )}
+
+                        {!canEditCliente && !canDeleteCliente && (
+                          <span className="text-gray-400 text-sm">
+                            Sin acciones
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan={8}
+                    className="px-6 py-12 text-center text-gray-500"
+                  >
+                    {searchTerm ||
+                    filterEstado !== "todos" ||
+                    filterTipoCliente !== "todos" ||
+                    filterFormaPago !== "todos"
+                      ? "No se encontraron clientes"
+                      : "No hay clientes"}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
 
         {/* PAGINACION */}
@@ -711,7 +940,10 @@ export default function Clientes() {
           <div className="border-t border-slate-200 bg-slate-50/60 px-6 py-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-col gap-2 text-sm text-gray-600 sm:flex-row sm:items-center sm:gap-4">
-                <span>Mostrando página {currentPage} de {totalPages} — {totalClientes} clientes</span>
+                <span>
+                  Mostrando página {currentPage} de {totalPages} —{" "}
+                  {totalClientes} clientes
+                </span>
                 <PageSizeSelect
                   value={perPage}
                   onChange={(value) => {
@@ -721,45 +953,52 @@ export default function Clientes() {
                 />
               </div>
 
-              {totalPages > 1 && <div className="flex flex-wrap items-center gap-1">
-                <button
-                  onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                  disabled={currentPage === 1}
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
-                >
-                  <ChevronLeft size={18} />
-                </button>
+              {totalPages > 1 && (
+                <div className="flex flex-wrap items-center gap-1">
+                  <button
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.max(prev - 1, 1))
+                    }
+                    disabled={currentPage === 1}
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
 
-                {paginationItems.map((item) =>
-                  typeof item === "number" ? (
-                    <button
-                      key={item}
-                      onClick={() => setCurrentPage(item)}
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 font-medium ${currentPage === item
-                          ? "bg-blue-600 text-white shadow-md hover:shadow-lg"
-                          : "text-gray-600 hover:bg-gray-200 hover:shadow-sm"
+                  {paginationItems.map((item) =>
+                    typeof item === "number" ? (
+                      <button
+                        key={item}
+                        onClick={() => setCurrentPage(item)}
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-200 font-medium ${
+                          currentPage === item
+                            ? "bg-blue-600 text-white shadow-md hover:shadow-lg"
+                            : "text-gray-600 hover:bg-gray-200 hover:shadow-sm"
                         }`}
-                    >
-                      {item}
-                    </button>
-                  ) : (
-                    <span
-                      key={item}
-                      className="w-10 h-10 flex items-center justify-center text-gray-400 select-none"
-                    >
-                      ...
-                    </span>
-                  )
-                )}
+                      >
+                        {item}
+                      </button>
+                    ) : (
+                      <span
+                        key={item}
+                        className="w-10 h-10 flex items-center justify-center text-gray-400 select-none"
+                      >
+                        ...
+                      </span>
+                    ),
+                  )}
 
-                <button
-                  onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                  disabled={currentPage === totalPages}
-                  className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
-                >
-                  <ChevronRight size={18} />
-                </button>
-              </div>}
+                  <button
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                    }
+                    disabled={currentPage === totalPages}
+                    className="w-10 h-10 rounded-xl flex items-center justify-center text-gray-500 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -777,7 +1016,8 @@ export default function Clientes() {
                 ¿Eliminar cliente?
               </h3>
               <p className="text-gray-600">
-                ¿Estás seguro de que deseas eliminar <strong>"{clienteAEliminar.nombre}"</strong>?
+                ¿Estás seguro de que deseas eliminar{" "}
+                <strong>"{clienteAEliminar.nombre}"</strong>?
               </p>
             </div>
             <div className="flex gap-3 pt-6 border-t border-gray-200">
@@ -833,7 +1073,9 @@ export default function Clientes() {
                   <input
                     type="text"
                     value={clienteSeleccionado.nombre || ""}
-                    onChange={(e) => handleInputChange('nombre', e.target.value)}
+                    onChange={(e) =>
+                      handleInputChange("nombre", e.target.value)
+                    }
                     className="w-full px-4 py-4 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/50 bg-white/80 backdrop-blur-sm transition-all duration-200 shadow-sm hover:shadow-md"
                     placeholder="Ej: Tech Solutions SAC"
                   />
@@ -841,17 +1083,23 @@ export default function Clientes() {
 
                 {/* FORMA DE PAGO */}
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-gray-700">Forma de pago predeterminada</label>
+                  <label className="text-sm font-semibold text-gray-700">
+                    Forma de pago predeterminada
+                  </label>
                   <select
-                    value={clienteSeleccionado.forma_pago || 'CRÉDITO 30 DÍAS'}
-                    onChange={(e) => handleInputChange('forma_pago', e.target.value)}
+                    value={clienteSeleccionado.forma_pago || "CRÉDITO 30 DÍAS"}
+                    onChange={(e) =>
+                      handleInputChange("forma_pago", e.target.value)
+                    }
                     className="w-full px-4 py-4 rounded-2xl border-2 border-blue-100 bg-blue-50/40 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/50 transition-all duration-200 shadow-sm hover:shadow-md"
                   >
                     <option value="AL CONTADO">AL CONTADO</option>
                     <option value="CRÉDITO 15 DÍAS">CRÉDITO 15 DÍAS</option>
                     <option value="CRÉDITO 30 DÍAS">CRÉDITO 30 DÍAS</option>
                   </select>
-                  <p className="text-xs text-gray-500">Se aplicará automáticamente al crear una cotización.</p>
+                  <p className="text-xs text-gray-500">
+                    Se aplicará automáticamente al crear una cotización.
+                  </p>
                 </div>
               </div>
 
@@ -865,7 +1113,7 @@ export default function Clientes() {
                   <input
                     type="text"
                     value={clienteSeleccionado.ruc || ""}
-                    onChange={(e) => handleInputChange('ruc', e.target.value)}
+                    onChange={(e) => handleInputChange("ruc", e.target.value)}
                     className="w-full px-4 py-4 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/50 bg-white/80 backdrop-blur-sm transition-all duration-200 shadow-sm hover:shadow-md"
                     placeholder="RUC: 20123456789 / DNI: 12345678"
                   />
@@ -880,8 +1128,10 @@ export default function Clientes() {
                   <input
                     type="email"
                     value={clienteSeleccionado.correo || ""}
-                    onChange={(e) => handleInputChange('correo', e.target.value)}
-                    onBlur={() => handleInputChange('correo', correoActual)}
+                    onChange={(e) =>
+                      handleInputChange("correo", e.target.value)
+                    }
+                    onBlur={() => handleInputChange("correo", correoActual)}
                     className="w-full px-4 py-4 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/50 bg-white/80 backdrop-blur-sm transition-all duration-200 shadow-sm hover:shadow-md"
                     placeholder="cliente@empresa.com"
                   />
@@ -898,7 +1148,9 @@ export default function Clientes() {
                   <input
                     type="tel"
                     value={clienteSeleccionado.telefono || ""}
-                    onChange={(e) => handleInputChange('telefono', e.target.value)}
+                    onChange={(e) =>
+                      handleInputChange("telefono", e.target.value)
+                    }
                     className="w-full px-4 py-4 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/50 bg-white/80 backdrop-blur-sm transition-all duration-200 shadow-sm hover:shadow-md"
                     placeholder="987654321"
                   />
@@ -906,7 +1158,9 @@ export default function Clientes() {
 
                 {/* ESTADO */}
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-gray-700">Estado</label>
+                  <label className="text-sm font-semibold text-gray-700">
+                    Estado
+                  </label>
                   <div className="flex gap-4 pt-1">
                     <label className="flex items-center gap-2 cursor-pointer group">
                       <input
@@ -914,7 +1168,7 @@ export default function Clientes() {
                         name="estado"
                         value="activo"
                         checked={clienteSeleccionado.estado === "activo"}
-                        onChange={() => handleInputChange('estado', "activo")}
+                        onChange={() => handleInputChange("estado", "activo")}
                         className="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 rounded-full"
                       />
                       <span className="text-sm font-medium text-gray-700 group-hover:text-gray-900">
@@ -927,7 +1181,7 @@ export default function Clientes() {
                         name="estado"
                         value="inactivo"
                         checked={clienteSeleccionado.estado === "inactivo"}
-                        onChange={() => handleInputChange('estado', "inactivo")}
+                        onChange={() => handleInputChange("estado", "inactivo")}
                         className="w-5 h-5 text-blue-600 bg-gray-100 border-gray-300 focus:ring-blue-500 rounded-full"
                       />
                       <span className="text-sm font-medium text-gray-700 group-hover:text-gray-900">
@@ -940,35 +1194,73 @@ export default function Clientes() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-gray-700">Tipo de cliente</label>
+                  <label className="text-sm font-semibold text-gray-700">
+                    Tipo de cliente
+                  </label>
+
                   <select
-                    value={clienteSeleccionado.tipo_cliente_id ?? 1}
-                    onChange={(e) => handleInputChange('tipo_cliente_id', Number(e.target.value))}
-                    className="w-full px-4 py-4 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/50 bg-white/80 transition-all duration-200 shadow-sm hover:shadow-md"
+                    value={
+                      tipoClienteValido
+                        ? clienteSeleccionado.tipo_cliente_id
+                        : ""
+                    }
+                    onChange={(e) =>
+                      handleInputChange(
+                        "tipo_cliente_id",
+                        Number(e.target.value),
+                      )
+                    }
+                    disabled={loadingTiposClientes || !!errorTiposClientes}
+                    className="w-full px-4 py-4 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/50 bg-white/80 transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50"
                   >
+                    <option value="" disabled>
+                      {loadingTiposClientes
+                        ? "Cargando tipos de clientes..."
+                        : "Seleccionar tipo de cliente"}
+                    </option>
+
                     {tipoClienteOptions.map((option) => (
                       <option key={option.id} value={option.id}>
-                        {option.label}
+                        {option.nombre}
                       </option>
                     ))}
                   </select>
+
+                  {errorTiposClientes && (
+                    <p className="text-xs text-red-600">{errorTiposClientes}</p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-semibold text-gray-700">Moneda</label>
+                  <label className="text-sm font-semibold text-gray-700">
+                    Moneda
+                  </label>
+
                   <select
-                    value={clienteSeleccionado.moneda_id ?? 1}
-                    onChange={(e) => handleInputChange('moneda_id', Number(e.target.value))}
-                    className="w-full px-4 py-4 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/50 bg-white/80 transition-all duration-200 shadow-sm hover:shadow-md"
+                    value={monedaValida ? clienteSeleccionado.moneda_id : ""}
+                    onChange={(e) =>
+                      handleInputChange("moneda_id", Number(e.target.value))
+                    }
+                    disabled={loadingMonedas || !!errorMonedas}
+                    className="w-full px-4 py-4 rounded-2xl border-2 border-gray-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100/50 bg-white/80 transition-all duration-200 shadow-sm hover:shadow-md disabled:opacity-50"
                   >
+                    <option value="" disabled>
+                      {loadingMonedas
+                        ? "Cargando monedas..."
+                        : "Seleccionar moneda"}
+                    </option>
+
                     {monedaOptions.map((option) => (
                       <option key={option.id} value={option.id}>
-                        {option.label}
+                        {option.codigo}
                       </option>
                     ))}
                   </select>
-                </div>
 
+                  {errorMonedas && (
+                    <p className="text-xs text-red-600">{errorMonedas}</p>
+                  )}
+                </div>
               </div>
 
               {/* Botones */}
@@ -981,7 +1273,16 @@ export default function Clientes() {
                 </button>
                 <button
                   onClick={handleGuardar}
-                  disabled={!nombreActual || saving}
+                  disabled={
+                    !nombreActual ||
+                    saving ||
+                    loadingMonedas ||
+                    !!errorMonedas ||
+                    !monedaValida ||
+                    loadingTiposClientes ||
+                    !!errorTiposClientes ||
+                    !tipoClienteValido
+                  }
                   className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white py-4 px-6 rounded-2xl transition-all duration-200 font-semibold shadow-lg hover:shadow-xl hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-sm"
                 >
                   {modoEdicion ? "Actualizar Cliente" : "Crear Cliente"}

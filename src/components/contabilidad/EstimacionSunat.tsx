@@ -12,14 +12,20 @@ export default function EstimacionSunat() {
   const [exportando, setExportando] = useState(false);
   const [anio, setAnio] = useState(new Date().getFullYear());
   const [mes, setMes] = useState("");
-  const [cambio, setCambio] = useState("3.30");
-  const [editado, setEditado] = useState(false);
+  const [cambio, setCambio] = useState("");
+  const [manual, setManual] = useState(false);
+  const [pendiente, setPendiente] = useState(false);
+  function cambiarPeriodo() {
+    setReporte(null);
+    setError("");
+  }
   const [reporte, setReporte] = useState<Reporte | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
 
   async function calcular() {
     setCargando(true);
+    setPendiente(true);
     setError("");
     try {
       const { data } = await api.get<Reporte>(
@@ -28,11 +34,12 @@ export default function EstimacionSunat() {
           params: {
             anio,
             mes: mes || undefined,
-            tipo_cambio: editado ? cambio : undefined,
+            tipo_cambio: manual ? cambio : undefined,
           },
         },
       );
       setReporte(data);
+      setPendiente(false);
     } catch (fallo: unknown) {
       const respuesta = fallo as { response?: { data?: { message?: string } } };
       setError(
@@ -45,7 +52,7 @@ export default function EstimacionSunat() {
   }
 
   async function exportar() {
-    if (!reporte || exportando) return;
+    if (!reporte || pendiente || exportando) return;
     setExportando(true);
     setError("");
     try {
@@ -97,37 +104,46 @@ export default function EstimacionSunat() {
             <button type="button" aria-label="Cerrar estimación" onClick={() => dialogo.current?.close()} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"><X size={21} /></button>
           </header>
           <div className="min-h-0 space-y-5 overflow-y-auto p-4 sm:p-6">
-            <form className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1.5fr_1.4fr_auto] text-sm font-medium"
+            <form className={`grid grid-cols-2 items-end gap-3 ${manual ? "lg:grid-cols-[1fr_1fr_1fr_1fr_auto]" : "lg:grid-cols-[1fr_1fr_1fr_auto]"} text-sm font-medium`}
               onSubmit={(evento) => {
                 evento.preventDefault();
                 if (!cargando) void calcular();
               }}>
               <label>Año
                 <input type="number" min="1900" max="9999" required value={anio || ""} disabled={cargando}
-                  onChange={(e) => setAnio(Number(e.target.value))} className={campo} />
+                  onChange={(e) => { cambiarPeriodo(); setAnio(Number(e.target.value)); }} className={campo} />
               </label>
               <label>Mes
-                <select value={mes} disabled={cargando} onChange={(e) => setMes(e.target.value)} className={campo}>
+                <select value={mes} disabled={cargando} onChange={(e) => { cambiarPeriodo(); setMes(e.target.value); }} className={campo}>
                   <option value="">Todos los meses</option>
                   {meses.map((nombre, i) => <option key={nombre} value={i + 1}>{nombre.charAt(0).toUpperCase() + nombre.slice(1)}</option>)}
                 </select>
               </label>
-              <label>Tipo de cambio
-                <input type="number" min="0.000001" step="0.000001" required value={cambio} disabled={cargando}
-                  onChange={(e) => { setCambio(e.target.value); setEditado(true); }} className={campo} />
+              <label>Conversión USD
+                <select className={campo} disabled={cargando} value={manual ? "manual" : "auto"}
+                  onChange={(e) => { setManual(e.target.value === "manual"); setReporte(null); setError(""); }}>
+                  <option value="auto">TC guardado</option>
+                  <option value="manual">Históricos sin TC</option>
+                </select>
               </label>
+              {manual && <label>TC histórico (S/ por US$)
+                <input type="number" min="0.000001" step="0.000001" placeholder="Ej. 3.465" required value={cambio} disabled={cargando}
+                  onChange={(e) => { setCambio(e.target.value); setPendiente(true); }} className={campo} />
+              </label>}
               <button disabled={cargando || exportando} className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
                 {cargando ? <Loader2 className="animate-spin" size={17} /> : <Calculator size={17} />}
                 {cargando ? "Calculando…" : "Calcular"}
               </button>
             </form>
+            <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">Cada factura en dólares conserva el tipo de cambio de su registro. {manual ? "El valor manual se usa solo en esta estimación para documentos anteriores sin conversión." : "Si un documento anterior no tiene tasa, selecciona Históricos sin TC."}</p>
             {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-200">{error}</p>}
             {cargando ? <p role="status" className="py-10 text-center text-sm text-slate-500">Consultando comprobantes del período…</p> : reporte && (
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
                   <h3 className="text-base font-bold capitalize text-slate-900 dark:text-white">{periodo}</h3>
-                  <span>Tipo de cambio {reporte.referencial ? "referencial" : "ingresado"}: <strong>{Number(reporte.tipo_cambio).toLocaleString("es-PE", {minimumFractionDigits: 2, maximumFractionDigits: 6})}</strong> · {reporte.convertidos} {reporte.convertidos === 1 ? "comprobante convertido" : "comprobantes convertidos"}</span>
+                  <span>{reporte.convertidos} en USD · {reporte.convertidos - reporte.historicos} con conversión guardada{reporte.historicos ? " · " + reporte.historicos + " con TC histórico manual" : ""}</span>
                 </div>
+                {pendiente && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Resultado anterior. Pulsa Calcular para actualizar antes de descargar.</p>}
                 <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-live="polite">
                   <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
                     <dt className="text-sm font-medium">Ventas</dt>
@@ -138,11 +154,25 @@ export default function EstimacionSunat() {
                     <dd className="mt-1 text-lg font-bold tabular-nums sm:text-2xl">{moneda(reporte.egresos)}</dd>
                   </div>
                   <div className="col-span-2 rounded-xl bg-blue-700 p-4 text-white sm:col-span-1">
-                    <dt className="text-sm font-medium">Resultado estimado</dt>
+                    <dt className="text-sm font-medium">IGV aproximado</dt>
                     <dd className="mt-1 text-2xl font-bold tabular-nums">{moneda(reporte.resultado)}</dd>
-                    <dd className="mt-1 text-xs text-blue-100">{reporte.resultado < 0 ? "Los egresos superan las ventas." : reporte.resultado > 0 ? "Las ventas superan los egresos." : "Ventas y egresos son iguales."}</dd>
+                    <dd className="mt-1 text-xs text-blue-100">{reporte.resultado < 0 ? "Diferencia a favor estimada" : "Pago estimado a SUNAT"}</dd>
                   </div>
                 </dl>
+                <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                  <table className="w-full text-right text-sm tabular-nums">
+                    <thead className="bg-slate-50 dark:bg-slate-800"><tr>
+                      <th className="p-3 text-left">Concepto</th><th className="p-3">Total</th><th className="p-3">IGV incluido (18/118)</th><th className="p-3">Sin IGV</th>
+                    </tr></thead>
+                    <tbody>{[
+                      ["Ventas", reporte.totales.venta, reporte.igv_ventas, reporte.ventas_sin_igv],
+                      ["Compras + gastos", reporte.egresos, reporte.igv_egresos, reporte.egresos_sin_igv],
+                    ].map(([nombre, ...montos]) => <tr key={nombre} className="border-t border-slate-200 dark:border-slate-700">
+                      <th className="p-3 text-left">{nombre}</th>
+                      {montos.map((monto, i) => <td key={i} className="whitespace-nowrap p-3">{moneda(Number(monto))}</td>)}
+                    </tr>)}</tbody>
+                  </table>
+                </div>
                 <div className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
                   <Info size={16} className="mt-0.5 shrink-0" /><p>{aviso}</p>
                 </div>
@@ -157,10 +187,10 @@ export default function EstimacionSunat() {
                         <span className="ml-auto tabular-nums">{moneda(reporte.totales[grupo])}</span>
                       </h4>
                       {filas.length > 0 && <div className="overflow-x-auto">
-                        <table aria-label={secciones[grupo]} className="w-full min-w-[760px] text-left text-sm tabular-nums">
+                        <table aria-label={secciones[grupo]} className="w-full min-w-[1030px] text-left text-sm tabular-nums">
                           <thead className="border-y border-slate-200 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300">
-                            <tr>{["Comprobante", grupo === "venta" ? "Cliente" : "Proveedor", "Emisión", "Monto original", "Notas de crédito", "Neto en soles"].map((titulo, i) =>
-                              <th scope="col" className={i >= 3 ? "px-4 py-2 text-right" : "px-4 py-2"} key={titulo}>{titulo}</th>)}</tr>
+                            <tr>{["Comprobante", grupo === "venta" ? "Cliente" : "Proveedor", "Emisión", "Registro", "TC venta / origen", "Monto original", "Notas de crédito", "Neto en soles"].map((titulo, i) =>
+                              <th scope="col" className={i >= 5 ? "px-4 py-2 text-right" : "px-4 py-2"} key={titulo}>{titulo}</th>)}</tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                             {filas.map((fila, i) => (
@@ -168,6 +198,9 @@ export default function EstimacionSunat() {
                                 <td className="whitespace-nowrap px-4 py-3 font-semibold">{fila.numero}<span className="block text-xs font-normal text-slate-500 dark:text-slate-400">Tipo {fila.tipo}</span></td>
                                 <td className="max-w-60 break-words px-4 py-3">{fila.tercero || "—"}</td>
                                 <td className="whitespace-nowrap px-4 py-3">{fila.fecha?.split("-").reverse().join("/") || "—"}</td>
+                                <td className="whitespace-nowrap px-3 py-2">{fila.tc && fila.fecha_registro ? fila.fecha_registro.split("-").reverse().join("/") : "—"}</td>
+                                <td className="whitespace-nowrap px-3 py-2">{fila.tc ? <><strong>{fila.tc.venta}</strong>
+                                  <span className="block text-xs text-slate-500 dark:text-slate-300">{fila.tc.fecha ? "Cierre " + fila.tc.fecha.split("-").reverse().join("/") : fila.tc.fuente}</span></> : "PEN"}</td>
                                 <td className="whitespace-nowrap px-4 py-3 text-right">{fila.moneda} {fila.original.toFixed(2)}</td>
                                 <td className="whitespace-nowrap px-4 py-3 text-right">{fila.moneda} {fila.credito.toFixed(2)}</td>
                                 <td className="whitespace-nowrap px-4 py-3 text-right font-semibold">{moneda(fila.pen)}</td>
@@ -178,14 +211,14 @@ export default function EstimacionSunat() {
                       </div>}
                     </section>;
                   })}
-                  {reporte.convertidos > 0 && <p className="text-xs text-slate-500 dark:text-slate-300">Conversión aplicada por el sistema: (importe en USD − notas de crédito en USD) ÷ tipo de cambio.</p>}
+                  {reporte.convertidos > 0 && <p className="text-xs text-slate-500 dark:text-slate-300">El importe en soles se fijó al registrar el documento. Las notas de crédito se descuentan con ese mismo tipo de cambio.</p>}
                 </div>
               </>
             )}
           </div>
           <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-3 sm:px-6 dark:border-slate-700">
             <button type="button" onClick={() => dialogo.current?.close()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800">Cerrar</button>
-            <button type="button" disabled={!reporte || cargando || exportando} onClick={exportar} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">
+            <button type="button" disabled={!reporte || pendiente || cargando || exportando} onClick={exportar} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50">
               <Download size={16} />{exportando ? "Exportando…" : "Descargar Excel"}
             </button>
           </footer>

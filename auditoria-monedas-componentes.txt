@@ -1,0 +1,244 @@
+﻿
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 38
+Line       :   moneda_id?: number | null;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 98
+Line       :   const [monedaId, setMonedaId] = useState<number>(0);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 132
+Line       :   const monedaValida = monedaOptions.some((option) => option.id === monedaId);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 195
+Line       :               moneda_id: null,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 210
+Line       :     setMonedaId(
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 212
+Line       :         initialItems.find((item) => item.costoReferencial && item.moneda_id)
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 213
+Line       :           ?.moneda_id ??
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 214
+Line       :           initialItems.find((item) => item.moneda_id)?.moneda_id ??
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 226
+Line       :     if (!open || loadingMonedas || monedaId !== 0) return;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 231
+Line       :       setMonedaId(monedaPen.id);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 233
+Line       :   }, [open, loadingMonedas, monedaOptions, monedaId]);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 306
+Line       :     (item) => item.costoReferencial && item.moneda_id,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 307
+Line       :   )?.moneda_id;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 343
+Line       :         moneda_id: monedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 435
+Line       :           item.moneda_id &&
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 436
+Line       :           Number(item.moneda_id) !== monedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 469
+Line       :       moneda_id: monedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 477
+Line       :       moneda_id: monedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 713
+Line       :                 value={monedaValida ? monedaId : ""}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 714
+Line       :                 onChange={(event) => setMonedaId(Number(event.target.value))}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 891
+Line       :                                   monedaId)
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 1009
+Line       :                           monedaOptions.find((option) => option.id === monedaId)
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\compras\CompraFormModal.tsx
+LineNumber : 1042
+Line       :               {monedaOptions.find((option) => option.id === monedaId)?.symbol}{" "}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\CotizacionCambiosModal.tsx
+LineNumber : 14
+Line       :   modo_distribucion: 'Modo de distribución', moneda_id: 'Moneda',
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ItemFormModal.tsx
+LineNumber : 70
+Line       :   monedaId: number;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ItemFormModal.tsx
+LineNumber : 96
+Line       :   monedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ItemFormModal.tsx
+LineNumber : 195
+Line       :   const costoLabel = `Costo${costoSinIgv ? " (SIN IGV)" : ""} (${monedaId === 1 ? "S/." : "$"})`;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ItemFormModal.tsx
+LineNumber : 344
+Line       :       monedaId === 1
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ItemFormModal.tsx
+LineNumber : 473
+Line       :       moneda_id: monedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ItemFormModal.tsx
+LineNumber : 474
+Line       :       tipo_cambio_usd_soles: monedaId === 1 ? tipoCambioDolarASoles : undefined,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ItemFormModal.tsx
+LineNumber : 533
+Line       :     monedaId === 2
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ItemFormModal.tsx
+LineNumber : 1579
+Line       :                           `Precio (${monedaId === 1 ? "S/." : "$"})`,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ItemFormModal.tsx
+LineNumber : 1849
+Line       :                         Costo a aplicar ({monedaId === 1 ? "Soles" : "Dólares"})
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ProductModal.tsx
+LineNumber : 39
+Line       :     producto.moneda?.simbolo || (Number(producto.moneda_id) === 2 ? "$" : simboloMoneda || "S/.");
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\modals\ProductModal.tsx
+LineNumber : 83
+Line       :               const codigoMonedaProducto = producto.moneda?.codigo || (Number(producto.moneda_id) === 2 ? "USD" : "PEN");
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 23
+Line       :   monedaId: number;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 24
+Line       :   setMonedaId: (id: number) => void;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 74
+Line       :     moneda_id?: number;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 75
+Line       :     codigo_moneda?: string;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 89
+Line       :   monedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 90
+Line       :   setMonedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 145
+Line       :     moneda_id?: number;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 146
+Line       :     codigo_moneda?: string;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 150
+Line       :     if (plantilla.moneda_id === 1 || plantilla.moneda_id === 2) return plantilla.moneda_id;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 155
+Line       :       plantilla.codigo_moneda,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 195
+Line       :     if (!plantillaImposesMoneda && cliente.moneda_id) {
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 196
+Line       :       setMonedaId(cliente.moneda_id);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 209
+Line       :       setMonedaId(moneda);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 221
+Line       :       setMonedaId(moneda);
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 488
+Line       :                   value={monedaId}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionGeneralForm.tsx
+LineNumber : 489
+Line       :                   onChange={(e) => { setMonedaId(Number(e.target.value)); setPlantillaImposesMoneda(false); }}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionItemsTable.tsx
+LineNumber : 12
+Line       :   monedaId: number;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionItemsTable.tsx
+LineNumber : 40
+Line       :   monedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionItemsTable.tsx
+LineNumber : 272
+Line       :                       {monedaId === 2 && <span className="ml-2 text-emerald-600">{formatGananciaSoles(ganancia)}</span>}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionItemsTable.tsx
+LineNumber : 374
+Line       :           {isOwnCotizacion && <col style={{ width: monedaId === 2 ? '116px' : '90px' }} />}
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionItemsTable.tsx
+LineNumber : 634
+Line       :                                 {monedaId === 2 && (
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionItemsTable.tsx
+LineNumber : 647
+Line       :                           {monedaId === 2 && (
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionResumen.tsx
+LineNumber : 19
+Line       :   monedaId: number;
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionResumen.tsx
+LineNumber : 30
+Line       :   monedaId,
+
+Path       : C:\Users\VENTAS-ELMER\Desktop\ERP-WILLATEC\FRONTEND-ERP-WILLATEC\src\components\cotizaciones\CotizacionResumen.tsx
+LineNumber : 60
+Line       :     monedaId === 2
+
+
+

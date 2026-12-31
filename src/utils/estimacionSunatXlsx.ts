@@ -8,7 +8,10 @@ type Fila = {
   tipo: string;
   numero: string;
   tercero: string;
+  id: number;
   fecha: string;
+  fecha_registro: string | null;
+  tc: { fecha: string | null; compra: string | null; venta: string; fuente: string } | null;
   moneda: string;
   original: number;
   credito: number;
@@ -20,16 +23,21 @@ export type Reporte = {
   resultado: number;
   egresos: number;
   convertidos: number;
-  tipo_cambio: number;
+  tipo_cambio: string | null;
+  igv_ventas: number;
+  igv_egresos: number;
+  ventas_sin_igv: number;
+  egresos_sin_igv: number;
   anio: number;
   mes: number | null;
   generado_en: string;
   generado_por: string;
   referencial: boolean;
+  historicos: number;
 };
 export const grupos = Object.keys(secciones) as Grupo[];
 export const aviso =
-  "Cálculo referencial basado en una fórmula provisional. No representa una determinación oficial de obligaciones tributarias ante SUNAT.";
+  "Estimación aproximada para operaciones gravadas al 18 % con IGV incluido. IGV = total × 18 / 118. El cierre BCRP anterior al registro es referencial. El resultado puede diferir de la declaración ante SUNAT.";
 export const celdas = (fila: Fila) => [
   fila.tipo,
   fila.numero,
@@ -39,6 +47,11 @@ export const celdas = (fila: Fila) => [
   fila.original,
   fila.credito,
   fila.pen,
+  fila.tc ? fila.fecha_registro : "",
+  fila.tc?.fuente ?? "",
+  fila.tc?.fecha ?? "",
+  fila.tc?.compra ? Number(fila.tc.compra) : "",
+  fila.tc ? Number(fila.tc.venta) : "",
 ];
 export const columnas = [
   "Tipo",
@@ -49,6 +62,11 @@ export const columnas = [
   "Original",
   "Notas de crédito",
   "PEN",
+  "Día de registro",
+  "Fuente TC",
+  "Cierre",
+  "TC compra",
+  "TC venta aplicado",
 ];
 
 export async function generarEstimacionXlsx(reporte: Reporte) {
@@ -61,8 +79,7 @@ export async function generarEstimacionXlsx(reporte: Reporte) {
   const periodo = reporte.mes
     ? new Date(reporte.anio, reporte.mes - 1, 1).toLocaleDateString("es-PE", { month: "long", year: "numeric" })
     : "Año " + reporte.anio;
-  const tasa = reporte.tipo_cambio.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
-  const cambio = "Tipo de cambio " + (reporte.referencial ? "referencial" : "ingresado") + " · " + tasa;
+  const cambio = reporte.tipo_cambio ? "TC manual para " + reporte.historicos + " históricos · " + reporte.tipo_cambio : "TC guardado por comprobante";
   const crearHoja = (nombre: string, anchos: number[], color: string) => {
     const hoja = libro.addWorksheet(nombre, {
       properties: { tabColor: { argb: color } },
@@ -99,35 +116,39 @@ export async function generarEstimacionXlsx(reporte: Reporte) {
   const conceptos = [
     ...grupos.map((grupo) => ({ nombre: secciones[grupo], monto: reporte.totales[grupo] })),
     { nombre: "Compras + gastos", monto: reporte.egresos },
-    { nombre: "Resultado estimado", monto: reporte.resultado },
+    { nombre: "Ventas sin IGV estimado", monto: reporte.ventas_sin_igv },
+    { nombre: "Compras y gastos sin IGV estimado", monto: reporte.egresos_sin_igv },
+    { nombre: "IGV de ventas incluido (18/118)", monto: reporte.igv_ventas },
+    { nombre: "IGV de compras y gastos incluido (18/118)", monto: reporte.igv_egresos },
+    { nombre: reporte.resultado < 0 ? "Diferencia a favor estimada" : "Pago aproximado a SUNAT", monto: reporte.resultado },
   ];
   conceptos.forEach(({ nombre, monto }, i) => {
     const fila = i + 7;
-    const destacado = i === 4;
+    const destacado = i === conceptos.length - 1;
     const fondo = destacado ? "FFDBEAFE" : i % 2 ? suave : blanco;
     const color = destacado && monto < 0 ? "FF991B1B" : azul;
     const alto = destacado ? 38 : 28;
     banda(resumen, "A" + fila + ":D" + fila, nombre, fondo, azul, destacado ? 14 : 11, i >= 3, alto);
     banda(resumen, "E" + fila + ":F" + fila, monto, fondo, color, destacado ? 16 : 12, i >= 3, alto).numFmt = soles;
   });
-  banda(resumen, "A12:F12", "Resultado estimado = ventas − (compras + gastos)", suave, azul);
-  resumen.getRow(13).height = 10;
-  banda(resumen, "A14:F14", aviso, "FFFFF5D9", "FF804500", 11, false, 42);
+  banda(resumen, "A16:F16", "Diferencia aproximada = IGV de ventas − IGV de compras y gastos", suave, azul);
+  resumen.getRow(17).height = 10;
+  banda(resumen, "A18:F18", aviso, "FFFFF5D9", "FF804500", 11, false, 54);
 
   function agregar(nombre: string, filas: Fila[], total: number | null, color: string) {
-    const hoja = crearHoja(nombre, [11, 23, 40, 16, 13, 20, 21, 22], color);
+    const hoja = crearHoja(nombre, [11, 23, 36, 16, 13, 20, 21, 22, 20, 20, 17, 16, 24], color);
     hoja.views = [{ state: "frozen", ySplit: 4, showGridLines: false }];
     hoja.pageSetup.printTitlesRow = "1:4";
-    banda(hoja, "A1:H1", nombre + "   /   " + periodo, azul, blanco, 16, true, 36);
+    banda(hoja, "A1:M1", nombre + "   /   " + periodo, azul, blanco, 16, true, 36);
     banda(hoja, "A2:E2", cambio + "   ·   Comprobantes: " + filas.length, suave, azul);
-    banda(hoja, "F2:H2", total === null ? "Conversión aplicada" : "Total neto en soles", suave, azul, 11, true);
+    banda(hoja, "F2:M2", total === null ? "Conversión aplicada" : "Total neto en soles", suave, azul, 11, true);
     banda(hoja, "A3:E3", "Importes originales y notas de crédito en la moneda del comprobante.", blanco, azul, 10);
     if (total === null) {
-      banda(hoja, "F3:H3", "Neto en USD ÷ tipo de cambio", suave, azul, 11, true);
+      banda(hoja, "F3:M3", "Total en soles − notas convertidas", suave, azul, 11, true);
     } else {
-      banda(hoja, "F3:H3", total, suave, azul, 14, true).numFmt = soles;
+      banda(hoja, "F3:M3", total, suave, azul, 14, true).numFmt = soles;
     }
-    const encabezado = hoja.addRow([...columnas.slice(0, 7), "Neto en soles"]);
+    const encabezado = hoja.addRow([...columnas.slice(0, 7), "Neto en soles", ...columnas.slice(8)]);
     encabezado.height = 30;
     encabezado.eachCell((celda, i) => {
       celda.fill = { type: "pattern", pattern: "solid", fgColor: { argb: color } };
@@ -135,10 +156,10 @@ export async function generarEstimacionXlsx(reporte: Reporte) {
       celda.alignment = { horizontal: i >= 6 ? "right" : "left", vertical: "middle", indent: 1 };
     });
     if (!filas.length) {
-      banda(hoja, "A5:H5", "Sin comprobantes en este período.", suave, azul, 11, false, 32);
+      banda(hoja, "A5:M5", "Sin comprobantes en este período.", suave, azul, 11, false, 32);
       return;
     }
-    hoja.autoFilter = "A4:H" + (filas.length + 4);
+    hoja.autoFilter = "A4:M" + (filas.length + 4);
     filas.forEach((fila, indice) => {
       const valores = celdas(fila);
       if (fila.fecha && /^\d{4}-\d{2}-\d{2}$/.test(fila.fecha)) {
@@ -153,6 +174,7 @@ export async function generarEstimacionXlsx(reporte: Reporte) {
         if (i === 4) celda.numFmt = "dd/mm/yyyy";
         if (i === 6 || i === 7) celda.numFmt = '#,##0.00;[Red]-#,##0.00;0.00';
         if (i === 8) celda.numFmt = soles;
+        if (i === 12 || i === 13) celda.numFmt = '0.000###';
       });
     });
   }

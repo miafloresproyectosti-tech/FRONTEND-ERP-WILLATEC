@@ -65,6 +65,8 @@ export default function Comprobantes() {
   const [total, setTotal] = useState(0);
   const [errorVencimiento, setErrorVencimiento] = useState("");
   const [detail, setDetail] = useState<Comprobante | null>(null);
+  const [monedas, setMonedas] = useState<{ id: number; codigo: string }[]>([]);
+  const [tcManual, setTcManual] = useState("");
   const [xmlPreview, setXmlPreview] = useState<any>(null);
   const [selectedLinkId, setSelectedLinkId] = useState("");
   const [categoriaXml, setCategoriaXml] = useState("");
@@ -82,6 +84,7 @@ export default function Comprobantes() {
   const [creditNotePdf, setCreditNotePdf] = useState<File | null>(null);
   const [creditNoteItems, setCreditNoteItems] = useState<Record<number, { cantidad: string; monto: string }>>({});
   const selectedManualPurchase = manualPurchases.find((purchase) => String(purchase.id) === manualForm.compra_id);
+  const esDolar = monedas.some((m) => m.codigo === "USD" && String(m.id) === (manualForm.moneda_id || String(selectedManualPurchase?.moneda_id)));
   const selectedProvider = selectedManualPurchase?.proveedor;
   const creditDays = Number(selectedProvider?.dias_credito || 0);
   const requestId = useRef(0);
@@ -93,6 +96,7 @@ export default function Comprobantes() {
     try {
       const response = await getComprobantes({ page, perPage, search, estado, tipoOperacion, transferenciaPendiente });
       if (currentRequest !== requestId.current) return;
+      setMonedas(response.monedas);
       setRows(response.data);
       setLastPage(response.last_page);
       setTotal(response.total);
@@ -112,10 +116,11 @@ export default function Comprobantes() {
 
   const openManual = async () => {
     setVencimientoPendiente(false);
+    setTcManual("");
     setManualOpen(true);
     setManualLoading(true);
     setError("");
-    setManualForm((current) => ({ ...current, compra_id: "", categoria_gasto: "", moneda_id: tipoOperacion === "gasto" ? "1" : current.moneda_id }));
+    setManualForm((current) => ({ ...current, compra_id: "", categoria_gasto: "", moneda_id: tipoOperacion === "gasto" ? String(monedas.find((m) => m.codigo === "PEN")?.id ?? "") : "" }));
     if (tipoOperacion !== "compra") { setManualLoading(false); return; }
     try {
       const response = await getCompras({ perPage: 100 });
@@ -141,6 +146,7 @@ export default function Comprobantes() {
       Object.entries(manualForm).forEach(([key, value]) => {
         if (value !== "") payload.append(key, ["subtotal", "igv", "total", "detraccion_porcentaje", "detraccion_monto_original"].includes(key) ? amountForRequest(value) : value);
       });
+      if (tcManual && esDolar) payload.append("tc_manual", tcManual);
       if (manualFile) payload.append("archivo", manualFile);
       await createManualComprobante(payload);
       setManualOpen(false);
@@ -163,6 +169,7 @@ export default function Comprobantes() {
     setError("");
     try {
       const preview = await previewXmlComprobante(file);
+      setTcManual("");
       setXmlPreview(preview);
       setXmlDueDate(preview.fecha_vencimiento || "");
       setXmlHasDueDate(preview.fecha_vencimiento ? true : null);
@@ -198,6 +205,7 @@ export default function Comprobantes() {
         igv: xmlPreview.igv,
         total: xmlPreview.total,
         moneda_id: xmlPreview.moneda_id || null,
+        ...(xmlPreview.moneda_codigo === "USD" && tcManual ? { tc_manual: tcManual } : {}),
         xml_hash: xmlPreview.xml_hash,
         xml_path: xmlPreview.xml_path,
         detraccion_porcentaje: xmlPreview.detraccion_porcentaje,
@@ -412,7 +420,7 @@ export default function Comprobantes() {
                 <label className="sm:col-span-2 text-sm font-semibold">Descripción<input value={manualForm.descripcion} onChange={(e) => setManualForm((current) => ({ ...current, descripcion: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" /></label>
               </>}
               <label className="text-sm font-semibold">Tipo<select value={manualForm.tipo_comprobante} onChange={(e) => setManualForm((current) => ({ ...current, tipo_comprobante: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal"><option>FACTURA</option><option>BOLETA</option></select></label>
-              <label className="text-sm font-semibold">Moneda<select value={manualForm.moneda_id} onChange={(e) => setManualForm((current) => ({ ...current, moneda_id: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal"><option value="">{tipoOperacion === "compra" ? "Usar moneda de la compra" : "Seleccionar moneda"}</option><option value="1">PEN</option><option value="2">USD</option></select></label>
+              <label className="text-sm font-semibold">Moneda<select value={manualForm.moneda_id} onChange={(e) => { setTcManual(""); setManualForm((current) => ({ ...current, moneda_id: e.target.value })); }} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal"><option value="">{tipoOperacion === "compra" ? "Usar moneda de la compra" : "Seleccionar moneda"}</option>{monedas.map((m) => <option key={m.id} value={m.id}>{m.codigo}</option>)}</select></label>
               <label className="text-sm font-semibold">Serie<input value={manualForm.serie} onChange={(e) => setManualForm((current) => ({ ...current, serie: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" placeholder="F001" /></label>
               <label className="text-sm font-semibold">Número<input value={manualForm.numero} onChange={(e) => setManualForm((current) => ({ ...current, numero: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" placeholder="000123" /></label>
               <label className="text-sm font-semibold">Fecha emisión<input type="date" value={manualForm.fecha_emision} onChange={(e) => setManualForm((current) => ({ ...current, fecha_emision: e.target.value }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" /></label>
@@ -427,6 +435,7 @@ export default function Comprobantes() {
               </div>}
               <label className="text-sm font-semibold">Subtotal<input type="text" inputMode="decimal" value={manualForm.subtotal} onChange={(e) => setManualForm((current) => ({ ...current, subtotal: formatAmountInput(e.target.value) }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" placeholder="0.00" /></label>
               <label className="text-sm font-semibold">IGV<input type="text" inputMode="decimal" value={manualForm.igv} onChange={(e) => setManualForm((current) => ({ ...current, igv: formatAmountInput(e.target.value) }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" placeholder="0.00" /></label>
+              {esDolar && <CambioFactura valor={tcManual} cambiar={setTcManual} error={error} />}
               <label className="text-sm font-semibold">Total<input type="text" inputMode="decimal" value={manualForm.total} onChange={(e) => setManualForm((current) => ({ ...current, total: formatAmountInput(e.target.value) }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" placeholder="0.00" /></label>
               <label className="text-sm font-semibold">PDF <span className="font-normal text-slate-500">(opcional)</span><input type="file" accept="application/pdf,.pdf" onChange={(e) => setManualFile(e.target.files?.[0] || null)} className="mt-1 block w-full rounded-xl border px-3 py-2 text-sm font-normal" /></label>
               <label className="text-sm font-semibold">Monto detracción<input value={manualForm.detraccion_monto_original} onChange={(e) => setManualForm((current) => ({ ...current, detraccion_monto_original: formatAmountInput(e.target.value) }))} className="mt-1 w-full rounded-xl border px-3 py-2.5 font-normal" placeholder="0.00" /></label>
@@ -451,6 +460,7 @@ export default function Comprobantes() {
               <p><b>Receptor:</b> {xmlPreview.receptor_ruc} - {xmlPreview.receptor_nombre}</p>
               <p><b>Moneda:</b> {xmlPreview.moneda_codigo || "-"}</p>
               <p><b>Total:</b> {money(xmlPreview.total, xmlPreview.moneda_codigo === "USD" ? "$" : "S/")}</p>
+              {xmlPreview.moneda_codigo === "USD" && <CambioFactura valor={tcManual} cambiar={setTcManual} error={error} />}
               <p><b>Duplicado:</b> {xmlPreview.duplicado?.existe ? "Si" : "No"}</p>
               <p><b>Detracción:</b> {money(xmlPreview.detraccion_monto_original || 0)}</p>
             </div>
@@ -617,6 +627,10 @@ function DetalleComprobante({ documento, cerrar, actualizando, alCambiar, childr
               <div className="min-w-0 sm:text-right">
                 <p className="text-xs font-medium">Total del comprobante {documento.moneda?.codigo && "(" + documento.moneda.codigo + ")"}</p>
                 <p className="mt-1 break-words text-2xl font-bold tabular-nums sm:text-3xl">{money(documento.total, moneda)}</p>
+                {documento.conversion_pen && <p className="mt-2 text-sm">
+                  {money(Number(documento.conversion_pen.total_pen), "S/")} · TC venta {documento.conversion_pen.venta} · {documento.conversion_pen.fuente}
+                  <span className="block">Registro {documento.conversion_pen.fecha_registro}{documento.conversion_pen.fecha && " · Cierre " + documento.conversion_pen.fecha}</span>
+                </p>}
               </div>
             </div>
             <dl className="grid grid-cols-2 gap-4 p-4 sm:grid-cols-4">
@@ -675,4 +689,18 @@ function DetalleComprobante({ documento, cerrar, actualizando, alCambiar, childr
       </div>
     </dialog>
   );
+}
+
+
+function CambioFactura({ valor, cambiar, error }: { valor: string; cambiar: (valor: string) => void; error: string }) {
+  return <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950 sm:col-span-2 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-100">
+    <p className="font-semibold">Conversión a soles al guardar</p>
+    <p className="mt-1 text-xs">Usaremos el último TC venta BCRP anterior al día de registro en Lima. Puedes indicar una tasa manual si lo necesitas.</p>
+    <label className="mt-2 block font-medium">TC venta manual (opcional)
+      <input type="number" inputMode="decimal" min="0.000001" step="0.000001" value={valor}
+        placeholder="Automático · S/ por US$" onChange={(e) => cambiar(e.target.value)}
+        className="mt-1 w-full rounded-lg border border-blue-200 bg-white px-3 py-2 text-slate-900 dark:border-blue-700 dark:bg-slate-900 dark:text-white" />
+    </label>
+    {error && <p role="alert" className="mt-2 text-red-700 dark:text-red-300">{error}</p>}
+  </div>;
 }
